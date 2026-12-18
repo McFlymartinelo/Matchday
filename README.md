@@ -54,6 +54,10 @@ Ouvrir [http://localhost:3000](http://localhost:3000)
 | `SMTP_USER` / `SMTP_PASS` | Identifiants SMTP (Brevo : login `xxxxx@smtp-brevo.com` + clé SMTP) | Recommandé |
 | `SMTP_FROM` | Expéditeur affiché — doit être un sender/domaine validé chez le fournisseur SMTP | Non (fallback `noreply@matchday.app`) |
 | `SMTP_URL` | Alternative à `SMTP_HOST`/`PORT`/`USER`/`PASS` (`smtps://user:pass@host:port`) | Non |
+| `AUTH_OTP_RESEND_MS` | Délai minimum entre deux envois de code OTP (défaut : `30000`) | Non |
+| `AUTH_OTP_ECHO` | `1` pour renvoyer `devOtp` dans les réponses hors production, `0` pour le désactiver. Toujours désactivé en production. | Non |
+| `AUTH_RATE_LIMIT_MAX` | Tentatives auth max par IP / 15 min (défaut : `20`) | Non |
+| `AUTH_OTP_RATE_LIMIT_MAX` | Envois OTP max par IP / 15 min (défaut : `8`) | Non |
 
 ## Déploiement — Serveur Debian (Docker)
 
@@ -178,6 +182,16 @@ npm run admin:promote -- --revoke marty
 
 Pour réinitialiser le mot de passe d’un compte (plus de reset public) : `POST /api/admin/users/:id/reset-password` avec un JWT admin.
 
+### Lister les utilisateurs et leurs identifiants
+
+```bash
+npm run admin:users
+npm run admin:users -- --search marty
+npm run admin:users -- --json
+```
+
+Affiche l'id, le nom, le pseudo (`@...`), l'email (avec ✓ si vérifié), le rôle, le nombre de groupes et la date de création. Les identifiants de connexion sont le pseudo **ou** l'email ; les mots de passe sont hachés (bcrypt) et ne peuvent pas être affichés.
+
 Sur le serveur Docker :
 
 ```bash
@@ -271,9 +285,13 @@ matchday/
 | Méthode | Chemin | Description |
 |---|---|---|
 | `GET` | `/api/health` | Statut app + stats DB |
-| `POST` | `/api/auth/register` | Inscription |
-| `POST` | `/api/auth/login` | Connexion → JWT |
+| `POST` | `/api/auth/register` | Inscription → code OTP (ou JWT si email déjà vérifié) |
+| `POST` | `/api/auth/login` | Connexion → code OTP (JWT direct pour les comptes sans email) |
+| `POST` | `/api/auth/send-otp` | Envoyer un code à un email (inscription ou connexion) |
+| `POST` | `/api/auth/verify-otp` | Vérifier un code → JWT (ou `emailToken` pour finaliser l'inscription) |
+| `POST` | `/api/auth/resend-otp` | Renvoyer le code d'une session OTP |
 | `POST` | `/api/auth/change-password` | Changer son mot de passe (connecté) |
+| `GET` / `PATCH` | `/api/auth/me` | Lire / modifier son profil (connecté) |
 | `GET` | `/api/groups` | Mes groupes |
 | `GET` | `/api/groups/:id/matches` | Matchs + pronostics du groupe |
 | `POST` | `/api/groups/:id/predictions` | Sauvegarder un pronostic |

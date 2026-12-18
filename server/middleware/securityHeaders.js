@@ -7,7 +7,10 @@ export function securityHeaders(_req, res, next) {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      // Aucun script inline ni handler `on…=` : une injection HTML ne peut
+      // plus exécuter de JS (ni lire le token en localStorage).
+      "script-src 'self'",
+      "script-src-attr 'none'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src https://fonts.gstatic.com",
       "img-src 'self' data: https://sports.bzzoiro.com https://crests.football-data.org https://api.qrserver.com",

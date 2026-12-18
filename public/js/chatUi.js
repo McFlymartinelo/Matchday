@@ -25,10 +25,10 @@ function reactionBar(messageId, reactions = [], myReactions = [], mine = false) 
   </div>`;
 }
 
-function messageHtml(m, userId, userColor) {
+function messageHtml(m, userId) {
   const mine = m.user_id === userId;
   const time = formatChatTime(m.created_at);
-  const bubbleStyle = mine ? `--chat-mine:${userColor || 'var(--pl)'};` : '';
+
 
   return `<div class="chat-msg ${mine ? 'mine' : 'other'}">
     ${!mine ? `<div class="chat-msg-head">
@@ -36,7 +36,7 @@ function messageHtml(m, userId, userColor) {
       <span class="chat-msg-name">${escapeHtml(m.display_name)}</span>
       <span class="chat-msg-time">${time}</span>
     </div>` : ''}
-    <div class="chat-bubble ${mine ? 'mine' : 'other'}" style="${bubbleStyle}">${escapeHtml(m.content)}</div>
+    <div class="chat-bubble ${mine ? 'mine' : 'other'}">${escapeHtml(m.content)}</div>
     ${mine && time ? `<div class="chat-msg-time mine">${time}</div>` : ''}
     ${reactionBar(m.id, m.reactions, m.myReactions ?? [], mine)}
   </div>`;
@@ -44,7 +44,6 @@ function messageHtml(m, userId, userColor) {
 
 export async function renderChatScreen(el, state) {
   const messages = await chat.list(state.group.id);
-  const userColor = state.user.profileColor || '#6B3FD6';
 
   el.innerHTML = `
     <div class="chat-screen">
@@ -54,7 +53,7 @@ export async function renderChatScreen(el, state) {
       </div>
       <div class="chat-msgs" id="chat-msgs">
         ${messages.length
-          ? messages.map(m => messageHtml(m, state.user.id, userColor)).join('')
+          ? messages.map(m => messageHtml(m, state.user.id)).join('')
           : '<div class="empty-state chat-empty">Aucun message — lance la conversation !</div>'}
       </div>
       <div class="chat-compose">

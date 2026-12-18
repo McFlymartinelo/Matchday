@@ -1,4 +1,4 @@
-import { escapeHtml } from './api.js?v=63';
+import { escapeHtml } from './api.js';
 
 const PALETTE = ['#6B3FD6', '#2D8B57', '#E0532E', '#1C6FD0', '#C9701F', '#0D9488', '#DB2777', '#4F46E5'];
 const SLOT = 48;
@@ -71,10 +71,10 @@ export function mountRankingChart(host, history, { mode = 'position', currentUse
   const focusId = host._evoFocusId == null ? null : Number(host._evoFocusId);
   const roundIdx = host._evoRoundIdx;
 
-  const inkSoft = cssVar('--ink-soft', '#8B85A3');
-  const border = cssVar('--border-soft', '#ECE9F6');
+  const inkSoft = cssVar('--ink-soft', '#5D6472');
+  const border = cssVar('--border-soft', '#E3E6EB');
   const card = cssVar('--card', '#FFFFFF');
-  const accent = cssVar('--pl', '#6B3FD6');
+  const accent = cssVar('--accent', '#FF4F6E');
 
   let yMin;
   let yMax;

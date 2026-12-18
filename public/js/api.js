@@ -59,6 +59,24 @@ export function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
+// Repli des images cassées (logos, écussons). Remplace les attributs
+// `onerror="…"` inline, interdits par la CSP sans 'unsafe-inline'.
+// L'événement `error` ne remonte pas : on l'écoute en phase de capture.
+//   data-fallback="next"          → masque l'image, affiche l'élément suivant
+//   data-fallback-text="…"        → remplace l'image par ce texte
+if (typeof document !== 'undefined') {
+  document.addEventListener('error', (event) => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.dataset.fallback === 'next') {
+      img.classList.add('hidden');
+      img.nextElementSibling?.classList.remove('hidden');
+    } else if (img.dataset.fallbackText !== undefined) {
+      img.replaceWith(document.createTextNode(img.dataset.fallbackText));
+    }
+  }, true);
+}
+
 export async function apiPublic(path) {
   const res = await fetch(`${API}${path}`);
   const data = await res.json().catch(() => ({}));
@@ -196,15 +214,15 @@ export function compColors(code) {
     SA: { color: 'var(--serie)', bg: 'var(--serie-bg)', cls: 'serie' },
     BL1: { color: 'var(--bundesliga)', bg: 'var(--bundesliga-bg)', cls: 'bl1' },
   };
-  return map[code] ?? { color: 'var(--pl)', bg: 'var(--pl-bg)', cls: 'pl' };
+  return map[code] ?? { color: 'var(--accent-text)', bg: 'var(--accent-soft)', cls: 'all' };
 }
 
 export function compLogoHtml(comp, className = 'comp-logo') {
   const logo = comp?.logo?.replace(/\.svg(\?.*)?$/i, '.png$1');
   if (logo) {
-    const fallback = (comp.emoji ?? comp.code ?? '').replace(/'/g, "\\'");
+    const fallback = escapeHtml(comp.emoji ?? comp.code ?? '');
     return `<img src="${logo}" alt="" class="${className}" loading="lazy"
-      onerror="this.outerHTML='${fallback}'">`;
+      data-fallback-text="${fallback}">`;
   }
   return comp?.emoji ?? '';
 }
@@ -232,19 +250,17 @@ export async function buildTeamLogoMap(groupId) {
 }
 
 export function teamCrest(name, compCode, teamId = null) {
-  const c = compColors(compCode);
   const letters = (name || '???').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || '???';
   const logoUrl = teamId ? `https://sports.bzzoiro.com/img/team/${teamId}/?bg=transparent` : null;
 
   if (logoUrl) {
     return `<span class="crest-wrap">
-      <img src="${logoUrl}" alt="" class="crest-img" loading="lazy"
-        onerror="this.classList.add('hidden');this.nextElementSibling?.classList.remove('hidden')">
-      <span class="crest-sm crest-fallback hidden" style="background:${c.bg};color:${c.color}">${letters}</span>
+      <img src="${logoUrl}" alt="" class="crest-img" loading="lazy" data-fallback="next">
+      <span class="crest-sm crest-fallback hidden">${letters}</span>
     </span>`;
   }
 
-  return `<div class="crest-sm" style="background:${c.bg};color:${c.color}">${letters}</div>`;
+  return `<div class="crest-sm">${letters}</div>`;
 }
 
 const PARIS_TZ = 'Europe/Paris';
@@ -293,9 +309,26 @@ export function formatCountdown(kickoff) {
   if (diff <= 0) return null;
   const h = Math.floor(diff / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
-  if (h >= 24) return `⏳ ${Math.floor(h / 24)}j ${h % 24}h`;
-  if (h < 1) return `⏳ ${m}min`;
-  return `⏳ ${h}h ${m}min`;
+  if (h >= 24) return `dans ${Math.floor(h / 24)} j ${h % 24} h`;
+  if (h < 1) return `dans ${m} min`;
+  return `dans ${h} h ${String(m).padStart(2, '0')}`;
+}
+
+/** Heure de coup d'envoi à Paris, en deux parties (« 21 », « 00 ») pour l'afficher avec le deux-points de la marque. */
+export function kickoffClockParts(kickoff) {
+  const d = parseKickoffDate(kickoff);
+  if (!d) return null;
+  const parts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: PARIS_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d);
+  const hour = parts.find(p => p.type === 'hour')?.value;
+  const minute = parts.find(p => p.type === 'minute')?.value;
+  return hour && minute ? { hour, minute } : null;
+}
+
+/** Petit carré incliné à la couleur du championnat : seul usage de ces couleurs dans l'interface. */
+export function leagueDotHtml(compCode) {
+  return `<span class="league-dot" style="--league:${compColors(compCode).color}" aria-hidden="true"></span>`;
 }
 
 export function initials(name) {

@@ -1,15 +1,15 @@
-import { auth, groups, matches, showToast, compId, sameCompId, loadSavedCompId, saveCompId, escapeHtml } from './api.js?v=65';
+import { auth, groups, matches, showToast, compId, sameCompId, loadSavedCompId, saveCompId, escapeHtml } from './api.js';
 import { renderChatScreen } from './chatUi.js';
 import './theme.js';
 import { renderAvatarHtml } from './avatars.js';
-import { renderProfile } from './profile.js?v=4';
-import { renderChampionships } from './championships.js?v=56';
+import { renderProfile } from './profile.js';
+import { renderChampionships } from './championships.js';
 import { renderSeasonXi } from './seasonXi.js';
-import { renderStandingsScreen, compPillsHtml } from './standingsUi.js?v=68';
-import { renderMatches, resetMatchesUi } from './matchesUi.js?v=55';
-import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js?v=4';
-import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js?v=2';
-import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js?v=5';
+import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
+import { renderMatches, resetMatchesUi } from './matchesUi.js';
+import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
+import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
+import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js';
 
 const state = {
   user: null,
@@ -293,11 +293,10 @@ function headerHtml() {
 
   return `<div class="header">
     <div class="header-left">
-      <div class="logo-blob"><img src="/icons/icon-192.png?v=6" alt="" class="header-app-icon"></div>
       <div class="header-brand">
-        <div class="title">Matchday</div>
-        <button type="button" class="group-tag" id="switch-group">
-          <span class="group-icon">👥</span>${escapeHtml(state.group?.name ?? 'Groupe')}
+        <h1 class="title"><img src="/icons/matchday-logo-dark.svg?v=7" alt="Matchday" class="header-wordmark" width="98" height="19"></h1>
+        <button type="button" class="group-tag" id="switch-group" aria-label="Changer de groupe (groupe actuel : ${escapeHtml(state.group?.name ?? 'Groupe')})">
+          ${escapeHtml(state.group?.name ?? 'Groupe')}
         </button>
       </div>
     </div>
@@ -307,7 +306,7 @@ function headerHtml() {
         <span class="header-username">${escapeHtml(name)}</span>
       </button>
       <button type="button" class="header-icon-btn bell ${notifOn ? 'active' : ''}" id="header-notifications" title="Notifications — clic pour activer / retester">
-        <img src="/icons/icon-notif.svg?v=5" alt="" class="header-icon-img" width="18" height="18">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
       </button>
       <button type="button" class="header-icon-btn logout" id="header-logout" title="Déconnexion">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -570,20 +569,21 @@ function closeGroupSwitcher() {
 }
 
 function navHtml() {
+  // Icônes au trait (currentColor) : elles suivent la couleur active et le thème.
   const items = [
-    { id: 'matches', image: '/icons/nav-matches.svg?v=5', label: 'Matchs' },
-    { id: 'championships', image: '/icons/nav-league.svg?v=5', label: 'Championnats' },
-    { id: 'standings', image: '/icons/nav-stat.svg?v=5', label: 'Classement' },
-    { id: 'chat', image: '/icons/nav-chat.svg?v=5', label: 'Chat' },
-    { id: 'seasonxi', icon: '⚽', label: 'Mon 11' },
-    { id: 'profile', image: '/icons/nav-user.svg?v=5', label: 'Profil' },
+    { id: 'matches', label: 'Matchs', icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
+    { id: 'championships', label: 'Ligues', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
+    { id: 'standings', label: 'Classement', icon: '<path d="M5 20v-8M12 20V5M19 20v-11"/>' },
+    { id: 'chat', label: 'Chat', icon: '<path d="M4 5h16v11H9l-5 4z"/>' },
+    { id: 'seasonxi', label: 'Mon 11', icon: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/>' },
+    { id: 'profile', label: 'Profil', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
   ];
-  return `<div class="bottom-nav">${items.map(i =>
-    `<button class="nav-item ${state.screen === i.id ? 'active' : ''}" data-nav="${i.id}">
-      <div>${i.image
-        ? `<img src="${i.image}" alt="" class="nav-icon-img" width="24" height="24">`
-        : i.icon}</div>${i.label}
-    </button>`).join('')}</div>`;
+  return `<nav class="bottom-nav" aria-label="Navigation principale">${items.map(i => {
+    const active = state.screen === i.id;
+    return `<button type="button" class="nav-item ${active ? 'active' : ''}" data-nav="${i.id}"${active ? ' aria-current="page"' : ''}>
+      <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg></div>${i.label}
+    </button>`;
+  }).join('')}</nav>`;
 }
 
 function syncAppTopOffset() {

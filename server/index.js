@@ -11,6 +11,7 @@ import { scoreChampionBetsForCompetition } from './lib/championBets.js';
 import { getCompetitionSeason } from './lib/season.js';
 import { sendPredictionReminders, sendMorningReminders, configureWebPush } from './services/notifications.js';
 import { assertJwtSecret } from './middleware/auth.js';
+import { isPreprod } from './middleware/preprod.js';
 
 const app = createApp();
 const PORT = Number(process.env.PORT) || 3000;
@@ -107,6 +108,12 @@ async function initRemote() {
 }
 
 async function start() {
+  if (isPreprod() && process.env.TURSO_DATABASE_URL?.trim()) {
+    console.error(
+      'TURSO_DATABASE_URL doit être vide en préprod : la préprod utilise uniquement sa base SQLite locale.'
+    );
+    process.exit(1);
+  }
   assertJwtSecret();
   try {
     await initLocal();
@@ -116,10 +123,16 @@ async function start() {
     process.exit(1);
   }
 
-  scheduleJobs();
+  const cronDisabled = isPreprod()
+    || ['true', '1'].includes(String(process.env.DISABLE_CRON || '').trim().toLowerCase());
+  if (cronDisabled) {
+    console.log('Crons désactivés');
+  } else {
+    scheduleJobs();
+  }
   app.listen(PORT, '0.0.0.0', () => {
     const host = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
-    console.log(`Matchday démarré sur ${host}`);
+    console.log(`Matchday${isPreprod() ? ' (préprod)' : ''} démarré sur ${host}`);
   });
 
   initRemote().catch((err) => {

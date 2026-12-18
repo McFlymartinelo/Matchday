@@ -71,14 +71,53 @@ export async function all(sql, params = []) {
   return result.rows;
 }
 
-export async function migrate() {
+/**
+ * Migrations versionnées, appliquées une seule fois chacune et tracées dans
+ * `schema_migrations`. `schema.sql` reste la base idempotente (CREATE … IF NOT
+ * EXISTS) ; toute évolution ultérieure du schéma s'ajoute ICI avec un numéro
+ * supérieur. Ne jamais modifier une migration déjà déployée : en ajouter une.
+ * Les deux premières reprennent l'ancien code « ensure… » (idempotent), ce
+ * qui permet de les appliquer sans risque sur une base existante.
+ */
+export const MIGRATIONS = [
+  { version: 1, name: 'match-user-columns', up: () => ensureMatchColumns() },
+  { version: 2, name: 'email-otps-nullable-user', up: () => ensureOtpSchema() },
+];
+
+async function applySchemaFile() {
   const schema = readFileSync(join(__dirname, 'schema.sql'), 'utf-8');
+  // Découpage simple sur `;` : schema.sql ne doit contenir ni trigger ni `;`
+  // dans un commentaire ou une chaîne.
   const statements = schema.split(';').map(s => s.trim()).filter(Boolean);
   for (const stmt of statements) {
     await run(stmt);
   }
-  await ensureMatchColumns();
-  await ensureOtpSchema();
+}
+
+async function applyMigrations() {
+  await run(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    applied_at TEXT DEFAULT (datetime('now'))
+  )`);
+  const applied = new Set(
+    (await all('SELECT version FROM schema_migrations')).map(r => Number(r.version))
+  );
+  for (const migration of MIGRATIONS) {
+    if (applied.has(migration.version)) continue;
+    await migration.up();
+    await run(
+      'INSERT OR IGNORE INTO schema_migrations (version, name) VALUES (?, ?)',
+      [migration.version, migration.name]
+    );
+  }
+}
+
+export async function migrate() {
+  await applySchemaFile();
+  await applyMigrations();
+  // Nettoyage opportuniste : les codes expirés n'ont aucune valeur.
+  await run('DELETE FROM email_otps WHERE expires_at <= ?', [new Date().toISOString()]);
 }
 
 async function ensureMatchColumns() {
@@ -96,6 +135,13 @@ async function ensureMatchColumns() {
   try {
     await run('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL');
   } catch { /* index déjà présent ou non supporté */ }
+
+  // Unicité insensible à la casse. L'index peut échouer si d'anciennes données
+  // contiennent déjà deux pseudos identiques à la casse près : on ne supprime
+  // jamais ces données, la vérification applicative reste le filet de sécurité.
+  try {
+    await run('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_nocase ON users(username COLLATE NOCASE)');
+  } catch { /* doublons historiques : on laisse la base intacte */ }
 }
 
 async function ensureOtpSchema() {
@@ -108,6 +154,7 @@ async function ensureOtpSchema() {
   const notNull = Number(userIdCol?.notnull || 0) === 1;
   if (!notNull) {
     try {
+      await run('CREATE INDEX IF NOT EXISTS idx_email_otps_user ON email_otps(user_id, purpose)');
       await run('CREATE INDEX IF NOT EXISTS idx_email_otps_email ON email_otps(email, purpose)');
     } catch { /* index déjà présent */ }
     return;

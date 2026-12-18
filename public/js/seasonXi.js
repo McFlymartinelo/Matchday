@@ -1,4 +1,13 @@
-import { seasonXi, showToast, compColors } from './api.js';
+import { seasonXi, showToast, escapeHtml, leagueDotHtml } from './api.js';
+
+const OOP_MARK = '<span class="xi-oop-mark" aria-hidden="true">!</span>';
+
+/** « Kylian Mbappé » → « KM » */
+function playerInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || '?').slice(0, 2);
+  return escapeHtml(letters.toUpperCase());
+}
 
 const FORMATIONS = {
   '433': {
@@ -54,7 +63,7 @@ const FORMATIONS = {
 const POS_LABELS = { GK: 'Gardien', DEF: 'Défenseur', MID: 'Milieu', FWD: 'Attaquant' };
 const POS_SHORT = { GK: 'GK', DEF: 'DEF', MID: 'MIL', FWD: 'ATT' };
 
-const XI_INTRO = `Compose ton équipe idéale pour toute la saison. À chaque journée, si tes joueurs figurent dans le <strong>11 type</strong> de leur championnat, tu gagnes <strong>+1 pt par joueur</strong>. Choisis ta tactique, clique sur un poste, puis sélectionne un joueur (max <strong>1 par club</strong>). Tu peux placer un joueur hors de son poste habituel — un repère <strong>⚠️</strong> l'indiquera.`;
+const XI_INTRO = `Compose ton équipe idéale pour toute la saison. À chaque journée, si tes joueurs figurent dans le <strong>11 type</strong> de leur championnat, tu gagnes <strong>+1 pt par joueur</strong>. Choisis ta tactique, clique sur un poste, puis sélectionne un joueur (max <strong>1 par club</strong>). Tu peux placer un joueur hors de son poste habituel — un repère ${OOP_MARK} l'indiquera.`;
 
 function isOutOfPosition(player, slotRole) {
   const natural = player.natural_position;
@@ -127,24 +136,22 @@ function renderPitch(draft, formationKey, editable, activeSlot) {
     const p = draft[slot.id];
     const isActive = activeSlot === slot.id;
     if (p) {
-      const comp = p.comp_code ?? 'L1';
-      const cc = compColors(comp);
       const oop = isOutOfPosition(p, slot.role);
+      const label = `${p.player_name} (${p.team_name}), ${posLabel(slot.role)}${oop ? `, hors poste : ${posLabel(p.natural_position)}` : ''}`;
       return `<button type="button" class="player-slot ${editable ? 'removable' : ''} ${oop ? 'out-of-position' : ''}"
         data-remove="${p.player_id}" data-slot="${slot.id}"
-        style="left:${slot.x}%;top:${slot.y}%;border:2px solid ${oop ? '#C9701F' : cc.color};background:${cc.bg}"
-        title="${editable ? (oop ? `Hors poste (${posLabel(p.natural_position)} en ${posLabel(slot.role)}) — Retirer` : 'Retirer') : ''}">
-        ${oop ? '<span class="player-slot-warn">⚠️</span>' : ''}
-        <div class="player-slot-role">${POS_SHORT[slot.role]}</div>
-        <div class="player-slot-name">${(p.player_name || '').split(' ').pop()}</div>
-        <div class="pos">${p.team_name}</div>
+        style="left:${slot.x}%;top:${slot.y}%"
+        aria-label="${escapeHtml(label)}${editable ? ' — retirer' : ''}"
+        title="${escapeHtml(label)}${editable ? ' — retirer' : ''}">
+        <span class="player-token">${playerInitials(p.player_name)}${leagueDotHtml(p.comp_code ?? 'L1')}${oop ? OOP_MARK : ''}</span>
+        <span class="player-slot-name">${escapeHtml((p.player_name || '').split(' ').pop())}</span>
       </button>`;
     }
     if (!editable) return '';
     return `<button type="button" class="pitch-slot empty ${isActive ? 'active' : ''}" data-slot="${slot.id}"
       style="left:${slot.x}%;top:${slot.y}%;" title="Ajouter un ${posLabel(slot.role)}">
-      <span class="pitch-slot-plus">+</span>
-      <span class="pitch-slot-label">${posLabel(slot.role)}</span>
+      <span class="pitch-slot-box"><span class="pitch-slot-plus">+</span></span>
+      <span class="pitch-slot-label">${POS_SHORT[slot.role]}</span>
     </button>`;
   }).join('');
 }
@@ -157,14 +164,13 @@ function renderDraftList(draft, formationKey, editable) {
   const slotOrder = getFormation(formationKey).slots.map(s => s.id);
   list.sort((a, b) => slotOrder.indexOf(a.slot_id) - slotOrder.indexOf(b.slot_id));
   return list.map(p => {
-    const cc = compColors(p.comp_code ?? 'L1');
     const slot = slotForPlayer(draft, p.slot_id, formationKey);
     const oop = slot && isOutOfPosition(p, slot.role);
     return `<div class="xi-draft-row ${oop ? 'out-of-position' : ''}">
-      <span class="xi-draft-pos" style="background:${cc.bg};color:${cc.color}">${POS_SHORT[p.position] ?? p.position}</span>
+      <span class="xi-draft-pos">${POS_SHORT[p.position] ?? p.position}</span>
       <span class="xi-draft-info">
         <strong>${p.player_name}</strong>
-        <span>${p.team_name} · ${p.comp_nom ?? ''}${oop ? ` · ⚠️ ${posLabel(p.natural_position)}` : ''}</span>
+        <span>${leagueDotHtml(p.comp_code ?? 'L1')} ${p.team_name} · ${p.comp_nom ?? ''}${oop ? ` · ${OOP_MARK} hors poste (${posLabel(p.natural_position)})` : ''}</span>
       </span>
       ${editable ? `<button type="button" class="xi-remove" data-remove="${p.player_id}" aria-label="Retirer">✕</button>` : ''}
     </div>`;
@@ -173,7 +179,7 @@ function renderDraftList(draft, formationKey, editable) {
 
 function renderSearchResults(results, draft, activeSlot, formationKey) {
   if (!activeSlot) {
-    return `<div class="xi-search-empty">👆 Choisis d'abord un poste sur le terrain (ex. Gardien)</div>`;
+    return `<div class="xi-search-empty">Choisis d'abord un poste sur le terrain (ex. Gardien)</div>`;
   }
   const slot = getFormation(formationKey).slots.find(s => s.id === activeSlot);
   if (!results.length) {
@@ -187,18 +193,17 @@ function renderSearchResults(results, draft, activeSlot, formationKey) {
   });
   return sorted.map(p => {
     const check = canAddPlayer(draft, p, activeSlot, formationKey);
-    const cc = compColors(p.comp_code ?? 'L1');
     const inXi = Object.values(draft).some(x => x.player_id === p.player_id);
     const wrongRole = slot && (p.position ?? 'MID') !== slot.role;
     const disabled = !check.ok;
     return `<button type="button" class="xi-player-option ${inXi ? 'in-xi' : ''} ${wrongRole && !inXi ? 'wrong-pos' : ''} ${disabled && !inXi ? 'disabled' : ''}"
       data-player='${JSON.stringify(p).replace(/'/g, '&#39;')}' ${disabled && !inXi ? 'disabled' : ''}>
-      <span class="xi-opt-pos" style="background:${cc.bg};color:${cc.color}">${POS_SHORT[p.position] ?? p.position}</span>
+      <span class="xi-opt-pos">${POS_SHORT[p.position] ?? p.position}</span>
       <span class="xi-opt-info">
         <strong>${p.player_name}</strong>
-        <span>${p.team_name}${p.comp_nom ? ` · ${p.comp_nom}` : ''}</span>
+        <span>${leagueDotHtml(p.comp_code ?? 'L1')} ${p.team_name}${p.comp_nom ? ` · ${p.comp_nom}` : ''}</span>
       </span>
-      ${inXi ? '<span class="xi-opt-badge">✓</span>' : wrongRole ? '<span class="xi-opt-warn">Hors poste</span>' : !check.ok ? `<span class="xi-opt-warn">${check.reason.includes('club') ? '⚠️ club' : '—'}</span>` : '<span class="xi-opt-add">+</span>'}
+      ${inXi ? '<span class="xi-opt-badge">✓</span>' : wrongRole ? '<span class="xi-opt-warn">Hors poste</span>' : !check.ok ? `<span class="xi-opt-warn">${check.reason.includes('club') ? 'Club déjà pris' : '—'}</span>` : '<span class="xi-opt-add">+</span>'}
     </button>`;
   }).join('');
 }
@@ -255,7 +260,7 @@ export async function renderSeasonXi(el, state) {
       <div class="section-card">
         <div class="section-head">
           <div class="jn">Mon 11 de saison</div>
-          <div class="countdown-bubble">${data.isLocked ? '🔒 Verrouillé' : '✏️ Modifiable'}</div>
+          <div class="countdown-bubble">${data.isLocked ? 'Verrouillé' : 'Modifiable'}</div>
         </div>
         <p class="xi-intro">${XI_INTRO}</p>
         ${editable ? `
@@ -266,6 +271,7 @@ export async function renderSeasonXi(el, state) {
         </div>` : `<div class="xi-formation-label">Tactique : ${getFormation(formation).label}</div>`}
         <div class="xi-count">${countLabel}</div>
         <div class="pitch"><div class="pitch-line pitch-line-marked">
+          <span class="pitch-box is-top" aria-hidden="true"></span><span class="pitch-box is-bottom" aria-hidden="true"></span>
           ${renderPitch(draft, formation, editable, activeSlot)}
         </div></div>
         ${activeSlotLabel && editable ? `<div class="xi-active-slot">Poste sélectionné : <strong>${posLabel(activeSlotLabel.role)}</strong></div>` : ''}
@@ -283,7 +289,7 @@ export async function renderSeasonXi(el, state) {
           <div class="jn">${activeSlotLabel ? `Choisir un ${posLabel(activeSlotLabel.role)}` : 'Ajouter un joueur'}</div>
         </div>
         <p class="profile-desc">${activeSlotLabel
-          ? `Recherche ci-dessous — les joueurs <strong>hors poste</strong> sont autorisés (repère ⚠️).`
+          ? `Recherche ci-dessous — les joueurs <strong>hors poste</strong> sont autorisés (repère ${OOP_MARK}).`
           : 'Clique sur un poste vide du terrain pour ouvrir la liste des joueurs.'}</p>
         <input id="xi-search" class="xi-search-input" placeholder="${activeSlotLabel ? `Rechercher un joueur…` : 'Sélectionne d\'abord un poste sur le terrain'}" ${!activeSlot ? 'disabled' : ''}>
         <div id="xi-results" class="xi-results">${renderSearchResults([], draft, activeSlot, formation)}</div>

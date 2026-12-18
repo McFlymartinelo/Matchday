@@ -92,8 +92,7 @@ export function renderClubCrestHtml(club, { size = 'md', title = '' } = {}) {
 
   if (logoUrl) {
     return `<span class="avatar-crest-wrap" title="${tip}">
-      <img src="${logoUrl}" alt="" class="avatar-crest-img ${cls}" loading="lazy"
-        onerror="this.classList.add('hidden');this.nextElementSibling?.classList.remove('hidden')">
+      <img src="${logoUrl}" alt="" class="avatar-crest-img ${cls}" loading="lazy" data-fallback="next">
       <span class="${cls} avatar-crest-fallback hidden" style="background:${cc.bg};color:${cc.color}">${letters}</span>
     </span>`;
   }

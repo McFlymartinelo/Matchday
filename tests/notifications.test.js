@@ -179,9 +179,12 @@ describe('notifications — rappel matin', () => {
       bsdEventId: -888003,
     });
 
+    // On aligne explicitement l'horodatage sur le jour Paris du match : le
+    // test ne doit pas devenir flaky quand « maintenant + 5 h » change de jour.
     await run(
-      `INSERT INTO notification_log (user_id, match_id, type) VALUES (?, ?, 'prono_morning')`,
-      [fixture.user_id, seeded.matchId]
+      `INSERT INTO notification_log (user_id, match_id, type, sent_at)
+       VALUES (?, ?, 'prono_morning', ?)`,
+      [fixture.user_id, seeded.matchId, seeded.kickoff]
     );
 
     const targets = await findMorningReminderTargets({

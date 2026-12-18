@@ -105,7 +105,7 @@ if ('serviceWorker' in navigator) {
   let swReloading = false;
 
   // Quand une nouvelle version du SW prend le contrôle (déploiement), on
-  // recharge une fois pour charger le nouvel index.html + les nouveaux `?v=`.
+  // recharge une fois pour charger le nouvel index.html + les nouveaux assets (servis en no-cache).
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadSwController || swReloading) return;
     swReloading = true;
@@ -492,7 +492,7 @@ export function openNotificationPanel(anchorEl, { onEnabled, onDisabled }) {
     });
     panel.querySelector('#notif-test')?.addEventListener('click', async () => {
       await sendTestPushFromApp();
-      const { demoReminder } = await import('./reminders.js?v=2');
+      const { demoReminder } = await import('./reminders.js');
       demoReminder(onEnabled);
     });
     panel.querySelector('#notif-off')?.addEventListener('click', async () => {

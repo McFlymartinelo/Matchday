@@ -2,6 +2,7 @@ node_modules/
 *.log
 .env
 .env.local
+.env.preprod
 *.db
 *.db-shm
 *.db-wal

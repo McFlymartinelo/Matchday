@@ -1,0 +1,32 @@
+name: matchday-preprod
+
+services:
+  matchday-preprod:
+    build: .
+    image: matchday-preprod:latest
+    container_name: matchday-preprod
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3000"
+      - "172.17.0.1:3002:3000"
+    env_file: .env.preprod
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    volumes:
+      - matchday_preprod_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  matchday_preprod_data:

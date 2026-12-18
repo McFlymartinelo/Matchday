@@ -1,4 +1,4 @@
-import { standings, teamCrest, compColors, compLogoHtml, showToast, buildTeamLogoMap, normTeamName, compId, sameCompId, escapeHtml } from './api.js';
+import { standings, teamCrest, leagueDotHtml, compLogoHtml, showToast, buildTeamLogoMap, normTeamName, compId, sameCompId, escapeHtml } from './api.js';
 
 const ZONE_LEGEND = [
   { id: 'cl', label: 'LDC' },
@@ -113,15 +113,11 @@ function bindLeagueFormToggles(root) {
 }
 
 function renderLeagueTable(comp, rows, logoMap) {
-  const cc = compColors(comp.code);
 
   if (!rows.length) {
     return `<div class="section-card">
       <div class="section-head">
-        <div class="jn">
-          <div class="comp-flag" style="background:${comp.couleurBg ?? cc.bg};color:${comp.couleur ?? cc.color}">${comp.code}</div>
-          ${compLogoHtml(comp, 'comp-head-logo')} ${comp.nom}
-        </div>
+        <div class="jn">${leagueDotHtml(comp.code)}${compLogoHtml(comp, 'comp-head-logo')} ${comp.nom}</div>
       </div>
       <div class="empty-state">Classement pas encore synchronisé.<br>La mise à jour se fait chaque heure via BSD.</div>
     </div>`;
@@ -132,15 +128,10 @@ function renderLeagueTable(comp, rows, logoMap) {
   const legendSrc = isLdc ? ZONE_LEGEND_LDC : ZONE_LEGEND;
   const legend = legendSrc.filter(z => presentZones.has(z.id));
 
-  return `<div class="section-card league-table-card" style="--league-color:${comp.couleur ?? cc.color};--league-bg:${comp.couleurBg ?? cc.bg}">
+  return `<div class="section-card league-table-card">
     <div class="section-head">
-      <div class="jn">
-        <div class="comp-flag" style="background:${comp.couleurBg ?? cc.bg};color:${comp.couleur ?? cc.color}">${comp.code}</div>
-        ${compLogoHtml(comp, 'comp-head-logo')} ${comp.nom}
-      </div>
-      <div class="countdown-bubble" style="color:${comp.couleur ?? cc.color};background:${comp.couleurBg ?? cc.bg}">
-        ${rows.length} équipes
-      </div>
+      <div class="jn">${leagueDotHtml(comp.code)}${compLogoHtml(comp, 'comp-head-logo')} ${comp.nom}</div>
+      <div class="countdown-bubble">${rows.length} équipes</div>
     </div>
     <div class="league-table-head">
       <span>#</span><span>Club</span><span>J</span><span>Diff</span><span>Pts</span>

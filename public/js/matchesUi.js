@@ -1,10 +1,58 @@
 import {
-  matches, showToast, compColors, teamCrest, formatCountdown, formatKickoffLabel,
+  matches, showToast, teamCrest, formatCountdown, formatKickoffLabel,
   initials, buildTeamLogoMap, normTeamName, findCompetition, escapeHtml,
-  standings,
+  standings, kickoffClockParts, leagueDotHtml, parseKickoffDate,
 } from './api.js';
+
+const RESULT_LABELS = { exact: 'Score exact', diff: 'Bon écart', winner: 'Bon vainqueur', miss: 'Raté' };
+
+/** Détail du prono à partir des points quand l'API ne le donne pas (3 exact, 2 écart, 1 vainqueur). */
+function resultDetail(pred) {
+  if (pred?.points_detail) return pred.points_detail;
+  const pts = pred?.points;
+  if (pts == null) return null;
+  return pts >= 3 ? 'exact' : pts === 2 ? 'diff' : pts === 1 ? 'winner' : 'miss';
+}
+
+function resultChipHtml(pred) {
+  const detail = resultDetail(pred);
+  if (!detail) return '';
+  const pts = pred.points ?? 0;
+  const ok = detail !== 'miss';
+  const icon = ok
+    ? '<path d="M5 12.5l4.5 4.5L19 7"/>'
+    : '<path d="M6 6l12 12M18 6L6 18"/>';
+  return `<span class="result-chip ${ok ? 'is-ok' : 'is-miss'}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${RESULT_LABELS[detail] ?? detail} · ${ok ? '+' : ''}${pts}</span>`;
+}
+
+function scoreColon() {
+  return '<span class="score-colon" aria-hidden="true">:</span>';
+}
+
+/** Prochain match ouvert (coup d'envoi le plus proche) parmi ceux à pronostiquer. */
+function pickNextOpenMatch(list) {
+  const now = Date.now();
+  return list
+    .filter(m => !m.isLocked && !m.calendarClosed && (parseKickoffDate(m.kickoff_at)?.getTime() ?? 0) > now)
+    .sort((a, b) => parseKickoffDate(a.kickoff_at) - parseKickoffDate(b.kickoff_at))[0] ?? null;
+}
+
+function progressHtml(filled, open) {
+  const pending = open - filled;
+  const bar = open <= 15
+    ? `<div class="pronos-progress-segs" style="--n:${open}">${Array.from({ length: open }, (_, i) =>
+        `<span class="${i < filled ? 'on' : ''}"></span>`).join('')}</div>`
+    : `<div class="pronos-progress-bar"><span style="width:${Math.round((filled / open) * 100)}%"></span></div>`;
+  return `<div class="pronos-progress" role="status">
+    <div class="pronos-progress-head">
+      <p class="pronos-progress-title">${pending > 0 ? `${pending} prono${pending > 1 ? 's' : ''} à poser` : 'Tous les pronos sont posés'}</p>
+      <p class="pronos-progress-count"><strong>${filled}</strong>/${open}<span>pronos posés</span></p>
+    </div>
+    <div aria-hidden="true">${bar}</div>
+  </div>`;
+}
 import { renderAvatarHtml } from './avatars.js';
-import { zoneBucket, ldcZoneFromRow, formStripHtml, ZONE_LEGEND_LDC } from './championships.js?v=56';
+import { zoneBucket, ldcZoneFromRow, formStripHtml, ZONE_LEGEND_LDC } from './championships.js';
 
 const pendingPredictions = new Map();
 const standingsCache = new Map();
@@ -123,7 +171,7 @@ async function onPronosToggleClick(e, state) {
 
   try {
     const { predictions } = await matches.groupPredictions(state.group.id, matchId);
-    panel.innerHTML = pronosPanelHtml(predictions, card.dataset.compColor);
+    panel.innerHTML = pronosPanelHtml(predictions);
   } catch (err) {
     panel.remove();
     card.classList.remove('pronos-open');
@@ -132,7 +180,7 @@ async function onPronosToggleClick(e, state) {
   }
 }
 
-function pronosPanelHtml(predictions, compColor) {
+function pronosPanelHtml(predictions) {
   if (!predictions.length) {
     return '<div class="pronos-panel-empty">Aucun pronostic posé</div>';
   }
@@ -143,7 +191,7 @@ function pronosPanelHtml(predictions, compColor) {
       ? renderAvatarHtml(p.avatar, p.display_name, p.profile_color, 'sm')
       : initials(p.display_name);
     const ptsHtml = pts !== null
-      ? `<span class="prono-pts" style="color:${pts > 0 ? compColor : 'var(--ink-soft)'}">${pts} pt${pts !== 1 ? 's' : ''}</span>`
+      ? `<span class="prono-pts${pts > 0 ? ' is-scored' : ''}">${pts > 0 ? '+' : ''}${pts} pt${pts !== 1 ? 's' : ''}</span>`
       : '';
     const scoreText = p.home_score !== null
       ? `${p.home_score}–${p.away_score}${p.points_detail ? ` · ${LABELS[p.points_detail] ?? p.points_detail}` : ''}`
@@ -404,7 +452,6 @@ export async function renderMatches(el, state, hooks = {}) {
       return h === '' || a === '';
     }).length;
     const totalFilled = totalOpen - totalPending;
-    const pct = totalOpen > 0 ? Math.round((totalFilled / totalOpen) * 100) : 100;
 
     const tabsHtml = `<div class="matches-tabs">
       <button class="matches-tab${state.matchesTab === 'pronostiquer' ? ' active' : ''}" data-matches-tab="pronostiquer">
@@ -417,26 +464,34 @@ export async function renderMatches(el, state, hooks = {}) {
 
     let bannerHtml = '';
     if (state.matchesTab === 'pronostiquer' && totalOpen > 0) {
-      bannerHtml = `<div class="pronos-progress-banner">
-        <div class="pronos-progress-info">
-          <div class="pronos-progress-title">${totalPending > 0 ? `${totalPending} match${totalPending > 1 ? 's' : ''} sans pronostic` : 'Tous les pronos sont posés\u00a0!'}</div>
-          <div class="pronos-progress-sub">${totalOpen} ouvert${totalOpen > 1 ? 's' : ''} · ${totalFilled} renseigné${totalFilled > 1 ? 's' : ''}</div>
+      bannerHtml = progressHtml(totalFilled, totalOpen);
+    }
+
+    // Le prochain coup d'envoi est mis en avant en haut de l'onglet « À pronostiquer » (maquette v2.0).
+    const heroMatch = state.matchesTab === 'pronostiquer' ? pickNextOpenMatch(currentDayOpen) : null;
+    let heroHtml = '';
+    if (heroMatch) {
+      const heroComp = state.competitions.find(c => c.id === heroMatch.competition_id) ?? heroMatch;
+      const heroCode = heroComp.code ?? heroComp.comp_code;
+      heroHtml = `<section class="next-kickoff" aria-label="Prochain match à pronostiquer">
+        <div class="next-kickoff-head">
+          <p class="next-kickoff-kicker">Prochain coup d'envoi</p>
+          <span class="next-kickoff-comp">${leagueDotHtml(heroCode)}${escapeHtml(heroComp.nom ?? heroCode ?? '')}</span>
         </div>
-        <div class="pronos-progress-pct">${pct}%</div>
-      </div>`;
+        ${matchCardHtml(heroMatch, logoMap, { hero: true })}
+      </section>`;
     }
 
     let displayedMatchdays = sortedMatchdays;
     if (state.matchesTab === 'pronostiquer') {
       displayedMatchdays = sortedMatchdays
-        .map(([key, ms]) => [key, ms.filter(m => relevantPronoIds.has(m.id))])
+        .map(([key, ms]) => [key, ms.filter(m => relevantPronoIds.has(m.id) && m.id !== heroMatch?.id)])
         .filter(([, ms]) => ms.length > 0);
     }
 
     const sectionsHtml = displayedMatchdays.map(([key, ms]) => {
       const [mdSeason, md] = key.split('|');
       const sectionComp = state.competitions.find(c => c.id === ms[0].competition_id) ?? ms[0];
-      const cc = compColors(sectionComp.code ?? sectionComp.comp_code);
       const openMatches = ms.filter(m => !m.isLocked);
       const countdown = openMatches.find(m => formatCountdown(m.kickoff_at));
       const cd = countdown ? formatCountdown(countdown.kickoff_at) : '';
@@ -447,23 +502,27 @@ export async function renderMatches(el, state, hooks = {}) {
         return h === '' || a === '';
       }).length;
       const sectionBadge = state.matchesTab === 'pronostiquer' && pendingInSection > 0
-        ? `<span class="matches-section-badge" style="background:${cc.bg};color:${cc.color}">${pendingInSection} à faire</span>`
+        ? `<span class="matches-section-badge">${pendingInSection} à faire</span>`
         : '';
+      const sectionCode = sectionComp.code ?? sectionComp.comp_code;
 
       return `<div class="section-card matchday-section ${allLocked ? 'matchday-past' : 'matchday-open'}" data-matchday="${md}" data-season="${escapeHtml(mdSeason)}">
         <div class="section-head">
-          <div class="jn"><div class="comp-flag" style="background:${cc.bg};color:${cc.color}">${escapeHtml(sectionComp.code ?? sectionComp.comp_code)}</div>${escapeHtml(matchdayHeading(sectionComp.code ?? sectionComp.comp_code, md, ms))}<span class="season-tag">${escapeHtml(mdSeason)}</span></div>
+          <div class="jn-wrap">
+            <p class="jn-kicker">${leagueDotHtml(sectionCode)}${escapeHtml(sectionComp.nom ?? sectionCode ?? '')} · ${escapeHtml(mdSeason)}</p>
+            <div class="jn">${escapeHtml(matchdayHeading(sectionCode, md, ms))}</div>
+          </div>
           ${sectionBadge || (cd ? `<div class="countdown-bubble">${cd}</div>` : allLocked ? `<div class="countdown-bubble locked">${calendarClosed ? 'Fermée' : 'Terminée'}</div>` : '')}
         </div>
-        ${ms.map(m => matchCardHtml(m, cc, logoMap)).join('')}
+        ${ms.map(m => matchCardHtml(m, logoMap)).join('')}
       </div>`;
     }).join('');
 
-    const emptyProno = state.matchesTab === 'pronostiquer' && displayedMatchdays.length === 0
+    const emptyProno = state.matchesTab === 'pronostiquer' && displayedMatchdays.length === 0 && !heroMatch
       ? `<div class="section-card"><div class="empty-state">Aucun match à pronostiquer pour l'instant.</div></div>`
       : '';
 
-    el.innerHTML = `${tabsHtml}${closedBanner}${bannerHtml}${sectionsHtml}${emptyProno}`;
+    el.innerHTML = `${tabsHtml}${closedBanner}${bannerHtml}${heroHtml}${sectionsHtml}${emptyProno}`;
 
     el.querySelectorAll('[data-matches-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -488,7 +547,7 @@ export async function renderMatches(el, state, hooks = {}) {
       focusMatchAfterRender(state, id);
     } else {
       const firstOpen = el.querySelector('.matchday-section.matchday-open');
-      if (firstOpen) {
+      if (firstOpen && !heroMatch) {
         requestAnimationFrame(() => {
           firstOpen.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
@@ -499,7 +558,7 @@ export async function renderMatches(el, state, hooks = {}) {
   }
 }
 
-function matchCardHtml(m, cc, logoMap) {
+function matchCardHtml(m, logoMap, { hero = false } = {}) {
   const pred = m.prediction;
   const h = pred?.home_score ?? '';
   const a = pred?.away_score ?? '';
@@ -508,43 +567,40 @@ function matchCardHtml(m, cc, logoMap) {
   const awayTeamId = resolveBsdTeamId(m, 'away', logoMap);
   const kickoffLabel = formatKickoffLabel(m.kickoff_at);
   const kickoffHtml = kickoffLabel ? `<div class="match-kickoff">${kickoffLabel}</div>` : '';
+  const dataAttrs = `data-match="${m.id}" data-kickoff="${m.kickoff_at}" data-status="${m.status}" data-home-score="${h}" data-away-score="${a}"`;
 
   const isFinished = m.isLocked
     && ['finished', 'FT', 'ended'].includes(m.status)
     && m.home_score !== null && m.away_score !== null;
 
   if (isFinished) {
-    const pts = pred?.points ?? null;
-    const ptsColor = pts > 0 ? cc.color : 'var(--ink-soft)';
-    const ptsText = pts === null ? '' : (pts === 0 ? '0 pt' : `${pts} pt${pts > 1 ? 's' : ''}`);
     const pronoLine = pred
-      ? `<div class="finished-prono">Mon pronostic : ${pred.home_score}–${pred.away_score}${ptsText ? ` · <span style="color:${ptsColor}">${ptsText}</span>` : ''}</div>`
+      ? `<div class="finished-prono">Mon prono <strong>${pred.home_score}:${pred.away_score}</strong></div>`
       : `<div class="finished-prono finished-no-prono">Pas de pronostic</div>`;
 
-    return `<div class="match-card match-card-locked match-card-finished" data-match="${m.id}" data-kickoff="${m.kickoff_at}" data-status="${m.status}" data-locked="1" data-home-score="${h}" data-away-score="${a}" data-comp-color="${cc.color}" data-comp-bg="${cc.bg}">
-    ${kickoffHtml}
+    return `<div class="match-card match-card-locked match-card-finished" ${dataAttrs} data-locked="1">
+    <div class="match-card-meta">${kickoffHtml}${pred ? resultChipHtml(pred) : ''}</div>
     <div class="match-top">
       ${teamClickableHtml(m.home_team_name, homeTeamId, m, 'home')}
       <div class="score-mid score-finished">
-        <div class="finished-result" style="color:${cc.color}">${m.home_score} – ${m.away_score}</div>
-        <div class="finished-lbl">Score réel</div>
-        ${pronoLine}
+        <div class="finished-result" aria-label="Score réel ${m.home_score} à ${m.away_score}">${m.home_score}${scoreColon()}${m.away_score}</div>
       </div>
       ${teamClickableHtml(m.away_team_name, awayTeamId, m, 'away')}
     </div>
-    <div class="finished-toggle-hint">Voir les pronos du groupe</div>
+    <div class="match-card-foot">${pronoLine}<span class="finished-toggle-hint">Voir les pronos du groupe</span></div>
   </div>`;
   }
 
   let bottom = 'à toi de jouer';
   let bottomClass = 'open';
+  let resultChip = '';
   if (m.calendarClosed || (m.isLocked && !pred)) {
     bottom = m.calendarClosed ? 'saison fermée' : 'verrouillé';
     bottomClass = 'locked-closed';
   } else if (m.isLocked && pred?.points != null) {
-    const labels = { exact: '🎯 +3 pts — score exact !', diff: '👏 +2 pts — bon écart', winner: '💪 +1 pt — bon vainqueur', miss: '😅 raté' };
-    bottom = labels[pred.points_detail] ?? `${pred.points} pts`;
-    bottomClass = pred.points > 0 ? 'points' : '';
+    resultChip = resultChipHtml(pred);
+    bottom = '';
+    bottomClass = 'points';
   } else if (m.isLocked) {
     bottom = 'verrouillé';
     bottomClass = '';
@@ -554,21 +610,29 @@ function matchCardHtml(m, cc, logoMap) {
     ? '<div class="finished-toggle-hint">Voir les pronos du groupe</div>'
     : '';
 
-  return `<div class="match-card${m.isLocked ? ' match-card-locked' : ''}" data-match="${m.id}" data-kickoff="${m.kickoff_at}" data-status="${m.status}" data-locked="${m.isLocked ? '1' : '0'}" data-home-score="${h}" data-away-score="${a}" data-comp-color="${cc.color}" data-comp-bg="${cc.bg}">
-    ${kickoffHtml}
+  const scoreCell = (side, val, team) => (m.isLocked
+    ? (val !== '' ? val : '–')
+    : `<input type="number" inputmode="numeric" min="0" max="20" data-side="${side}" data-match="${m.id}" value="${val}" placeholder="–" aria-label="Buts ${escapeHtml(team)}">`);
+
+  const clock = hero ? kickoffClockParts(m.kickoff_at) : null;
+  const countdown = hero ? formatCountdown(m.kickoff_at) : null;
+  const heroHead = hero && clock
+    ? `<div class="hero-clock" aria-label="Coup d'envoi ${clock.hour} h ${clock.minute}">${clock.hour}${scoreColon()}${clock.minute}</div>
+       <p class="hero-when">${kickoffLabel}${countdown ? ` · pronos fermés ${countdown}` : ''}</p>`
+    : kickoffHtml;
+
+  return `<div class="match-card${hero ? ' match-card-hero' : ''}${m.isLocked ? ' match-card-locked' : ''}" ${dataAttrs} data-locked="${m.isLocked ? '1' : '0'}">
+    ${heroHead}
     <div class="match-top">
       ${teamClickableHtml(m.home_team_name, homeTeamId, m, 'home')}
       <div class="score-mid">
-        <div class="score-pill ${filled ? 'filled' : ''}" style="${filled ? `color:${cc.color};border-color:${cc.color};background:${cc.bg}` : ''}">
-          ${m.isLocked ? (h !== '' ? h : '–') : `<input type="number" min="0" max="20" data-side="home" data-match="${m.id}" value="${h}" placeholder="–">`}
-        </div>
-        <div class="score-pill ${filled ? 'filled' : ''}" style="${filled ? `color:${cc.color};border-color:${cc.color};background:${cc.bg}` : ''}">
-          ${m.isLocked ? (a !== '' ? a : '–') : `<input type="number" min="0" max="20" data-side="away" data-match="${m.id}" value="${a}" placeholder="–">`}
-        </div>
+        <div class="score-pill ${filled ? 'filled' : ''}">${scoreCell('home', h, m.home_team_name)}</div>
+        ${scoreColon()}
+        <div class="score-pill ${filled ? 'filled' : ''}">${scoreCell('away', a, m.away_team_name)}</div>
       </div>
       ${teamClickableHtml(m.away_team_name, awayTeamId, m, 'away')}
     </div>
-    <div class="match-bottom ${bottomClass}" style="${bottomClass === 'points' ? `color:${cc.color}` : ''}">${bottom}</div>
+    <div class="match-bottom ${bottomClass}">${resultChip || bottom}</div>
     ${pronosHint}
   </div>`;
 }
@@ -699,7 +763,6 @@ async function saveMatchPrediction(matchId, card, state, { quiet = false } = {})
 
 function refreshCardScoreStyle(card) {
   const matchId = Number(card.dataset.match);
-  const cc = { color: card.dataset.compColor, bg: card.dataset.compBg };
   const pending = pendingPredictions.get(matchId);
   const hasSaved = card.dataset.homeScore !== '' && card.dataset.awayScore !== '';
   const filled = pending != null || hasSaved;
@@ -707,15 +770,6 @@ function refreshCardScoreStyle(card) {
   card.querySelectorAll('.score-pill').forEach(pill => {
     pill.classList.toggle('filled', filled);
     pill.classList.toggle('pending', pending != null);
-    if (filled) {
-      pill.style.color = cc.color;
-      pill.style.borderColor = cc.color;
-      pill.style.background = cc.bg;
-    } else {
-      pill.style.color = '';
-      pill.style.borderColor = '';
-      pill.style.background = '';
-    }
   });
 
   const bottom = card.querySelector('.match-bottom');

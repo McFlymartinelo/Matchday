@@ -246,6 +246,7 @@ CREATE TABLE IF NOT EXISTS email_otps (
 );
 
 CREATE INDEX IF NOT EXISTS idx_email_otps_user ON email_otps(user_id, purpose);
+CREATE INDEX IF NOT EXISTS idx_email_otps_email ON email_otps(email, purpose);
 CREATE INDEX IF NOT EXISTS idx_matches_competition ON matches(competition_id, season, matchday);
 CREATE INDEX IF NOT EXISTS idx_predictions_group ON predictions(group_id, user_id);
 CREATE INDEX IF NOT EXISTS idx_group_competitions ON group_competitions(group_id);

@@ -1,70 +1,131 @@
-import { standings, specialBets, groups, compColors, compLogoHtml, compId, sameCompId, findCompetition, loadSavedCompId, saveCompId, escapeHtml, normTeamName } from './api.js?v=65';
+import { standings, specialBets, groups, leagueDotHtml, compLogoHtml, compId, sameCompId, findCompetition, loadSavedCompId, saveCompId, escapeHtml, normTeamName } from './api.js';
 import { renderAvatarHtml, clubCrestLetters } from './avatars.js';
-import { mountRankingChart } from './rankingChart.js?v=65';
+import { mountRankingChart } from './rankingChart.js';
 
-function rankingRowsHtml(rows, currentUserId, { compact = false, startRank = 1, showExtras = true } = {}) {
+const ARROW_UP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+const ARROW_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+/** Texte sombre sur les couleurs de profil claires (corail, jaune…), blanc sinon. */
+function avatarInk(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return '#FFFFFF';
+  const n = parseInt(m[1], 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.55 ? '#0B1524' : '#FFFFFF';
+}
+
+function rankAvatarHtml(r) {
+  const bg = r.profileColor || '#5D6472';
+  return `<span class="rank-avatar" aria-hidden="true" style="background:${escapeHtml(bg)};color:${avatarInk(bg)}">${renderAvatarHtml(r.avatar, r.displayName, r.profileColor, 'sm')}</span>`;
+}
+
+function deltaHtml(delta) {
+  if (delta == null) return '';
+  if (delta === 0) return '<span class="rank-delta is-same" title="Même place qu\'à la journée précédente">=</span>';
+  const up = delta > 0;
+  return `<span class="rank-delta ${up ? 'is-up' : 'is-down'}" title="${up ? 'Gagne' : 'Perd'} ${Math.abs(delta)} place${Math.abs(delta) > 1 ? 's' : ''} sur la dernière journée">${up ? ARROW_UP : ARROW_DOWN}${Math.abs(delta)}</span>`;
+}
+
+function rankingRowsHtml(rows, currentUserId, { startRank = 1, showExtras = true, deltas = null } = {}) {
   return rows.map((r, i) => {
     const rank = startRank + i;
     const isMe = r.userId === currentUserId;
-    const medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank;
     const pts = r.totalPoints ?? r.total ?? 0;
+    const exacts = r.exactCount ?? 0;
     const extras = showExtras ? [
-      r.xiPoints ? `11 : +${r.xiPoints}` : '',
-      r.specialPoints ? `Vainqueur : +${r.specialPoints}` : '',
+      r.xiPoints ? `11 +${r.xiPoints}` : '',
+      r.specialPoints ? `vainqueur +${r.specialPoints}` : '',
     ].filter(Boolean).join(' · ') : '';
-    return `<div class="standings-row ${isMe ? 'me' : ''} ${compact ? 'standings-row-compact' : ''}">
-      <div class="standings-rank">${medal}</div>
-      <div class="standings-player">
-        ${renderAvatarHtml(r.avatar, r.displayName, r.profileColor, 'sm')}
-        <div class="standings-player-text">
-          <span class="standings-name">${escapeHtml(r.displayName)}</span>
-          ${extras ? `<span class="standings-sub">${extras}</span>` : ''}
-        </div>
-      </div>
-      <div class="standings-pts">${pts}<span>pts</span></div>
-    </div>`;
+    return `<li class="rank-row${isMe ? ' me' : ''}"${isMe ? ' aria-current="true"' : ''}>
+      <span class="rank-pos">${rank}</span>
+      ${rankAvatarHtml(r)}
+      <span class="rank-who">
+        <span class="rank-name">${escapeHtml(r.displayName)}${isMe ? ' · toi' : ''}</span>
+        <span class="rank-sub">${exacts} exact${exacts > 1 ? 's' : ''}${extras ? ` · ${extras}` : ''} ${deltaHtml(deltas?.get(r.userId))}</span>
+      </span>
+      <span class="rank-pts"><strong>${pts}</strong><span>pts</span></span>
+    </li>`;
   }).join('');
 }
 
-function podiumHtml(rows, currentUserId, cc) {
-  const top = rows.slice(0, 3);
-  if (!top.length) return '';
-  const order = top.length >= 3 ? [top[1], top[0], top[2]] : top.length === 2 ? [top[1], top[0], null] : [null, top[0], null];
-
-  const slot = (r, place) => {
-    if (!r) {
-      return `<div class="podium-col podium-col-${place} podium-empty" aria-hidden="true">
-        <div class="podium-step podium-step-${place}"></div>
-      </div>`;
-    }
-    const isMe = r.userId === currentUserId;
-    const pts = r.totalPoints ?? r.total ?? 0;
-    return `<div class="podium-col podium-col-${place} ${isMe ? 'me' : ''}" style="--podium-accent:${cc.color};--podium-bg:${cc.bg}">
-      <div class="podium-player">
-        <div class="podium-medal">${place === 1 ? '🥇' : place === 2 ? '🥈' : '🥉'}</div>
-        ${renderAvatarHtml(r.avatar, r.displayName, r.profileColor, 'sm')}
-        <div class="podium-name">${escapeHtml(r.displayName.split(' ')[0])}</div>
-        <div class="podium-pts">${pts}<span>pts</span></div>
-      </div>
-      <div class="podium-step podium-step-${place}">
-        <span class="podium-step-rank">${place}</span>
-      </div>
-    </div>`;
-  };
-
-  return `<div class="standings-podium">${slot(order[0], 2)}${slot(order[1], 1)}${slot(order[2], 3)}</div>`;
-}
-
-function standingsBlockHtml(rows, currentUserId, cc, { emptyMessage, showExtras = true } = {}) {
+function standingsBlockHtml(rows, currentUserId, { emptyMessage, showExtras = true, deltas = null } = {}) {
   if (!rows.length) {
     return `<div class="empty-state">${emptyMessage || 'Aucun point pour l\'instant'}</div>`;
   }
-  const rest = rows.slice(3);
-  return `${podiumHtml(rows, currentUserId, cc)}${
-    rest.length
-      ? `<div class="standings-rest">${rankingRowsHtml(rest, currentUserId, { startRank: 4, showExtras })}</div>`
-      : ''
-  }`;
+  return `<ol class="rank-list">${rankingRowsHtml(rows, currentUserId, { showExtras, deltas })}</ol>`;
+}
+
+/** Variation de place entre les deux dernières journées de l'historique (positif = monte). */
+function rankDeltas(history) {
+  const rounds = history?.rounds ?? [];
+  if (rounds.length < 2) return null;
+  const last = rounds[rounds.length - 1].rankings;
+  const prev = new Map(rounds[rounds.length - 2].rankings.map(r => [Number(r.userId), r.rank]));
+  return new Map(last.map(r => [Number(r.userId), (prev.get(Number(r.userId)) ?? r.rank) - r.rank]));
+}
+
+function firstName(name) {
+  return String(name || '').trim().split(/\s+/)[0] || '';
+}
+
+/** « d'Inès », « de Hugo » */
+function deName(name) {
+  const n = firstName(name);
+  return /^[aeiouyàâäéèêëîïôöûüœ]/i.test(n) ? `d'${n}` : `de ${n}`;
+}
+
+function positionCurveHtml(history, meId, nPlayers) {
+  const rounds = (history?.rounds ?? []).slice(-8);
+  const pts = rounds.map(r => r.rankings.find(x => Number(x.userId) === Number(meId))?.rank ?? null);
+  if (rounds.length < 2 || pts.some(p => p == null)) return '';
+  const W = 304, top = 14, bottom = 96, left = 20, right = 292;
+  const maxRank = Math.max(nPlayers, ...pts, 2);
+  const yAt = rank => top + ((rank - 1) / (maxRank - 1)) * (bottom - top);
+  const xAt = i => left + (i * (right - left)) / (rounds.length - 1);
+  const ticks = [...new Set([1, Math.ceil((maxRank + 1) / 2), maxRank])];
+  const grid = ticks.map(t => `<line x1="${left}" x2="${right}" y1="${yAt(t).toFixed(1)}" y2="${yAt(t).toFixed(1)}" stroke="var(--brand-nuit-3)" stroke-width="1"/><text x="0" y="${(yAt(t) + 4).toFixed(1)}" font-size="10" fill="var(--on-nuit-soft)">${t}</text>`).join('');
+  const line = pts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p).toFixed(1)}`).join(' ');
+  const dots = pts.map((p, i) => {
+    const last = i === pts.length - 1;
+    return `<rect x="${(xAt(i) - 4).toFixed(1)}" y="${(yAt(p) - 4).toFixed(1)}" width="8" height="8" rx="2" fill="${last ? 'var(--accent)' : 'var(--brand-nuit)'}" stroke="var(--accent)" stroke-width="2"/>`;
+  }).join('');
+  const labels = rounds.map((r, i) => {
+    const show = rounds.length <= 8 || i === 0 || i === rounds.length - 1;
+    return show ? `<text x="${xAt(i).toFixed(1)}" y="112" font-size="10" fill="var(--on-nuit-soft)" text-anchor="middle">${escapeHtml(r.label)}</text>` : '';
+  }).join('');
+  const aria = `Évolution de ta place : ${pts[0]}e en ${rounds[0].label}, ${pts[pts.length - 1]}e en ${rounds[rounds.length - 1].label}`;
+  return `<svg class="position-curve" viewBox="0 0 ${W} 118" width="100%" role="img" aria-label="${escapeHtml(aria)}">${grid}<polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+}
+
+function positionHeroHtml(rows, history, meId) {
+  const idx = rows.findIndex(r => r.userId === meId);
+  if (idx === -1) return '';
+  const me = rows[idx];
+  const pts = me.totalPoints ?? me.total ?? 0;
+  const ptsOf = r => r.totalPoints ?? r.total ?? 0;
+  let gap = '';
+  if (idx > 0) {
+    const ahead = rows[idx - 1];
+    const d = ptsOf(ahead) - pts;
+    gap = d > 0 ? `à ${d} pt${d > 1 ? 's' : ''} ${deName(ahead.displayName)}` : `à égalité avec ${firstName(ahead.displayName)}`;
+  } else if (rows[1]) {
+    const d = pts - ptsOf(rows[1]);
+    gap = d > 0 ? `${d} pt${d > 1 ? 's' : ''} d'avance` : `à égalité avec ${firstName(rows[1].displayName)}`;
+  }
+  const rank = idx + 1;
+  return `<section class="position-hero" aria-label="Ta position">
+    <div class="position-hero-top">
+      <div>
+        <p class="position-hero-kicker">Ta position · toutes ligues</p>
+        <p class="position-hero-rank">${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup><span>sur ${rows.length}</span></p>
+      </div>
+      <div class="position-hero-pts">
+        <p><strong>${pts}</strong><span>pts</span></p>
+        ${gap ? `<p class="position-hero-gap">${gap}</p>` : ''}
+      </div>
+    </div>
+    ${positionCurveHtml(history, meId, rows.length)}
+  </section>`;
 }
 
 function standingsCompStorageKey(groupId) {
@@ -82,10 +143,8 @@ function resolveStandingsComp(state, comps) {
 
 function compStandingsPills(comps, selectedId) {
   return `<div class="standings-comp-pills">${comps.map(c => {
-    const active = sameCompId(c.id, selectedId) ? 'active' : '';
-    const cc = compColors(c.code);
-    const style = sameCompId(c.id, selectedId) ? `background:${cc.color};color:white;border-color:${cc.color}` : '';
-    return `<button type="button" class="standings-comp-pill ${active}" data-standings-comp="${c.id}" style="${style}">
+    const on = sameCompId(c.id, selectedId);
+    return `<button type="button" class="standings-comp-pill ${on ? 'active' : ''}" data-standings-comp="${c.id}" aria-pressed="${on}">
       ${compLogoHtml(c, 'comp-pill-logo')} ${c.code}
     </button>`;
   }).join('')}</div>`;
@@ -110,14 +169,11 @@ function avgChartHtml(members) {
 
 function evoCompPillsHtml(comps, selectedId) {
   const allActive = selectedId == null;
-  const allStyle = allActive ? 'style="background:var(--pl);color:white;border-color:var(--pl)"' : '';
   return `<div class="standings-comp-pills evo-comp-pills">
-    <button type="button" class="standings-comp-pill ${allActive ? 'active' : ''}" data-evo-comp="" ${allStyle}>Tous</button>
+    <button type="button" class="standings-comp-pill ${allActive ? 'active' : ''}" data-evo-comp="" aria-pressed="${allActive}">Tous</button>
     ${comps.map(c => {
       const active = sameCompId(c.id, selectedId);
-      const cc = compColors(c.code);
-      const style = active ? `background:${cc.color};color:white;border-color:${cc.color}` : '';
-      return `<button type="button" class="standings-comp-pill ${active ? 'active' : ''}" data-evo-comp="${c.id}" style="${style}">
+      return `<button type="button" class="standings-comp-pill ${active ? 'active' : ''}" data-evo-comp="${c.id}" aria-pressed="${active}">
         ${compLogoHtml(c, 'comp-pill-logo')} ${escapeHtml(c.code)}
       </button>`;
     }).join('')}
@@ -286,19 +342,18 @@ async function renderByCompTab(body, state) {
   }
 
   const selected = resolveStandingsComp(state, comps);
-  const cc = compColors(selected.code);
   const rows = await standings.general(state.group.id, selected.id);
 
   body.innerHTML = `<div class="section-card standings-by-comp">
     ${compStandingsPills(comps, selected.id)}
-    <div class="standings-comp-header" style="border-color:${cc.color};background:${cc.bg}">
+    <div class="standings-comp-header">
       ${compLogoHtml(selected, 'comp-head-logo')}
       <div>
         <div class="standings-comp-title">${selected.nom}</div>
         <div class="standings-comp-sub">Classement pronos · vainqueur (fin de saison)</div>
       </div>
     </div>
-    ${standingsBlockHtml(rows, state.user.id, cc, { emptyMessage: 'Aucun point sur ce championnat' })}
+    ${standingsBlockHtml(rows, state.user.id, { emptyMessage: 'Aucun point sur ce championnat' })}
   </div>`;
 
   body.querySelectorAll('[data-standings-comp]').forEach(btn => {
@@ -370,7 +425,6 @@ function paintWinnersTab(body, state, payload, shortByNorm) {
   }
 
   const favRows = competitions.map(c => {
-    const cc = compColors(c.code);
     const revealed = !!c.revealed;
     const ranked = pickGroupsForComp(members, bets, c.id, revealed, currentUserId);
     const lead = revealed ? ranked.find(g => g.team) : null;
@@ -381,9 +435,9 @@ function paintWinnersTab(body, state, payload, shortByNorm) {
       : (lead?.team ? escapeHtml(shortClubLabel(lead.team, shortByNorm)) : 'Pas de prono');
     const n = revealed && lead ? `${lead.members.length}/${members.length}` : '—';
     return `<button type="button" class="winners-fav${on ? ' is-on' : ''}" data-winners-comp="${c.id}" aria-pressed="${on}">
-      <span class="winners-fav-code" style="color:${cc.color}">${escapeHtml(compChipLabel(c.code))}</span>
+      <span class="winners-fav-code">${leagueDotHtml(c.code)}${escapeHtml(compChipLabel(c.code))}</span>
       <span class="winners-fav-main">
-        <span class="winners-bar-track"><span class="winners-bar" style="width:${pct}%;background:${cc.color}"></span></span>
+        <span class="winners-bar-track"><span class="winners-bar" style="width:${pct}%"></span></span>
         <span class="winners-fav-meta">${meta}</span>
       </span>
       <span class="winners-fav-n">${n}</span>
@@ -420,7 +474,6 @@ function paintWinnersTab(body, state, payload, shortByNorm) {
   const slips = members.map(m => {
     const isMe = m.userId === currentUserId;
     const picks = competitions.map(c => {
-      const cc = compColors(c.code);
       const ranked = pickGroupsForComp([m], bets, c.id, !!c.revealed, currentUserId);
       const g = ranked[0];
       const canSee = c.revealed || isMe;
@@ -429,8 +482,8 @@ function paintWinnersTab(body, state, payload, shortByNorm) {
       const on = sameCompId(c.id, selectedId);
       const label = !canSee ? '…' : (team ? escapeHtml(shortClubLabel(team, shortByNorm)) : '—');
       const pts = canSee && g?.pointsByUser.get(m.userId) ? `<span class="winners-pick-pts">+${g.pointsByUser.get(m.userId)}</span>` : '';
-      return `<div class="winners-pick${on ? ' is-on' : ''}${empty ? ' is-empty' : ''}" style="--pick-c:${cc.color}">
-        <span class="winners-pick-code">${escapeHtml(compChipLabel(c.code))}</span>
+      return `<div class="winners-pick${on ? ' is-on' : ''}${empty ? ' is-empty' : ''}">
+        <span class="winners-pick-code">${leagueDotHtml(c.code)}${escapeHtml(compChipLabel(c.code))}</span>
         <span class="winners-pick-team">${label}</span>
         ${pts}
       </div>`;
@@ -503,12 +556,14 @@ export async function renderStandingsScreen(el, state) {
 
   try {
     if (state.standingsTab === 'general') {
-      const rows = await standings.general(state.group.id);
-      body.innerHTML = `<div class="section-card standings-card">
-        <div class="section-head"><div class="jn">Classement général</div></div>
-        <p class="profile-desc">Tous championnats · pronos terminés + Mon 11 + vainqueurs (fin de saison)</p>
-        ${standingsBlockHtml(rows, state.user.id, compColors('PL'))}
-      </div>`;
+      const [rows, history] = await Promise.all([
+        standings.general(state.group.id),
+        standings.history(state.group.id).catch(() => null),
+      ]);
+      body.innerHTML = `${positionHeroHtml(rows, history, state.user.id)}
+        <div class="rank-head"><h2 class="rank-title">Classement général</h2></div>
+        <p class="rank-note">Pronos terminés + Mon 11 + vainqueurs (fin de saison), toutes ligues</p>
+        ${standingsBlockHtml(rows, state.user.id, { deltas: rankDeltas(history) })}`;
     } else if (state.standingsTab === 'byComp') {
       await renderByCompTab(body, state);
     } else if (state.standingsTab === 'stats') {
@@ -595,7 +650,7 @@ function duelBreakdownBarHtml(s, total) {
   return `<div class="duel-breakdown-bar">
     <span style="width:${duelPct(s.exactCount, total)}%;background:var(--l1)"></span>
     <span style="width:${duelPct(s.diffCount, total)}%;background:#C9701F"></span>
-    <span style="width:${duelPct(s.winnerCount, total)}%;background:var(--pl)"></span>
+    <span style="width:${duelPct(s.winnerCount, total)}%;background:var(--accent)"></span>
     <span style="width:${duelPct(s.missCount, total)}%;background:var(--border-soft)"></span>
   </div>`;
 }
@@ -623,7 +678,6 @@ function duelResultHtml(data) {
   </div>`).join('');
 
   const lastMatchHtml = lastMatch ? (() => {
-    const cc = compColors(lastMatch.compCode);
     const predRow = (u, side) => `<div class="duel-pred-row ${side.detail === 'exact' ? 'win' : ''}">
       <span class="duel-pred-avatar" style="background:${u.profileColor || '#6B3FD6'}">${renderAvatarHtml(u.avatar, u.displayName, u.profileColor)}</span>
       <span class="duel-pred-text">${escapeHtml(u.displayName)} a joué ${side.homeScore}-${side.awayScore}</span>
@@ -634,12 +688,12 @@ function duelResultHtml(data) {
       <div class="duel-subhint">Dernier match pronostiqué par les deux · ${lastMatch.compCode} · J${lastMatch.matchday}</div>
       <div class="duel-match-teams">
         <div class="duel-match-team">
-          <span class="duel-match-crest" style="background:${cc.bg};color:${cc.color}">${clubCrestLetters(lastMatch.homeTeam)}</span>
+          <span class="duel-match-crest">${clubCrestLetters(lastMatch.homeTeam)}</span>
           <span class="duel-match-team-name">${lastMatch.homeTeam}</span>
         </div>
         <span class="duel-match-score">${lastMatch.homeScore}-${lastMatch.awayScore}</span>
         <div class="duel-match-team">
-          <span class="duel-match-crest" style="background:${cc.bg};color:${cc.color}">${clubCrestLetters(lastMatch.awayTeam)}</span>
+          <span class="duel-match-crest">${clubCrestLetters(lastMatch.awayTeam)}</span>
           <span class="duel-match-team-name">${lastMatch.awayTeam}</span>
         </div>
       </div>
@@ -689,7 +743,7 @@ function duelResultHtml(data) {
       <div class="duel-legend">
         <div class="duel-legend-item"><span class="duel-legend-dot" style="background:var(--l1)"></span>Exact</div>
         <div class="duel-legend-item"><span class="duel-legend-dot" style="background:#C9701F"></span>Écart</div>
-        <div class="duel-legend-item"><span class="duel-legend-dot" style="background:var(--pl)"></span>Vainqueur</div>
+        <div class="duel-legend-item"><span class="duel-legend-dot" style="background:var(--accent)"></span>Vainqueur</div>
         <div class="duel-legend-item"><span class="duel-legend-dot" style="background:var(--border-soft)"></span>Raté</div>
       </div>
     </div>
@@ -709,8 +763,7 @@ export function compPillsHtml(state) {
   if (state.competitions.length <= 1) return '';
   return `<div class="comp-grid">${state.competitions.map(c => {
     const active = sameCompId(c.id, state.activeComp) ? 'active' : '';
-    const style = sameCompId(c.id, state.activeComp) ? `background:${c.couleur};color:white` : '';
-    return `<button class="comp-pill ${active}" data-comp="${c.id}" style="${style}">
+    return `<button class="comp-pill ${active}" data-comp="${c.id}" aria-pressed="${active ? 'true' : 'false'}">
       ${compLogoHtml(c, 'comp-pill-logo')} ${c.nom}
     </button>`;
   }).join('')}</div>`;

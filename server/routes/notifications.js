@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../lib/asyncRouter.js';
 import { authRequired } from '../middleware/auth.js';
 import {
   configureWebPush,

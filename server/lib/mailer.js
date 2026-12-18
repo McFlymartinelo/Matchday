@@ -1,6 +1,10 @@
-const FROM = process.env.SMTP_FROM?.trim()
-  || process.env.MAIL_FROM?.trim()
-  || 'Matchday <noreply@matchday.app>';
+const DEFAULT_FROM = 'Matchday <noreply@matchday.app>';
+
+function fromAddress() {
+  return process.env.SMTP_FROM?.trim()
+    || process.env.MAIL_FROM?.trim()
+    || DEFAULT_FROM;
+}
 
 export function mailerConfigured() {
   if (process.env.NODE_ENV === 'test') return false;
@@ -9,22 +13,51 @@ export function mailerConfigured() {
 
 function otpCopy(purpose) {
   if (purpose === 'login') {
-    return { subject: 'Ton code de connexion Matchday', lead: 'Voici le code pour te connecter :' };
+    return {
+      subject: 'Ton code de connexion Matchday',
+      lead: 'Voici le code pour te connecter :',
+      textLead: 'Voici ton code de connexion Matchday :',
+    };
   }
-  return { subject: 'Ton code Matchday', lead: 'Voici le code pour confirmer ton compte :' };
+  return {
+    subject: 'Confirme ton compte Matchday',
+    lead: 'Voici le code pour confirmer ton compte :',
+    textLead: 'Voici ton code de confirmation Matchday :',
+  };
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function otpHtml(code, lead) {
-  const digits = String(code).split('').join(' ');
+  const digits = escapeHtml(String(code).split('').join(' '));
   return `<!DOCTYPE html>
-<html><body style="margin:0;padding:24px;background:#080b12;font-family:Nunito,Segoe UI,sans-serif;color:#f3f4f6">
-  <div style="max-width:420px;margin:0 auto;background:#121722;border-radius:16px;padding:28px 24px;text-align:center">
-    <div style="font-size:22px;font-weight:800;margin-bottom:8px">🏆 Matchday</div>
-    <p style="color:#8b93a7;font-size:14px;margin:0 0 20px">${lead}</p>
-    <div style="font-size:32px;letter-spacing:.28em;font-weight:800;color:#2ee6a8">${digits}</div>
-    <p style="color:#6b7280;font-size:12px;margin:20px 0 0">Expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, ignore ce mail.</p>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Matchday</title>
+</head>
+<body style="margin:0;padding:24px;background:#080b12;font-family:Nunito,'Segoe UI',Arial,sans-serif;color:#f3f4f6">
+  <div style="max-width:420px;margin:0 auto;background:#121722;border:1px solid #243044;border-radius:16px;padding:28px 24px;text-align:center">
+    <div style="font-size:22px;font-weight:800;margin-bottom:8px;color:#fff">🏆 Matchday</div>
+    <p style="color:#8b93a7;font-size:14px;margin:0 0 20px">${escapeHtml(lead)}</p>
+    <div style="font-size:34px;line-height:1.2;letter-spacing:.28em;font-weight:800;color:#2ee6a8;font-family:Consolas,Menlo,monospace;padding:14px 8px;background:#0d1119;border-radius:12px">${digits}</div>
+    <p style="color:#6b7280;font-size:12px;line-height:1.5;margin:20px 0 0">Ce code expire dans 10 minutes.<br>Si tu n'es pas à l'origine de cette demande, ignore ce mail.</p>
   </div>
-</body></html>`;
+</body>
+</html>`;
+}
+
+function otpText(code, textLead) {
+  return `${textLead}\n\n${code}\n\nCe code expire dans 10 minutes.\nSi tu n'es pas à l'origine de cette demande, ignore ce mail.`;
 }
 
 function isLocalSmtp(host, port) {
@@ -47,10 +80,11 @@ function smtpTransportOptions() {
   };
 }
 
-// Utilisé par le mailer et par scripts/test-mail.js (diagnostic Brevo/Mailpit).
+/** Utilisé par le mailer et par scripts/test-mail.js (diagnostic Brevo/Mailpit). */
 export function describeSmtpConfig() {
   const url = process.env.SMTP_URL?.trim();
   if (url) return { mode: 'url', url: url.replace(/:\/\/[^@]+@/, '://***@') };
+
   const opts = smtpTransportOptions();
   return {
     mode: 'host',
@@ -60,7 +94,7 @@ export function describeSmtpConfig() {
     local: isLocalSmtp(opts.host, opts.port),
     user: opts.auth?.user || null,
     hasPassword: Boolean(opts.auth?.pass),
-    from: FROM,
+    from: fromAddress(),
   };
 }
 
@@ -75,20 +109,30 @@ export async function createSmtpTransporter() {
 
 async function sendViaSmtp(to, subject, html, text) {
   const transporter = await createSmtpTransporter();
-  await transporter.sendMail({ from: FROM, to, subject, html, text });
+  await transporter.sendMail({ from: fromAddress(), to, subject, html, text });
 }
 
+/**
+ * Envoie un code OTP. Retourne `null` si SMTP n'est pas configuré : l'appelant
+ * décide alors du comportement (log en dev, erreur claire en production).
+ */
 export async function sendOtpEmail(email, code, purpose) {
-  const { subject, lead } = otpCopy(purpose);
-  const html = otpHtml(code, lead);
-  const text = `${lead} ${code}`;
   if (!mailerConfigured()) return null;
-  await sendViaSmtp(email, subject, html, text);
+
+  const copy = otpCopy(purpose);
+  await sendViaSmtp(
+    email,
+    copy.subject,
+    otpHtml(code, copy.lead),
+    otpText(code, copy.textLead)
+  );
   return 'email';
 }
 
 export async function sendTestEmail(to) {
-  if (!mailerConfigured()) throw new Error('SMTP non configuré (SMTP_HOST/SMTP_URL manquant dans .env)');
+  if (!mailerConfigured()) {
+    throw new Error('SMTP non configuré (SMTP_HOST/SMTP_URL manquant dans .env)');
+  }
   const subject = 'Matchday — test SMTP';
   const html = otpHtml('000000', 'Ceci est un email de test (script test-mail.js), pas un vrai code.');
   const text = 'Email de test Matchday — SMTP fonctionnel.';

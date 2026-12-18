@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../lib/asyncRouter.js';
 import { all, get, run } from '../db/connection.js';
 import { authRequired, groupMemberRequired, groupAdminRequired } from '../middleware/auth.js';
 import { getGroupTeamsList } from '../services/groupTeams.js';

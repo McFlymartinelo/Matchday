@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../lib/asyncRouter.js';
 import { all, get, run } from '../db/connection.js';
 import { authRequired, adminRequired } from '../middleware/auth.js';
 import { syncAllCompetitions, syncAllStandings, syncLiveScores, computeMatchdayXiForCompetition } from '../services/sync.js';

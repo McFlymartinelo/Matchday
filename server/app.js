@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { get } from './db/connection.js';
 import { syncAllCompetitions, syncAllStandings, syncLeagueIds } from './services/sync.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
+import { preprodGate, isPreprod } from './middleware/preprod.js';
 
 import authRoutes from './routes/auth.js';
 import groupRoutes from './routes/groups.js';
@@ -22,6 +23,8 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(securityHeaders);
   app.use(express.json({ limit: '32kb' }));
+  app.use(express.urlencoded({ extended: false, limit: '2kb' }));
+  app.use(preprodGate);
 
   app.get('/api/health', async (_req, res) => {
     try {
@@ -33,6 +36,7 @@ export function createApp() {
       res.json({
         status: 'ok',
         app: 'Matchday',
+        preprod: isPreprod(),
         time: new Date().toISOString(),
         matchCount,
         upcomingMatches: upcoming,
@@ -81,9 +85,10 @@ export function createApp() {
   app.use(express.static(publicDir, {
     setHeaders(res, filePath) {
       const name = filePath.replace(/\\/g, '/');
-      // HTML / manifest / SW doivent toujours être revalidés : ce sont eux
-      // qui portent les `?v=` des assets et déclenchent les mises à jour.
-      if (name.endsWith('/index.html') || name.endsWith('/manifest.json') || name.endsWith('/sw.js')) {
+      // HTML, manifest, SW, JS et CSS sont toujours revalidés (ETag → 304 si
+      // inchangés). Plus besoin de `?v=` manuels : un module importé sous deux
+      // URL différentes était instancié deux fois par le navigateur.
+      if (/\/(index\.html|manifest\.json|sw\.js)$/.test(name) || /\.(js|css)$/.test(name)) {
         res.setHeader('Cache-Control', 'no-cache');
       }
     },
@@ -91,6 +96,20 @@ export function createApp() {
   app.get('*', (_req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(join(publicDir, 'index.html'));
+  });
+
+  // Filet global : toute erreur transmise à next() (y compris par les routes
+  // async via asyncRouter) produit une réponse JSON au lieu d'un crash.
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err?.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'JSON invalide' });
+    }
+    if (err?.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'Requête trop volumineuse' });
+    }
+    console.error(`[api] ${req.method} ${req.originalUrl} :`, err?.message || err);
+    return res.status(500).json({ error: 'Une erreur est survenue. Réessaie dans un instant.' });
   });
 
   return app;

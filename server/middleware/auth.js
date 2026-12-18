@@ -1,31 +1,49 @@
 import jwt from 'jsonwebtoken';
 import { get } from '../db/connection.js';
+import { isPreprodAllowlistActive, isPreprodIdentityAllowed } from './preprod.js';
 
-const WEAK_SECRETS = new Set(['', 'dev-secret', 'change-me-in-production']);
+/**
+ * Secrets refusés en production : valeurs de démonstration ou vides.
+ * On impose aussi une longueur minimale raisonnable pour éviter un secret
+ * trivialement devinable (`x`, `1234`, etc.).
+ */
+const WEAK_SECRETS = new Set([
+  '',
+  'dev-secret',
+  'change-me-in-production',
+  'secret',
+  'jwt-secret',
+]);
+const MIN_SECRET_LENGTH = 16;
 
 export function getJwtSecret() {
   return process.env.JWT_SECRET?.trim() || '';
 }
 
 export function assertJwtSecret() {
+  if (process.env.NODE_ENV !== 'production') return;
+
   const secret = getJwtSecret();
-  if (process.env.NODE_ENV === 'production' && WEAK_SECRETS.has(secret)) {
+  if (!secret || WEAK_SECRETS.has(secret) || secret.length < MIN_SECRET_LENGTH) {
     throw new Error('JWT_SECRET doit être défini avec une valeur forte en production');
   }
 }
 
 function signingSecret() {
-  const secret = getJwtSecret();
-  if (process.env.NODE_ENV === 'production' && WEAK_SECRETS.has(secret)) {
-    throw new Error('JWT_SECRET doit être défini avec une valeur forte en production');
-  }
-  return secret || 'dev-secret';
+  assertJwtSecret();
+  return getJwtSecret() || 'dev-secret';
 }
 
+/** JWT de session : 30 jours, payload minimal. */
 export function signToken(user) {
-  return jwt.sign({ id: user.id, username: user.username, isAdmin: !!user.is_admin }, signingSecret(), { expiresIn: '30d' });
+  return jwt.sign(
+    { id: user.id, username: user.username, isAdmin: !!user.is_admin },
+    signingSecret(),
+    { expiresIn: '30d' }
+  );
 }
 
+/** JWT intermédiaire qui porte la session OTP (15 minutes). */
 export function signOtpToken(user, otpPurpose) {
   return jwt.sign(
     { id: user.id, purpose: 'otp', otpPurpose },
@@ -42,6 +60,7 @@ export function readOtpToken(token) {
   return payload;
 }
 
+/** JWT émis après vérification d'un email sans compte (30 minutes). */
 export function signEmailVerifiedToken(email) {
   return jwt.sign(
     { purpose: 'email-verified', email: String(email || '').trim().toLowerCase() },
@@ -58,17 +77,29 @@ export function readEmailVerifiedToken(token) {
   return payload;
 }
 
-export function authRequired(req, res, next) {
+export async function authRequired(req, res, next) {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Authentification requise' });
   }
+
+  let payload;
   try {
-    req.user = jwt.verify(header.slice(7), signingSecret());
-    next();
+    payload = jwt.verify(header.slice(7), signingSecret());
+    if (!payload?.id) throw new Error('Token sans utilisateur');
   } catch {
     return res.status(401).json({ error: 'Token invalide' });
   }
+
+  if (isPreprodAllowlistActive()) {
+    const user = await get('SELECT username, email FROM users WHERE id = ?', [payload.id]);
+    if (!isPreprodIdentityAllowed(user)) {
+      return res.status(403).json({ error: 'Accès réservé à la préproduction' });
+    }
+  }
+
+  req.user = payload;
+  next();
 }
 
 export async function groupMemberRequired(req, res, next) {

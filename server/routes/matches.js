@@ -1,6 +1,7 @@
-import { Router } from 'express';
+import { Router } from '../lib/asyncRouter.js';
 import { all, get, run } from '../db/connection.js';
-import { authRequired, groupMemberRequired } from '../middleware/auth.js';
+import { authRequired, groupMemberRequired, groupAdminRequired } from '../middleware/auth.js';
+import { CHAT_REACTIONS } from './chat.js';
 import { filterMatchesByGroupCompetitions } from '../lib/scoring.js';
 import { dedupeMatches } from '../lib/matches.js';
 import { scorePrediction } from '../lib/scoring.js';
@@ -17,6 +18,24 @@ const LOCKED_STATUSES = new Set(['live', 'inprogress', 'finished', 'FT', 'ended'
 
 function isMatchLocked(match) {
   return new Date(match.kickoff_at) <= new Date() || LOCKED_STATUSES.has(match.status);
+}
+
+export const MAX_PREDICTED_GOALS = 20;
+
+/** Entier positif (nombre ou chaîne numérique), sinon null. */
+function parseId(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  if (typeof value === 'string' && !/^\d+$/.test(value.trim())) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** Score pronostiqué : entier 0–20 (nombre ou chaîne numérique), sinon null. */
+export function parseScore(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  if (typeof value === 'string' && !/^\d{1,2}$/.test(value.trim())) return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= MAX_PREDICTED_GOALS ? n : null;
 }
 
 router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, res) => {
@@ -98,7 +117,14 @@ router.get('/:groupId/matches/:matchId', authRequired, groupMemberRequired, asyn
 });
 
 router.post('/:groupId/predictions', authRequired, groupMemberRequired, async (req, res) => {
-  const { matchId, homeScore, awayScore } = req.body;
+  const matchId = parseId(req.body?.matchId);
+  if (!matchId) return res.status(400).json({ error: 'Match invalide' });
+  const homeScore = parseScore(req.body?.homeScore);
+  const awayScore = parseScore(req.body?.awayScore);
+  if (homeScore === null || awayScore === null) {
+    return res.status(400).json({ error: `Score invalide — un nombre entre 0 et ${MAX_PREDICTED_GOALS}` });
+  }
+
   const match = await get('SELECT * FROM matches WHERE id = ?', [matchId]);
   if (!match) return res.status(404).json({ error: 'Match introuvable' });
 
@@ -122,11 +148,29 @@ router.post('/:groupId/predictions', authRequired, groupMemberRequired, async (r
 });
 
 router.post('/:groupId/predictions/:predictionId/reactions', authRequired, groupMemberRequired, async (req, res) => {
-  const { emoji } = req.body;
+  const { emoji } = req.body ?? {};
+  if (!CHAT_REACTIONS.includes(emoji)) {
+    return res.status(400).json({ error: 'Emoji non autorisé' });
+  }
+  const predictionId = parseId(req.params.predictionId);
+  if (!predictionId) return res.status(400).json({ error: 'Pronostic invalide' });
+
+  // Le pronostic doit appartenir à ce groupe et être déjà révélé.
+  const prediction = await get(
+    `SELECT p.id, m.status, m.kickoff_at FROM predictions p
+     JOIN matches m ON m.id = p.match_id
+     WHERE p.id = ? AND p.group_id = ?`,
+    [predictionId, req.groupId]
+  );
+  if (!prediction) return res.status(404).json({ error: 'Pronostic introuvable' });
+  if (!isMatchLocked(prediction)) {
+    return res.status(403).json({ error: 'Pronostics non encore révélés' });
+  }
+
   await run(
     `INSERT INTO prediction_reactions (prediction_id, user_id, emoji) VALUES (?, ?, ?)
      ON CONFLICT(prediction_id, user_id, emoji) DO NOTHING`,
-    [req.params.predictionId, req.user.id, emoji]
+    [predictionId, req.user.id, emoji]
   );
   res.json({ ok: true });
 });
@@ -157,9 +201,10 @@ router.get('/:groupId/matches/:matchId/predictions', authRequired, groupMemberRe
   res.json({ predictions });
 });
 
-router.post('/:groupId/recalculate', authRequired, groupMemberRequired, async (req, res) => {
+router.post('/:groupId/recalculate', authRequired, groupAdminRequired, async (req, res) => {
   const group = await get('SELECT * FROM groups WHERE id = ?', [req.groupId]);
   const compIds = await getGroupCompetitionIds(req.groupId);
+  if (compIds.length === 0) return res.json({ ok: true, recalculated: 0 });
   const scoring = { exact: group.scoring_exact, diff: group.scoring_diff, winner: group.scoring_winner };
 
   const preds = await all(
