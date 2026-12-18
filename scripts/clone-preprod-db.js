@@ -41,7 +41,9 @@ if (targetRel.startsWith('/') || targetRel.startsWith('\\') || targetRel.split(/
   fail('PREPROD_TARGET_REL doit rester un chemin relatif au projet.');
 }
 
-const SKIP_TABLES = new Set(['email_otps']);
+// Tables non copiées : OTP éphémères et journal de sync (80k+ lignes inutiles
+// pour l'aperçu et trop volumineux pour un fetch Turso en une requête).
+const SKIP_TABLES = new Set(['email_otps', 'sync_log']);
 const PREFERRED_ORDER = [
   'users',
   'competitions',
@@ -107,13 +109,30 @@ let getDb;
 let closeDb;
 let ok = false;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Turso est distant : on retente les requêtes réseau transitoires ("fetch failed").
+async function sourceExecute(sql) {
+  const maxAttempts = 5;
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await source.execute(sql);
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts) await sleep(500 * 2 ** (attempt - 1));
+    }
+  }
+  throw lastError;
+}
+
 try {
   ({ migrate, getDb, closeDb } = await import('../server/db/connection.js'));
   await migrate();
   const target = getDb();
 
   const sourceTables = (
-    await source.execute(
+    await sourceExecute(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
     )
   ).rows.map((row) => String(row.name));
@@ -133,7 +152,7 @@ try {
   let totalRows = 0;
   for (const table of tables) {
     const sourceColumns = (
-      await source.execute(`PRAGMA table_info(${quoteIdent(table)})`)
+      await sourceExecute(`PRAGMA table_info(${quoteIdent(table)})`)
     ).rows.map((row) => String(row.name));
     const targetColumns = new Set(
       (await target.execute(`PRAGMA table_info(${quoteIdent(table)})`)).rows.map((row) =>
@@ -144,7 +163,7 @@ try {
     if (!columns.length) continue;
 
     const selectColumns = columns.map(quoteIdent).join(', ');
-    const result = await source.execute(
+    const result = await sourceExecute(
       `SELECT ${selectColumns} FROM ${quoteIdent(table)}`
     );
     const rows = result.rows;
