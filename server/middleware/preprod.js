@@ -220,6 +220,16 @@ export function preprodGate(req, res, next) {
   // Healthcheck Docker local (jamais exposé via le tunnel).
   if (req.path === '/api/health' && isLoopback(req.ip)) return next();
 
+  // Fichiers PWA publics (aucune donnée) : le navigateur les récupère sans
+  // toujours envoyer le cookie (contrôle d'installabilité). Sans eux, 401 →
+  // « impossible d'installer l'app ».
+  if (
+    req.method === 'GET'
+    && (req.path === '/manifest.json' || req.path === '/sw.js' || req.path.startsWith('/icons/'))
+  ) {
+    return next();
+  }
+
   if (!gatePassword()) {
     console.error('[preprod] PREPROD_GATE_PASSWORD manquant : accès refusé');
     return res.status(503).type('text/plain').send('Préproduction non configurée');
