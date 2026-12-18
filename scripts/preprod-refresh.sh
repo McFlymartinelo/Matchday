@@ -32,6 +32,9 @@ fi
 
 COMPOSE=(docker compose -f docker-compose.preprod.yml)
 
+echo "→ Build de l'image préprod..."
+"${COMPOSE[@]}" build matchday-preprod
+
 echo "→ Arrêt de la préprod..."
 "${COMPOSE[@]}" stop matchday-preprod >/dev/null 2>&1 || true
 
