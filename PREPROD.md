@@ -3,7 +3,7 @@
 Instance isolée pour tester la refonte avec les **vraies données** (copie de la
 base Turso de prod), accessible **uniquement par toi** via :
 
-- `https://preprod.matchday.martylab.fr` (Cloudflare Tunnel → `172.17.0.1:3002`)
+- `https://preprod.matchday.martylab.fr` (Cloudflare Tunnel → `172.17.0.1:3004`)
 - une page de porte protégée par `PREPROD_GATE_PASSWORD` (cookie signé 30 jours)
 - une allowlist de comptes `PREPROD_ALLOWED_EMAILS` (tes emails/pseudos)
 - `noindex` + `robots.txt` bloqué
@@ -64,10 +64,10 @@ Dans le dashboard Cloudflare Zero Trust (tunnel existant, mode token) :
 
 - Subdomain : `preprod.matchday`
 - Domain : `martylab.fr`
-- Service : `HTTP` → `172.17.0.1:3002`
+- Service : `HTTP` → `172.17.0.1:3004`
 
 (Laisser Cloudflare créer le CNAME. Si le tunnel est en config fichier locale,
-ajouter la règle ingress `preprod.matchday.martylab.fr → http://172.17.0.1:3002`
+ajouter la règle ingress `preprod.matchday.martylab.fr → http://172.17.0.1:3004`
 avant le catch-all puis redémarrer `cloudflared`.)
 
 Optionnel, encore plus verrouillé : créer une application **Cloudflare Access**
@@ -86,7 +86,7 @@ sudo docker compose -f docker-compose.preprod.yml up -d --build
 
 ```bash
 sudo docker ps --filter name=matchday-preprod
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3002/   # 200 (page de porte)
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3004/   # 200 (page de porte)
 sudo docker logs --tail 50 matchday-preprod
 ```
 
