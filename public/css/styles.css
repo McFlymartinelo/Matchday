@@ -3118,3 +3118,94 @@ html[data-theme="dark"] .podium-step-1 {
 @media (max-width: 360px) {
   .winners-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- Fiche joueur ---------- */
+.fp-page > .fp-hero, .fp-page > .fpl-status, .fp-page > .fpl-tabs { flex: none; }
+.fpl-hero { position: relative; overflow: hidden; }
+.fpl-hero > :not(.fpl-shirt) { position: relative; }
+.fpl-shirt {
+  position: absolute; right: -10px; top: 34px; line-height: .8; pointer-events: none;
+  font: 800 170px var(--font-display); font-stretch: 62%;
+  color: transparent; -webkit-text-stroke: 1.5px var(--brand-nuit-3);
+}
+.fpl-id { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 18px; }
+.fpl-kicker, .fpl-cap { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--on-nuit-soft); }
+.fpl-kicker { display: flex; align-items: center; gap: 8px; }
+.fpl-mark { background: var(--accent); }
+.league-dot.fpl-other { background: var(--ink-soft); }
+.fpl-name { margin: 0; font: 800 46px/.95 var(--font-display); font-stretch: var(--font-display-stretch); text-transform: uppercase; overflow-wrap: break-word; }
+.fpl-facts { font-size: 13px; color: var(--on-nuit-soft); }
+.fpl-extra { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--brand-nuit-3); padding-top: 14px; }
+.fpl-extra > div { display: flex; flex-direction: column; gap: 2px; }
+.fpl-extra > div + div { align-items: flex-end; }
+.fpl-extra .fpl-num { font-size: 24px; }
+.fpl-num { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 800; line-height: 1; }
+.fpl-status { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
+.fpl-status > div { display: flex; flex-direction: column; gap: 2px; }
+.fpl-status strong { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+.fpl-status-bar { flex: none; width: 12px; height: 28px; background: var(--accent); transform: skewX(-9deg); }
+.fp-body.fpl-top { padding-bottom: 14px; flex: none; }
+.fpl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 10px; }
+.fpl-tiles > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; font-size: 11px; color: var(--ink-soft); }
+.fpl-tiles > div + div { border-left: 1px solid var(--border-soft); }
+.fpl-tiles > div:nth-child(2) { box-shadow: inset 0 -3px 0 var(--accent); }
+.fpl-tiles .fpl-num { font-size: 30px; color: var(--ink); }
+.fpl-comps { padding: 0 12px; }
+.fpl-comp { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.fpl-comp-name { font-size: 13px; font-weight: 600; }
+.fpl-comp-name span { font-weight: 400; font-size: 12px; color: var(--ink-soft); }
+.fpl-track { height: 4px; margin-top: 5px; background: var(--border-soft); }
+.fpl-track span { display: block; height: 4px; background: var(--ink); }
+.fpl-comp-tot { flex: none; min-width: 62px; text-align: right; font-size: 13px; color: var(--ink-soft); }
+.fpl-comp-tot strong { font: 800 18px var(--font-display); font-stretch: var(--font-display-stretch); color: var(--ink); }
+.fpl-tabs { position: sticky; top: 0; z-index: 2; }
+.fpl-chart { padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
+.fpl-chart-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--ink-soft); }
+.fpl-chart-head strong { font-size: 18px; color: var(--ink); }
+.fpl-bars { display: flex; align-items: flex-end; gap: 10px; }
+.fpl-bars > * { flex: 1 0 34px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.fpl-bars .fpl-num { font-size: 15px; }
+.fpl-bars small { font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
+.fpl-col { display: block; width: calc(100% - 8px); background: var(--ink); transform: skewX(-9deg); }
+.fpl-col.is-high { background: var(--accent); }
+.fpl-col.is-low { background: var(--ink-soft); }
+.fpl-seasons { overflow-x: auto; scrollbar-width: none; }
+.fpl-seasons button { min-height: 132px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; font-family: inherit; }
+.fpl-seasons button[aria-pressed="true"] .fpl-col { background: var(--accent); }
+.fpl-seasons button[aria-pressed="true"] small { color: var(--ink); font-weight: 700; }
+.fpl-contrib { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--accent-text); }
+.fpl-result { display: flex; align-items: center; gap: 6px; flex: none; }
+.fpl-result .fp-score { font-size: 20px; }
+.fpl-rating {
+  flex: none; width: 40px; height: 34px; display: flex; align-items: center; justify-content: center;
+  font: 800 19px var(--font-display); font-stretch: var(--font-display-stretch);
+  background: var(--brand-nuit); color: var(--on-nuit);
+}
+.fpl-rating.is-high { background: var(--accent); color: var(--brand-nuit); }
+.fpl-sel-head { padding: 12px; border-bottom: 1px solid var(--border-soft); }
+.fpl-sel-head .fpl-num { font-size: 24px; }
+.fpl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fpl-table th, .fpl-table td { padding: 9px 4px; text-align: right; border-top: 1px solid var(--border-soft); font-weight: 400; }
+.fpl-table thead th { border-top: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--ink-soft); }
+.fpl-table th:first-child { text-align: left; padding-left: 12px; }
+.fpl-table th:first-child .league-dot { margin-right: 8px; }
+.fpl-table th:last-child, .fpl-table td:last-child { padding-right: 12px; }
+.fpl-table tfoot th, .fpl-table tfoot td { font-weight: 700; }
+.fpl-note { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
+.fpl-timeline { display: flex; flex-direction: column; }
+.fpl-move { display: flex; gap: 12px; }
+.fpl-move-date { width: 46px; flex: none; display: flex; flex-direction: column; align-items: flex-end; padding-top: 12px; font-size: 11px; color: var(--ink-soft); }
+.fpl-move-date .fpl-num { font-size: 20px; color: var(--ink); }
+.fpl-move-rail { position: relative; width: 10px; flex: none; }
+.fpl-move-rail::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: var(--border-soft); }
+.fpl-move-rail span { position: absolute; top: 18px; left: 0; width: 9px; height: 10px; background: var(--ink); transform: skewX(-9deg); }
+.fpl-move:first-child .fpl-move-rail span { background: var(--accent); }
+.fpl-move-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 11px 12px; margin-bottom: 10px; }
+.fpl-move-card .fp-row-main { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-soft); }
+.fpl-move-card strong { font-size: 15px; color: var(--ink); }
+.fpl-tag { flex: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; background: var(--border-soft); }
+.fpl-tag.is-fee { background: var(--brand-nuit); color: var(--on-nuit); }
+.fp-player.is-link, .fp-subs li.is-link { cursor: pointer; }
+.fp-subs li.is-link:hover { text-decoration: underline; }
+.fp-player.is-link:focus-visible, .fp-subs li.is-link:focus-visible, .fp-row.is-link:focus-visible,
+.fpl-seasons button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

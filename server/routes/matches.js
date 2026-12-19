@@ -6,6 +6,7 @@ import { filterMatchesByGroupCompetitions } from '../lib/scoring.js';
 import { dedupeMatches } from '../lib/matches.js';
 import { scorePrediction } from '../lib/scoring.js';
 import * as footballInfo from '../services/footballInfo.js';
+import { getPlayer } from '../services/playerInfo.js';
 
 const router = Router();
 
@@ -290,6 +291,32 @@ router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (
     ...club,
     upcoming: club.upcoming.map(decorate),
     results: club.results.map(decorate),
+  });
+});
+
+// Fiche joueur : saison, carrière, derniers matchs et transferts.
+router.get('/:groupId/players/:playerId', authRequired, groupMemberRequired, async (req, res) => {
+  const playerId = parseId(req.params.playerId);
+  if (!playerId) return res.status(400).json({ error: 'Joueur invalide' });
+
+  let data;
+  try {
+    data = await getPlayer(playerId);
+  } catch (err) {
+    return bsdUnavailable(res, err);
+  }
+  if (!data) return res.status(404).json({ error: 'Joueur introuvable' });
+
+  const competitions = await all('SELECT code, bsd_league_id FROM competitions WHERE bsd_league_id IS NOT NULL');
+  const codes = Object.fromEntries(competitions.map(c => [c.bsd_league_id, c.code]));
+  const withCode = item => ({ ...item, compCode: codes[item.leagueId] ?? null });
+  res.json({
+    ...data,
+    recent: data.recent?.map(withCode) ?? null,
+    career: data.career && {
+      ...data.career,
+      seasons: data.career.seasons.map(s => ({ ...s, rows: s.rows.map(withCode) })),
+    },
   });
 });
 

@@ -1,12 +1,13 @@
 /**
- * Pages plein écran « Fiche club » (effectif, calendrier, résultats) et
- * « Match » (pronos, compos, stats, tête-à-tête). Données lues via /api/groups/…
+ * Pages plein écran « Fiche club » (effectif, calendrier, résultats),
+ * « Match » (pronos, compos, stats, tête-à-tête) et « Fiche joueur ». Données lues via /api/groups/…
  * qui interroge BSD avec un cache serveur.
  */
 import {
   football, matches, escapeHtml, teamCrest, displayTeamName, leagueDotHtml,
   formatKickoffLabel, formatCountdown, kickoffClockParts, parseKickoffDate, showToast,
 } from './api.js';
+import { playerPageHtml, bindPlayerPage } from './playerPage.js';
 
 const PARIS_TZ = 'Europe/Paris';
 const POSITION_LABELS = { G: 'Gardiens', D: 'Défenseurs', M: 'Milieux', F: 'Attaquants' };
@@ -87,6 +88,7 @@ function renderTop() {
   if (!root) return;
   root.scrollTop = 0;
   if (page.type === 'club') renderClub(root, page, seq);
+  else if (page.type === 'player') renderPlayer(root, page, seq);
   else renderMatch(root, page, seq);
 }
 
@@ -117,7 +119,11 @@ function bindShell(root, page) {
     btn.addEventListener('click', () => {
       if (page.tab === btn.dataset.fpTab) return;
       page.tab = btn.dataset.fpTab;
+      // Sur la fiche joueur les onglets sont sous la saison : on ne remonte pas.
+      const scroller = document.getElementById('fp-page');
+      const keep = page.type === 'player' ? scroller.scrollTop : 0;
       renderTop();
+      scroller.scrollTop = keep;
     });
   });
 }
@@ -194,6 +200,48 @@ function teamResults(events, teamId) {
 
 function crestHtml(name, compCode, teamId, size = 'md') {
   return `<span class="fp-crest fp-crest-${size}">${teamCrest(name, compCode, teamId)}</span>`;
+}
+
+/* ---------- Fiche joueur ---------- */
+
+/** @param {{groupId:number, playerId:number|string, playerName?:string}} opts */
+export function openPlayerPage({ groupId, playerId, playerName }) {
+  const id = Number(playerId);
+  if (!Number.isFinite(id) || id <= 0) return;
+  push({ type: 'player', groupId, playerId: id, playerName, tab: 'recent', season: null, data: null });
+}
+
+async function renderPlayer(root, page, seq) {
+  const draw = (body) => {
+    root.innerHTML = body;
+    bindShell(root, page);
+    if (page.data) bindPlayerPage(root, page);
+  };
+  if (page.data) {
+    draw(playerPageHtml(page, backBarHtml('Fiche joueur')));
+    return;
+  }
+  const shell = (state) => `<header class="fp-hero">${backBarHtml('Fiche joueur')}<h2 class="fp-club-head fp-club-name" id="fp-title">${escapeHtml(page.playerName ?? 'Joueur')}</h2></header><div class="fp-body">${state}</div>`;
+  draw(shell(loadingHtml()));
+  try {
+    const data = await football.player(page.groupId, page.playerId);
+    if (!isCurrent(seq)) return;
+    page.data = data;
+    renderTop();
+  } catch (err) {
+    if (!isCurrent(seq)) return;
+    draw(shell(emptyHtml(escapeHtml(err.message))));
+  }
+}
+
+function bindPlayerLinks(root, groupId) {
+  bindActivate(root, '[data-fp-player]', (node) => openPlayerPage({
+    groupId, playerId: node.dataset.fpPlayer, playerName: node.dataset.name,
+  }));
+}
+
+function playerLinkAttrs(p) {
+  return p.id ? ` data-fp-player="${Number(p.id)}" data-name="${escapeHtml(p.fullName ?? p.name)}" role="button" tabindex="0"` : '';
 }
 
 /* ---------- Fiche club ---------- */
@@ -298,7 +346,7 @@ function playerRowHtml(p) {
   const out = p.availability && p.availability !== 'available';
   const reason = { injured: 'Blessé', suspended: 'Suspendu', doubtful: 'Incertain' }[p.availability] ?? 'Absent';
   const ret = p.returnDate ? ` · ${formatReturn(p.returnDate)}` : '';
-  return `<div class="fp-row">
+  return `<div class="fp-row${p.id ? ' is-link' : ''}"${playerLinkAttrs(p)}>
     <span class="fp-num">${p.number ?? '–'}</span>
     <div class="fp-row-main">
       <div class="fp-row-title">${escapeHtml(p.name)}</div>
@@ -396,6 +444,7 @@ function bindClubBody(root, page) {
       hooks.onPredict?.(id);
     });
   });
+  bindPlayerLinks(root, page.groupId);
   bindActivate(root, '[data-fp-match]', (node) => openMatchPage({ groupId: page.groupId, matchId: Number(node.dataset.fpMatch) }));
 }
 
@@ -458,6 +507,7 @@ async function renderMatch(root, page, seq) {
     if (!isCurrent(seq)) return;
     body.innerHTML = html;
     bindMatchBody(body);
+    bindPlayerLinks(body, page.groupId);
   } catch (err) {
     if (!isCurrent(seq)) return;
     body.innerHTML = emptyHtml(escapeHtml(err.message));
@@ -546,7 +596,7 @@ function lineupsTabHtml(data, m) {
     if (!s) return `<div class="fp-half ${cls}"></div>`;
     const rows = side === 'home' ? [...s.rows].reverse() : s.rows;
     return `<div class="fp-half ${cls}">${rows.map(row => `<div class="fp-line">${row.map(p => `
-      <div class="fp-player">
+      <div class="fp-player is-link"${playerLinkAttrs(p)}>
         <span class="fp-player-dot">${p.number ?? ''}${p.captain ? '<span class="fp-captain" aria-label="Capitaine">C</span>' : ''}</span>
         <span class="fp-player-name">${escapeHtml(p.name)}</span>
       </div>`).join('')}</div>`).join('')}</div>`;
@@ -556,7 +606,7 @@ function lineupsTabHtml(data, m) {
     if (!s?.subs?.length) return '';
     return `<div class="fp-card fp-subs">
       <div class="fp-label">Remplaçants ${escapeHtml(displayTeamName(name))}</div>
-      <ul>${s.subs.map(p => `<li><span class="fp-sub-num">${p.number ?? '–'}</span>${escapeHtml(p.name)}</li>`).join('')}</ul>
+      <ul>${s.subs.map(p => `<li class="is-link"${playerLinkAttrs(p)}><span class="fp-sub-num">${p.number ?? '–'}</span>${escapeHtml(p.name)}</li>`).join('')}</ul>
     </div>`;
   };
   return `

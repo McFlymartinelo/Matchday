@@ -137,6 +137,7 @@ export const matches = {
 /** Infos football (BSD) : fiche club et onglets du match. */
 export const football = {
   club: (groupId, teamId) => api(`/groups/${groupId}/teams/${teamId}`),
+  player: (groupId, playerId) => api(`/groups/${groupId}/players/${playerId}`),
   insights: (groupId, matchId, kind) => api(`/groups/${groupId}/matches/${matchId}/insights/${kind}`),
 };
 

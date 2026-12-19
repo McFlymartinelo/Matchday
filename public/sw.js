@@ -1,4 +1,4 @@
-const CACHE = 'matchday-v24';
+const CACHE = 'matchday-v25';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

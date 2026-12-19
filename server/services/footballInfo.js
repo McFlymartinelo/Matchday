@@ -18,7 +18,7 @@ const HOUR = 60 * MIN;
 
 const cache = createTtlCache({ maxEntries: 800 });
 
-async function bsdGet(path, params = {}) {
+export async function bsdGet(path, params = {}) {
   if (!TOKEN) {
     throw Object.assign(new Error('Aucun token BSD (BSD_READ_TOKEN ou BSD_API_TOKEN)'), { code: FOOTBALL_INFO_DISABLED });
   }
