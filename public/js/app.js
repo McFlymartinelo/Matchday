@@ -563,9 +563,9 @@ function closeGroupSwitcher() {
 function navHtml() {
   // Icônes au trait (currentColor) : elles suivent la couleur active et le thème.
   const items = [
-    { id: 'matches', label: 'Matchs', icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
-    { id: 'championships', label: 'Ligues', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
-    { id: 'standings', label: 'Classement', icon: '<path d="M5 20v-8M12 20V5M19 20v-11"/>' },
+    { id: 'matches', label: 'Matchs', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/>' },
+    { id: 'championships', label: 'Ligues', icon: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/>' },
+    { id: 'standings', label: 'Classement', icon: '<path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/>' },
     { id: 'chat', label: 'Chat', icon: '<path d="M4 5h16v11H9l-5 4z"/>' },
     { id: 'seasonxi', label: 'Mon 11', icon: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/>' },
     { id: 'profile', label: 'Profil', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
