@@ -10,7 +10,7 @@ Application web de pronostics entre amis pour les grands championnats européens
 - **Données matchs** : [BSD — Bzzoiro Sports Data](https://sports.bzzoiro.com)
 - **Auth** : JWT (bcryptjs)
 - **Push** : Web Push / VAPID
-- **Cron** : node-cron (sync BSD toutes les 6h, scores live toutes les 5 min, rappels pronostics)
+- **Cron** : node-cron (sync BSD toutes les 6h, scores live toutes les 30 s, rappels pronostics)
 
 ## Fonctionnalités
 

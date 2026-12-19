@@ -23,7 +23,7 @@ function scheduleJobs() {
       .then(() => syncAllStandings())
       .catch(console.error);
   });
-  cron.schedule('*/5 * * * *', () => syncLiveScores().catch(console.error));
+  cron.schedule('*/30 * * * * *', () => syncLiveScores().catch(console.error));
   cron.schedule('20 * * * *', () => syncAllStandings().catch(console.error));
   const vapid = configureWebPush();
   if (!vapid.ok && process.env.NODE_ENV === 'production') {

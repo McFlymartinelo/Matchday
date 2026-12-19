@@ -374,6 +374,29 @@ export function seasonLabelFromBsd(season) {
   return `${y}-${y + 1}`;
 }
 
+function toNullableInt(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+/** Champs live BSD (minute, période, score à la pause), sans les scores du match. */
+export function normalizeLiveFields(event) {
+  const minute = toNullableInt(event?.current_minute);
+  const status = String(event?.status ?? '').trim().toLowerCase();
+  const rawPeriod = event?.period == null ? '' : String(event.period).trim();
+  const statusPeriod = ['halftime', 'half_time'].includes(status) ? 'halftime'
+    : ['extra_time', 'extra-time'].includes(status) ? 'extra_time'
+      : ['penalties', 'penalty_shootout'].includes(status) ? 'penalties'
+        : '';
+  return {
+    live_minute: minute != null && minute >= 0 ? minute : null,
+    live_period: rawPeriod || statusPeriod || null,
+    home_score_ht: toNullableInt(event?.home_score_ht),
+    away_score_ht: toNullableInt(event?.away_score_ht),
+  };
+}
+
 export function normalizeEvent(event, competitionId) {
   return {
     bsd_event_id: event.id,
@@ -388,6 +411,7 @@ export function normalizeEvent(event, competitionId) {
     matchday: event.round_number ?? event.matchday ?? null,
     round_name: event.round_name ?? (typeof event.round === 'string' ? event.round : null) ?? event.stage_name ?? null,
     kickoff_at: event.event_date ?? event.date ?? event.kickoff,
+    ...normalizeLiveFields(event),
   };
 }
 
@@ -395,8 +419,12 @@ function mapStatus(status) {
   const map = {
     notstarted: 'scheduled',
     inprogress: 'live',
-    finished: 'finished',
+    live: 'live',
+    halftime: 'live',
+    half_time: 'live',
+    extra_time: 'live',
     penalties: 'live',
+    finished: 'finished',
     postponed: 'postponed',
     cancelled: 'cancelled',
     canceled: 'cancelled',

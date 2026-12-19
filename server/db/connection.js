@@ -83,6 +83,7 @@ export const MIGRATIONS = [
   { version: 1, name: 'match-user-columns', up: () => ensureMatchColumns() },
   { version: 2, name: 'email-otps-nullable-user', up: () => ensureOtpSchema() },
   { version: 3, name: 'user-notification-preferences', up: () => ensureNotificationPreferences() },
+  { version: 4, name: 'match-live-fields', up: () => ensureLiveMatchColumns() },
 ];
 
 async function applySchemaFile() {
@@ -187,6 +188,14 @@ async function ensureOtpSchema() {
 async function ensureNotificationPreferences() {
   await addColumnIfMissing('users', 'notify_morning', 'INTEGER DEFAULT 1');
   await addColumnIfMissing('users', 'notify_before', 'INTEGER DEFAULT 1');
+}
+
+/** Champs du direct BSD : minute, période et score à la mi-temps. */
+async function ensureLiveMatchColumns() {
+  await addColumnIfMissing('matches', 'live_minute', 'INTEGER');
+  await addColumnIfMissing('matches', 'live_period', 'TEXT');
+  await addColumnIfMissing('matches', 'home_score_ht', 'INTEGER');
+  await addColumnIfMissing('matches', 'away_score_ht', 'INTEGER');
 }
 
 async function addColumnIfMissing(table, column, type) {

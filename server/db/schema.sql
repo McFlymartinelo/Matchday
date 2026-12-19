@@ -81,6 +81,10 @@ CREATE TABLE IF NOT EXISTS matches (
   season TEXT DEFAULT '2025-2026',
   home_bsd_team_id INTEGER,
   away_bsd_team_id INTEGER,
+  live_minute INTEGER,
+  live_period TEXT,
+  home_score_ht INTEGER,
+  away_score_ht INTEGER,
   updated_at TEXT DEFAULT (datetime('now'))
 );
 

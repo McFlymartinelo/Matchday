@@ -37,6 +37,8 @@ export function applyVenueOverride(match) {
     away_team_id: match.home_team_id ?? null,
     home_score: match.away_score ?? null,
     away_score: match.home_score ?? null,
+    home_score_ht: match.away_score_ht ?? null,
+    away_score_ht: match.home_score_ht ?? null,
   };
 }
 
@@ -62,6 +64,8 @@ export async function invertPersistedVenueOverrides() {
          away_team_id = home_team_id,
          home_score = away_score,
          away_score = home_score,
+         home_score_ht = away_score_ht,
+         away_score_ht = home_score_ht,
          updated_at = datetime('now')
        WHERE id = ?`,
       [row.id]

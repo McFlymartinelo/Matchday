@@ -58,15 +58,22 @@ const pendingPredictions = new Map();
 const standingsCache = new Map();
 const autoSaveTimers = new Map();
 let lockRefreshTimer = null;
+let liveRefreshTimer = null;
+let liveRefreshCtx = null;
+let liveRefreshBusy = false;
 let ui = { setActiveComp: () => {}, renderApp: async () => {} };
 
-const LOCKED_STATUSES = new Set(['live', 'inprogress', 'finished', 'FT', 'ended']);
+const LIVE_REFRESH_MS = 30000;
+const LIVE_STATUSES = new Set(['live', 'inprogress', 'halftime', 'extra_time', 'penalties']);
+const FINISHED_STATUSES = new Set(['finished', 'FT', 'ended']);
+const LOCKED_STATUSES = new Set([...LIVE_STATUSES, ...FINISHED_STATUSES]);
 
 export function resetMatchesUi() {
   pendingPredictions.clear();
   standingsCache.clear();
   closeFootballPages();
   stopMatchLockRefresh();
+  stopLiveRefresh();
 }
 
 function matchdayHeading(compCode, md, sectionMatches) {
@@ -313,7 +320,7 @@ function matchInfoButtonHtml(m) {
   </button>`;
 }
 
-export async function renderMatches(el, state, hooks = {}) {
+export async function renderMatches(el, state, hooks = {}, options = {}) {
   ui = {
     setActiveComp: hooks.setActiveComp ?? ui.setActiveComp,
     renderApp: hooks.renderApp ?? ui.renderApp,
@@ -323,6 +330,7 @@ export async function renderMatches(el, state, hooks = {}) {
   for (const timer of autoSaveTimers.values()) clearTimeout(timer);
   autoSaveTimers.clear();
   stopMatchLockRefresh();
+  stopLiveRefresh();
   el.innerHTML = '<div class="empty-state">Chargement…</div>';
   try {
     const pendingScrollId = state.scrollToMatchId;
@@ -451,14 +459,17 @@ export async function renderMatches(el, state, hooks = {}) {
         ? `<span class="matches-section-badge">${pendingInSection} à faire</span>`
         : '';
       const sectionCode = sectionComp.code ?? sectionComp.comp_code;
+      const liveCount = ms.filter(isLiveMatch).length;
 
-      return `<div class="section-card matchday-section ${allLocked ? 'matchday-past' : 'matchday-open'}" data-matchday="${md}" data-season="${escapeHtml(mdSeason)}">
+      return `<div class="section-card matchday-section ${allLocked && liveCount === 0 ? 'matchday-past' : 'matchday-open'}" data-matchday="${md}" data-season="${escapeHtml(mdSeason)}">
         <div class="section-head">
           <div class="jn-wrap">
             <p class="jn-kicker">${leagueDotHtml(sectionCode)}${escapeHtml(sectionComp.nom ?? sectionCode ?? '')} · ${escapeHtml(mdSeason)}</p>
             <div class="jn">${escapeHtml(matchdayHeading(sectionCode, md, ms))}</div>
           </div>
-          ${sectionBadge || (cd ? `<div class="countdown-bubble">${cd}</div>` : allLocked ? `<div class="countdown-bubble locked">${calendarClosed ? 'Fermée' : 'Terminée'}</div>` : '')}
+          ${liveCount > 0
+            ? `<div class="countdown-bubble live-count"><span class="live-dot"></span>${liveCount} en direct</div>`
+            : sectionBadge || (cd ? `<div class="countdown-bubble">${cd}</div>` : allLocked ? `<div class="countdown-bubble locked">${calendarClosed ? 'Fermée' : 'Terminée'}</div>` : '')}
         </div>
         ${ms.map(m => matchCardHtml(m, logoMap)).join('')}
       </div>`;
@@ -488,12 +499,13 @@ export async function renderMatches(el, state, hooks = {}) {
     fitTeamNames(el);
 
     startMatchLockRefresh(state);
+    startLiveRefresh(el, state, hooks);
 
     if (state.scrollToMatchId) {
       const id = state.scrollToMatchId;
       state.scrollToMatchId = null;
       focusMatchAfterRender(state, id);
-    } else {
+    } else if (!options.background) {
       const firstOpen = el.querySelector('.matchday-section.matchday-open');
       if (firstOpen && !heroMatch) {
         requestAnimationFrame(() => {
@@ -503,6 +515,124 @@ export async function renderMatches(el, state, hooks = {}) {
     }
   } catch (e) {
     el.innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function isFinishedMatch(m) {
+  return Boolean(m.isLocked)
+    && FINISHED_STATUSES.has(m.status)
+    && m.home_score != null && m.away_score != null;
+}
+
+function isLiveMatch(m) {
+  return LIVE_STATUSES.has(m.status) && !isFinishedMatch(m);
+}
+
+function livePeriodInfo(m) {
+  const periodRaw = String(m.live_period ?? '').trim().toLowerCase();
+  const isBreak = ['halftime', 'half_time', 'ht', 'pause'].includes(periodRaw);
+  const minuteRaw = m.live_minute == null || m.live_minute === '' ? NaN : Number(m.live_minute);
+  const hasMinute = Number.isFinite(minuteRaw) && minuteRaw >= 0;
+  let period = '';
+  if (isBreak) period = 'Score à la pause';
+  else if (['extra_time', 'extra-time', 'et', 'overtime'].includes(periodRaw)) period = 'Prolongations';
+  else if (['penalties', 'penalty_shootout', 'pso', 'pen'].includes(periodRaw)) period = 'Tirs au but';
+  else if (['1st_half', 'first_half', '1h', 'h1', '1st'].includes(periodRaw)) period = '1re mi-temps';
+  else if (['2nd_half', 'second_half', '2h', 'h2', '2nd'].includes(periodRaw)) period = '2e mi-temps';
+  else if (hasMinute) period = minuteRaw <= 45 ? '1re mi-temps' : '2e mi-temps';
+  const minuteLabel = hasMinute ? `${Math.round(minuteRaw)}'` : (isBreak ? "45'" : '');
+  const progressMinute = hasMinute ? minuteRaw : (isBreak ? 45 : null);
+  const progress = progressMinute == null
+    ? 0
+    : Math.max(0, Math.min(100, Math.round((progressMinute / 90) * 100)));
+  return { isBreak, period, minuteLabel, progress };
+}
+
+function liveHtText(m) {
+  if (m.home_score_ht == null || m.away_score_ht == null) return '';
+  return `Mi-temps ${m.home_score_ht}–${m.away_score_ht}`;
+}
+
+function liveScoreAria(m) {
+  return `Score en direct ${m.home_score ?? '?'} à ${m.away_score ?? '?'}`;
+}
+
+function liveScoreHtml(m) {
+  return `${escapeHtml(String(m.home_score ?? '–'))}${scoreColon()}${escapeHtml(String(m.away_score ?? '–'))}`;
+}
+
+function liveMatchCardHtml(m, logoMap, dataAttrs) {
+  const pred = m.prediction;
+  const info = livePeriodInfo(m);
+  const homeTeamId = resolveBsdTeamId(m, 'home', logoMap);
+  const awayTeamId = resolveBsdTeamId(m, 'away', logoMap);
+  const pronoLine = pred
+    ? `<div class="finished-prono">Mon prono <strong>${escapeHtml(String(pred.home_score))}:${escapeHtml(String(pred.away_score))}</strong></div>`
+    : '<div class="finished-prono finished-no-prono">Pas de pronostic</div>';
+  const htText = liveHtText(m);
+
+  return `<div class="match-card match-card-live${info.isBreak ? ' is-break' : ''}" ${dataAttrs} data-locked="1">
+    <div class="match-card-meta">
+      <div class="live-status">
+        <span class="live-pill${info.isBreak ? ' is-break' : ''}" data-live-pill><span class="live-dot"></span><span data-live-pill-text>${info.isBreak ? 'Mi-temps' : 'En direct'}</span></span>
+        <span class="live-clock" data-live-clock${info.minuteLabel ? '' : ' hidden'}>${escapeHtml(info.minuteLabel)}</span>
+        <span class="live-period" data-live-period${info.period ? '' : ' hidden'}>${escapeHtml(info.period)}</span>
+      </div>
+      <span class="match-card-meta-end">${matchInfoButtonHtml(m)}</span>
+    </div>
+    <div class="match-top">
+      ${teamClickableHtml(m.home_team_name, homeTeamId, m, 'home')}
+      <div class="score-mid">
+        <div class="finished-result live-result" data-live-score aria-label="${escapeHtml(liveScoreAria(m))}">${liveScoreHtml(m)}</div>
+      </div>
+      ${teamClickableHtml(m.away_team_name, awayTeamId, m, 'away')}
+    </div>
+    <div class="live-progress" data-live-progress aria-hidden="true"><span style="width:${info.progress}%"></span></div>
+    <div class="match-card-foot">
+      ${pronoLine}
+      <span class="live-ht" data-live-ht${htText ? '' : ' hidden'}>${escapeHtml(htText)}</span>
+    </div>
+  </div>`;
+}
+
+function patchLiveCard(card, m) {
+  const info = livePeriodInfo(m);
+  card.dataset.status = m.status;
+  card.classList.toggle('is-break', info.isBreak);
+
+  const pill = card.querySelector('[data-live-pill]');
+  if (pill) {
+    pill.classList.toggle('is-break', info.isBreak);
+    const label = pill.querySelector('[data-live-pill-text]');
+    if (label) label.textContent = info.isBreak ? 'Mi-temps' : 'En direct';
+  }
+
+  const clock = card.querySelector('[data-live-clock]');
+  if (clock) {
+    clock.textContent = info.minuteLabel;
+    clock.hidden = !info.minuteLabel;
+  }
+
+  const period = card.querySelector('[data-live-period]');
+  if (period) {
+    period.textContent = info.period;
+    period.hidden = !info.period;
+  }
+
+  const score = card.querySelector('[data-live-score]');
+  if (score) {
+    score.innerHTML = liveScoreHtml(m);
+    score.setAttribute('aria-label', liveScoreAria(m));
+  }
+
+  const progress = card.querySelector('[data-live-progress] span');
+  if (progress) progress.style.width = `${info.progress}%`;
+
+  const ht = card.querySelector('[data-live-ht]');
+  if (ht) {
+    const text = liveHtText(m);
+    ht.textContent = text;
+    ht.hidden = !text;
   }
 }
 
@@ -518,7 +648,7 @@ function matchCardHtml(m, logoMap, { hero = false } = {}) {
   const dataAttrs = `data-match="${m.id}" data-kickoff="${m.kickoff_at}" data-status="${m.status}" data-home-score="${h}" data-away-score="${a}"`;
 
   const isFinished = m.isLocked
-    && ['finished', 'FT', 'ended'].includes(m.status)
+    && FINISHED_STATUSES.has(m.status)
     && m.home_score !== null && m.away_score !== null;
 
   if (isFinished) {
@@ -537,6 +667,10 @@ function matchCardHtml(m, logoMap, { hero = false } = {}) {
     </div>
     <div class="match-card-foot">${pronoLine}<span class="finished-toggle-hint">Voir les pronos du groupe</span></div>
   </div>`;
+  }
+
+  if (isLiveMatch(m)) {
+    return liveMatchCardHtml(m, logoMap, dataAttrs);
   }
 
   let bottom = 'à toi de jouer';
@@ -594,6 +728,7 @@ function isCardLocked(card) {
 }
 
 function lockMatchCard(card, state) {
+  if (card.classList.contains('match-card-live')) return;
   if (!isCardLocked(card)) return;
 
   const matchId = Number(card.dataset.match);
@@ -650,6 +785,103 @@ function startMatchLockRefresh(state) {
 function stopMatchLockRefresh() {
   if (lockRefreshTimer) clearInterval(lockRefreshTimer);
   lockRefreshTimer = null;
+}
+
+function needsLivePolling(el) {
+  if (el.querySelector('.match-card-live')) return true;
+  const now = Date.now();
+  return [...el.querySelectorAll('.match-card[data-kickoff]')].some(card => {
+    const status = card.dataset.status ?? '';
+    if (FINISHED_STATUSES.has(status) || ['postponed', 'cancelled', 'canceled'].includes(status)) return false;
+    const kickoff = parseKickoffDate(card.dataset.kickoff);
+    const kickoffMs = kickoff?.getTime();
+    return Number.isFinite(kickoffMs) && kickoffMs - now <= 10 * 60 * 1000;
+  });
+}
+
+function canRerenderMatches(el) {
+  if (pendingPredictions.size > 0 || autoSaveTimers.size > 0) return false;
+  if (el.querySelector('.pronos-panel')) return false;
+  const active = document.activeElement;
+  if (active && el.contains(active) && active.matches?.('input, textarea, select')) return false;
+  return ![...el.querySelectorAll('.score-pill input')].some(input => {
+    const card = input.closest('.match-card');
+    const saved = card?.dataset[input.dataset.side === 'home' ? 'homeScore' : 'awayScore'] ?? '';
+    return String(input.value) !== String(saved);
+  });
+}
+
+function startLiveRefresh(el, state, hooks) {
+  stopLiveRefresh();
+  liveRefreshCtx = { el, state, hooks };
+  liveRefreshTimer = setInterval(() => {
+    refreshLiveScores().catch(() => {});
+  }, LIVE_REFRESH_MS);
+}
+
+function stopLiveRefresh() {
+  if (liveRefreshTimer) clearInterval(liveRefreshTimer);
+  liveRefreshTimer = null;
+  liveRefreshCtx = null;
+}
+
+async function refreshLiveScores() {
+  const ctx = liveRefreshCtx;
+  if (!ctx || liveRefreshBusy) return;
+  if (document.hidden) return;
+  if (!ctx.el.isConnected) {
+    stopLiveRefresh();
+    return;
+  }
+  if (!needsLivePolling(ctx.el)) return;
+
+  liveRefreshBusy = true;
+  try {
+    const params = ctx.state.activeComp ? { competitionId: ctx.state.activeComp } : {};
+    const raw = await matches.list(ctx.state.group.id, params);
+    if (liveRefreshCtx !== ctx) return;
+    const freshById = new Map(dedupeMatchesForDisplay(raw).map(m => [m.id, m]));
+    const cards = [...ctx.el.querySelectorAll('.match-card[data-match]')];
+    let needsRerender = false;
+
+    for (const card of cards) {
+      const m = freshById.get(Number(card.dataset.match));
+      if (!m) continue;
+      const wasLive = card.classList.contains('match-card-live');
+      const wasFinished = card.classList.contains('match-card-finished');
+      if (wasLive !== isLiveMatch(m) || (!wasFinished && isFinishedMatch(m))) {
+        needsRerender = true;
+        break;
+      }
+    }
+
+    const patchLiveCards = () => {
+      for (const card of cards) {
+        if (!card.classList.contains('match-card-live')) continue;
+        const m = freshById.get(Number(card.dataset.match));
+        if (m && isLiveMatch(m)) patchLiveCard(card, m);
+      }
+    };
+
+    if (!needsRerender) {
+      patchLiveCards();
+      return;
+    }
+    if (!canRerenderMatches(ctx.el)) {
+      patchLiveCards();
+      return;
+    }
+
+    stopLiveRefresh();
+    await renderMatches(ctx.el, ctx.state, ctx.hooks, { background: true });
+  } catch { /* silencieux : prochain tick */ }
+  finally { liveRefreshBusy = false; }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshLiveScores().catch(() => {});
+  });
 }
 
 function clearAutoSaveTimer(matchId) {

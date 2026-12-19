@@ -2,7 +2,7 @@ import { all, get, run } from '../db/connection.js';
 import { normalizeTeamName } from '../services/bsd.js';
 
 const FINISHED_STATUSES = new Set(['finished', 'FT', 'ended']);
-const LIVE_STATUSES = new Set(['live', 'inprogress']);
+const LIVE_STATUSES = new Set(['live', 'inprogress', 'halftime', 'extra_time', 'penalties']);
 const ABANDONED_STATUSES = new Set(['postponed', 'cancelled', 'canceled']);
 
 export function buildFixtureKey(match) {
@@ -75,12 +75,17 @@ async function mergeMatchInto(keepId, dropId) {
       `UPDATE matches SET
          bsd_event_id = ?, home_score = ?, away_score = ?, status = ?,
          kickoff_at = ?, home_team_name = ?, away_team_name = ?,
-         home_bsd_team_id = ?, away_bsd_team_id = ?, updated_at = datetime('now')
+         home_bsd_team_id = ?, away_bsd_team_id = ?,
+         live_minute = ?, live_period = ?, home_score_ht = ?, away_score_ht = ?,
+         updated_at = datetime('now')
        WHERE id = ?`,
       [
         drop.bsd_event_id, drop.home_score, drop.away_score, drop.status,
         drop.kickoff_at, drop.home_team_name, drop.away_team_name,
-        drop.home_bsd_team_id, drop.away_bsd_team_id, keepId,
+        drop.home_bsd_team_id, drop.away_bsd_team_id,
+        drop.live_minute ?? null, drop.live_period ?? null,
+        drop.home_score_ht ?? null, drop.away_score_ht ?? null,
+        keepId,
       ]
     );
   }

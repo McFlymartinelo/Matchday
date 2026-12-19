@@ -46,5 +46,9 @@ describe('migrations versionnées', () => {
     assert.ok(userCols.includes('email_verified'));
     const matchCols = (await all('PRAGMA table_info(matches)')).map(c => c.name);
     assert.ok(matchCols.includes('round_name'));
+    assert.ok(matchCols.includes('live_minute'));
+    assert.ok(matchCols.includes('live_period'));
+    assert.ok(matchCols.includes('home_score_ht'));
+    assert.ok(matchCols.includes('away_score_ht'));
   });
 });

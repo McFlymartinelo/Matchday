@@ -15,7 +15,7 @@ async function getGroupCompetitionIds(groupId) {
   return rows.map(r => r.competition_id);
 }
 
-const LOCKED_STATUSES = new Set(['live', 'inprogress', 'finished', 'FT', 'ended']);
+const LOCKED_STATUSES = new Set(['live', 'inprogress', 'halftime', 'extra_time', 'penalties', 'finished', 'FT', 'ended']);
 
 function isMatchLocked(match) {
   return new Date(match.kickoff_at) <= new Date() || LOCKED_STATUSES.has(match.status);

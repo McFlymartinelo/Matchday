@@ -161,17 +161,23 @@ export async function syncFixtures(competitionId, bsdLeagueId) {
       const matchSeason = bsd.seasonLabelFromKickoff(norm.kickoff_at);
       await run(
         `INSERT INTO matches (bsd_event_id, competition_id, home_team_name, away_team_name,
-          home_bsd_team_id, away_bsd_team_id, home_score, away_score, status, matchday, round_name, kickoff_at, season, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          home_bsd_team_id, away_bsd_team_id, home_score, away_score, status, matchday, round_name, kickoff_at, season,
+          live_minute, live_period, home_score_ht, away_score_ht, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
          ON CONFLICT(bsd_event_id) DO UPDATE SET
            home_team_name = excluded.home_team_name, away_team_name = excluded.away_team_name,
            home_bsd_team_id = excluded.home_bsd_team_id, away_bsd_team_id = excluded.away_bsd_team_id,
            home_score = excluded.home_score, away_score = excluded.away_score,
            status = excluded.status, matchday = excluded.matchday, round_name = excluded.round_name,
-           kickoff_at = excluded.kickoff_at, season = excluded.season, updated_at = datetime('now')`,
+           kickoff_at = excluded.kickoff_at, season = excluded.season,
+           live_minute = excluded.live_minute, live_period = excluded.live_period,
+           home_score_ht = excluded.home_score_ht, away_score_ht = excluded.away_score_ht,
+           updated_at = datetime('now')`,
         [norm.bsd_event_id, norm.competition_id, norm.home_team_name, norm.away_team_name,
          norm.home_bsd_team_id, norm.away_bsd_team_id,
-         norm.home_score, norm.away_score, norm.status, norm.matchday, norm.round_name, norm.kickoff_at, matchSeason]
+         norm.home_score, norm.away_score, norm.status, norm.matchday, norm.round_name, norm.kickoff_at, matchSeason,
+         norm.live_minute ?? null, norm.live_period ?? null,
+         norm.home_score_ht ?? null, norm.away_score_ht ?? null]
       );
       count++;
     }
@@ -236,29 +242,92 @@ export async function syncFixtures(competitionId, bsdLeagueId) {
   }
 }
 
+const FINISHED_STATUSES = new Set(['finished', 'FT', 'ended']);
+const LIVE_FIELDS = [
+  'home_score', 'away_score', 'status', 'live_minute', 'live_period', 'home_score_ht', 'away_score_ht',
+];
+const LIVE_SIGNIFICANT_FIELDS = [
+  'home_score', 'away_score', 'status', 'live_period', 'home_score_ht', 'away_score_ht',
+];
+
+function liveNullableInt(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+function sameLiveValue(a, b) {
+  const left = a ?? null;
+  const right = b ?? null;
+  if (left == null || right == null) return left == null && right == null;
+  return String(left) === String(right);
+}
+
+function liveSnapshot(norm) {
+  return {
+    home_score: liveNullableInt(norm.home_score),
+    away_score: liveNullableInt(norm.away_score),
+    status: norm.status ?? 'scheduled',
+    live_minute: liveNullableInt(norm.live_minute),
+    live_period: norm.live_period ?? null,
+    home_score_ht: liveNullableInt(norm.home_score_ht),
+    away_score_ht: liveNullableInt(norm.away_score_ht),
+  };
+}
+
+let liveSyncRunning = false;
+
 export async function syncLiveScores() {
   if (!process.env.BSD_API_TOKEN?.trim()) return 0;
+  if (liveSyncRunning) return 0;
+  liveSyncRunning = true;
   try {
     const data = await bsd.getLiveEvents();
     const events = bsd.extractResults(data);
+    const rows = await all(
+      `SELECT id, bsd_event_id, home_score, away_score, status,
+              live_minute, live_period, home_score_ht, away_score_ht
+       FROM matches WHERE bsd_event_id IS NOT NULL`
+    );
+    const existingByEventId = new Map(rows.map(r => [Number(r.bsd_event_id), r]));
+
     let count = 0;
+    let significant = 0;
+    let finishedUpdated = 0;
 
     for (const event of events) {
-      const norm = normalizeWithOverrides(event, 0);
+      const existing = existingByEventId.get(Number(event?.id));
+      if (!existing) continue;
+
+      const next = liveSnapshot(normalizeWithOverrides(event, 0));
+      if (LIVE_FIELDS.every(field => sameLiveValue(existing[field], next[field]))) continue;
+
       await run(
-        `UPDATE matches SET home_score = ?, away_score = ?, status = ?, updated_at = datetime('now')
-         WHERE bsd_event_id = ?`,
-        [norm.home_score, norm.away_score, norm.status, event.id]
+        `UPDATE matches SET
+           home_score = ?, away_score = ?, status = ?,
+           live_minute = ?, live_period = ?, home_score_ht = ?, away_score_ht = ?,
+           updated_at = datetime('now')
+         WHERE id = ?`,
+        [next.home_score, next.away_score, next.status,
+         next.live_minute, next.live_period, next.home_score_ht, next.away_score_ht, existing.id]
       );
       count++;
+      if (LIVE_SIGNIFICANT_FIELDS.some(field => !sameLiveValue(existing[field], next[field]))) {
+        significant++;
+      }
+      if (FINISHED_STATUSES.has(next.status)) finishedUpdated++;
     }
 
-    await logSync('live_scores', 'ok', `${count} scores live`);
-    await autoRecalculateFinishedMatches();
+    if (significant > 0) {
+      await logSync('live_scores', 'ok', `${count} match(s) mis à jour (${significant} changement(s) de score ou statut)`);
+    }
+    if (finishedUpdated > 0) await autoRecalculateFinishedMatches();
     return count;
   } catch (err) {
-    await logSync('live_scores', 'error', err.message);
+    await logSync('live_scores', 'error', err.message).catch(() => {});
     return 0;
+  } finally {
+    liveSyncRunning = false;
   }
 }
 
