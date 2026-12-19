@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "matchday-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/index.js"],
+      "port": 3100,
+      "env": {
+        "PORT": "3100",
+        "NODE_ENV": "development",
+        "TEST_DB_PATH": "data/preview-bsd.db",
+        "TURSO_DATABASE_URL": "",
+        "TURSO_AUTH_TOKEN": "",
+        "NOTIFICATION_MORNING_ENABLED": "false"
+      }
+    }
+  ]
+}
