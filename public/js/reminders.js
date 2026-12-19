@@ -1,4 +1,4 @@
-import { matches, showToast } from './api.js';
+import { api, matches, showToast, escapeHtml } from './api.js';
 import { showSystemNotification, notificationsEnabled } from './notifications.js';
 
 const REMINDER_MIN = Number(localStorage.getItem('matchday_reminder_min') || 55);
@@ -10,18 +10,29 @@ export function showReminderBanner(match, onGo) {
   document.querySelectorAll('.reminder-banner').forEach(el => el.remove());
 
   const mins = Math.max(1, Math.round((new Date(match.kickoff_at) - Date.now()) / 60000));
+  const time = new Date(match.kickoff_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const banner = document.createElement('div');
   banner.className = 'reminder-banner';
+  banner.setAttribute('role', 'status');
   banner.innerHTML = `
     <div class="reminder-banner-inner">
+      <span class="reminder-countdown" aria-hidden="true"><b>${mins}</b><small>min</small></span>
       <div class="reminder-banner-text">
-        <strong>⏰ Pronostic à faire</strong>
-        <span>${match.home_team_name} vs ${match.away_team_name} · dans ~${mins} min</span>
+        <strong>${escapeHtml(match.home_team_name)} – ${escapeHtml(match.away_team_name)}</strong>
+        <span>Coup d’envoi ${time} · sans prono</span>
       </div>
       <button type="button" class="btn btn-primary reminder-go">Pronostiquer</button>
-      <button type="button" class="reminder-close" aria-label="Fermer">✕</button>
+      <button type="button" class="reminder-close" aria-label="Fermer le rappel">✕</button>
     </div>
   `;
+
+  // Glisser vers le haut pour fermer
+  let startY = null;
+  banner.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; }, { passive: true });
+  banner.addEventListener('touchend', (e) => {
+    if (startY != null && e.changedTouches[0].clientY - startY < -30) banner.remove();
+    startY = null;
+  });
 
   const nav = {
     matchId: match.id,
@@ -41,18 +52,26 @@ export function showReminderBanner(match, onGo) {
 
 export function alertForMatch(match, onGo) {
   const mins = Math.max(1, Math.round((new Date(match.kickoff_at) - Date.now()) / 60000));
-  const body = `${match.home_team_name} vs ${match.away_team_name} dans ~${mins} min`;
+  const time = new Date(match.kickoff_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const lead = mins >= 50 ? 'Plus qu’1 h' : `Plus que ${mins} min`;
+  const title = `${lead} · ${match.home_team_name} – ${match.away_team_name}`;
+  const body = `Coup d’envoi ${time}, tu n’as pas encore pronostiqué.`;
   const clickUrl = match.id && match.groupId
     ? `/?screen=matches&group=${match.groupId}${match.competition_id ? `&comp=${match.competition_id}` : ''}&match=${match.id}`
     : '/?screen=matches';
 
   showReminderBanner(match, onGo);
-  showToast(`⏰ ${body}`);
-  showSystemNotification('⏰ Pronostic à faire', body, clickUrl);
+  showSystemNotification(title, body, clickUrl);
 }
 
 export async function checkMatchReminders(state, onGo) {
   if (!state.group?.id || !notificationsEnabled()) return [];
+
+  // Respecte le choix « 1 h avant le match » de la feuille Rappels.
+  try {
+    const prefs = await api('/notifications/preferences');
+    if (prefs.before === false) return [];
+  } catch { /* par défaut : actif */ }
 
   const list = await matches.list(state.group.id);
   const now = Date.now();
@@ -104,7 +123,7 @@ export function demoReminder(onGo) {
 }
 
 export function handlePushPayload(payload, state, onGo) {
-  showToast(`🔔 ${payload.body ?? payload.title ?? 'Notification'}`);
+  showToast(payload.title ?? payload.body ?? 'Notification');
 
   let nav = null;
   if (payload.matchId) {

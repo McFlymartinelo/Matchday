@@ -278,8 +278,8 @@ export async function showLocalTestNotification() {
     throw new Error('Permission non accordée');
   }
   showSystemNotification(
-    '🔔 Matchday — test',
-    'Si tu vois ceci, les notifications système fonctionnent !'
+    'Matchday · test',
+    'Si tu vois ceci, les notifications de ton appareil fonctionnent.'
   );
 }
 
@@ -432,82 +432,211 @@ export function setupPushMessageListener(onPush, onNav) {
   registerPushHandlers({ onPush, onNav });
 }
 
-export function openNotificationPanel(anchorEl, { onEnabled, onDisabled }) {
+const notifPrefsApi = {
+  get: () => api('/notifications/preferences'),
+  save: (body) => api('/notifications/preferences', { method: 'PUT', body: JSON.stringify(body) }),
+  upcoming: (groupId) => api(`/notifications/upcoming?groupId=${encodeURIComponent(groupId)}`),
+};
+
+function escapeText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function formatReminderWhen(iso) {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const today = new Date();
+  const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
+  const sameDay = (a, b) => a.toDateString() === b.toDateString();
+  const day = sameDay(d, today) ? 'auj.' : sameDay(d, tomorrow) ? 'demain'
+    : d.toLocaleDateString('fr-FR', { weekday: 'short' });
+  return { time, day };
+}
+
+/** Le cas à afficher quand les rappels ne tournent pas sur cet appareil. */
+function inactiveCase(status) {
+  if (status.reason === 'ios-needs-install') return 'ios';
+  if (status.reason !== 'ok') return 'unavailable';
+  if (status.permission === 'denied') return 'denied';
+  if (!status.enabled) return 'off';
+  return null;
+}
+
+function inactiveHtml(kind, status) {
+  if (kind === 'off') {
+    return `<div class="rem-state">
+      <h3 class="rem-state-title">Ne rate plus un prono</h3>
+      <p>Un rappel le matin des jours de match, et 1 h avant le coup d’envoi si tu n’as rien saisi.</p>
+      <button type="button" class="btn btn-primary" id="notif-on">Activer les rappels</button>
+    </div>`;
+  }
+  if (kind === 'denied') {
+    return `<div class="rem-state">
+      <span class="rem-state-kicker is-alert">Bloqués par ${status.ios ? 'l’iPhone' : 'le navigateur'}</span>
+      <h3 class="rem-state-title">Autorise Matchday</h3>
+      ${status.ios
+        ? '<ol><li>Ouvre <b>Réglages</b> sur l’iPhone</li><li><b>Notifications</b> → <b>Matchday</b></li><li>Active <b>Autoriser les notifications</b>, puis reviens ici</li></ol>'
+        : '<ol><li>Touche le cadenas à gauche de l’adresse</li><li>Notifications : <b>Autoriser</b></li><li>Reviens ici</li></ol>'}
+      <button type="button" class="btn btn-secondary" id="notif-recheck">J’ai autorisé, vérifier</button>
+    </div>`;
+  }
+  if (kind === 'ios') {
+    return `<div class="rem-state">
+      <span class="rem-state-kicker">iPhone, dans Safari</span>
+      <h3 class="rem-state-title">Installe l’app d’abord</h3>
+      <ol><li>Bouton <b>Partager</b> (carré + flèche)</li><li><b>Sur l’écran d’accueil</b></li><li>Ouvre Matchday depuis l’icône, puis reviens ici</li></ol>
+    </div>`;
+  }
+  return `<div class="rem-state">
+    <h3 class="rem-state-title">Rappels indisponibles ici</h3>
+    <p>${escapeText(pushUnavailableMessage(status) ?? 'Ce navigateur ne peut pas recevoir de rappels.')}</p>
+  </div>`;
+}
+
+function diagnosticHtml(status) {
+  const context = [
+    status.ios ? `iOS ${formatIosVersion(status.iosVersion) ?? '?'}` : 'hors iOS',
+    status.standalone ? 'écran d’accueil' : 'navigateur',
+    status.secure ? 'HTTPS' : 'HTTP',
+    status.hasPush ? 'Push API ok' : 'Push API absente',
+  ].join(' · ');
+  return `<details class="rem-diag">
+    <summary>Diagnostic</summary>
+    <div class="rem-diag-body">
+      <div>Permission : <b>${escapeText(status.permission)}</b></div>
+      <div>Abonnement push : <b>${status.subscription ? 'oui' : 'non'}</b></div>
+      <div>Serveur (VAPID) : <b>${status.vapidConfigured ? 'ok' : 'manquant'}</b></div>
+      <div>Contexte : ${escapeText(context)}</div>
+      ${status.enabled ? '<button type="button" class="rem-link" id="notif-off">Désactiver sur cet appareil</button>' : ''}
+    </div>
+  </details>`;
+}
+
+function toggleHtml(id, label, hint, on) {
+  return `<div class="rem-toggle-row">
+    <div class="rem-toggle-text"><div class="rem-toggle-label" id="${id}-label">${label}</div><div class="rem-toggle-hint">${hint}</div></div>
+    <button type="button" class="rem-switch" role="switch" id="${id}" aria-checked="${on}" aria-labelledby="${id}-label"><span></span></button>
+  </div>`;
+}
+
+export function closeNotificationPanel() {
   document.getElementById('notif-panel')?.remove();
+}
 
-  getNotificationStatus().then(status => {
-    const panel = document.createElement('div');
-    panel.id = 'notif-panel';
-    panel.className = 'notif-panel';
-    const unavailable = status.reason !== 'ok';
-    const installHint = status.reason === 'ios-needs-install'
-      ? `<p class="notif-panel-hint notif-panel-warn">Sur iPhone, Safari ne peut pas recevoir les push. Installe l’app :</p>
-         <ol class="notif-panel-steps">
-           <li>Bouton <strong>Partager</strong> (carré + flèche)</li>
-           <li><strong>Sur l’écran d’accueil</strong></li>
-           <li>Ouvre Matchday depuis l’icône, puis reviens ici</li>
-         </ol>`
-      : unavailable
-        ? `<p class="notif-panel-hint notif-panel-warn">${pushUnavailableMessage(status)}</p>`
-        : `<p class="notif-panel-hint">Rappels : chaque matin (matchs du jour) et ~1h avant le coup d'envoi si tu n'as pas pronostiqué.</p>`;
+/**
+ * Feuille « Rappels de match » : état sur cet appareil, choix matin / avant-match,
+ * prochains rappels prévus. Les détails techniques restent sous « Diagnostic ».
+ */
+export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, groupId } = {}) {
+  closeNotificationPanel();
 
-    const context = [
-      status.ios ? `iOS ${formatIosVersion(status.iosVersion) ?? '?'}` : 'hors iOS',
-      status.standalone ? 'écran d’accueil' : 'navigateur',
-      status.secure ? 'HTTPS' : 'HTTP',
-      status.hasPush ? 'Push API ok' : 'Push API absente',
-    ].join(' · ');
+  const overlay = document.createElement('div');
+  overlay.id = 'notif-panel';
+  overlay.className = 'modal-overlay rem-overlay';
+  overlay.innerHTML = `<div class="modal-sheet rem-sheet" role="dialog" aria-modal="true" aria-labelledby="rem-title">
+    <div class="modal-head">
+      <div class="jn" id="rem-title">Rappels de match</div>
+      <button type="button" class="modal-close" id="rem-close" aria-label="Fermer">✕</button>
+    </div>
+    <div id="rem-body"><div class="rem-loading">Chargement…</div></div>
+  </div>`;
+  document.body.appendChild(overlay);
 
-    panel.innerHTML = `
-      <div class="notif-panel-head"><strong>Rappels Matchday</strong></div>
-      <div class="notif-panel-row">Permission : <span>${status.permission}</span></div>
-      <div class="notif-panel-row">Push abonné : <span>${status.subscription ? 'oui' : 'non'}</span></div>
-      <div class="notif-panel-row">Serveur VAPID : <span class="${status.vapidConfigured ? 'notif-ok' : 'notif-warn'}">${status.vapidConfigured ? 'ok' : 'manquant'}</span></div>
-      ${!status.vapidConfigured ? `<p class="notif-panel-hint notif-panel-warn">Ajoute <code>VAPID_PUBLIC_KEY</code> et <code>VAPID_PRIVATE_KEY</code> dans les variables Render (ou ton <code>.env</code> local). Génère-les avec <code>npm run vapid:keys</code>.</p>` : ''}
-      ${installHint}
-      <div class="notif-panel-row notif-panel-context">Contexte : <span>${context}</span></div>
-      <div class="notif-panel-actions">
-        ${unavailable
-          ? ''
-          : status.enabled
-            ? `<button type="button" class="btn btn-secondary" id="notif-test">Tester</button>
-               <button type="button" class="btn btn-secondary" id="notif-off">Désactiver</button>`
-            : `<button type="button" class="btn btn-primary" id="notif-on">Activer</button>`}
-      </div>
-    `;
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  overlay.querySelector('#rem-close').onclick = close;
+  overlay.querySelector('#rem-close').focus();
 
-    const rect = anchorEl.getBoundingClientRect();
-    panel.style.top = `${rect.bottom + 8}px`;
-    panel.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-    document.body.appendChild(panel);
+  const body = overlay.querySelector('#rem-body');
 
-    panel.querySelector('#notif-on')?.addEventListener('click', async () => {
+  async function paint() {
+    const status = await getNotificationStatus();
+    const kind = inactiveCase(status);
+    let prefs = { morning: true, before: true };
+    let upcoming = [];
+    if (!kind) {
+      try { prefs = await notifPrefsApi.get(); } catch { /* défauts */ }
+      if (groupId) {
+        try { upcoming = await notifPrefsApi.upcoming(groupId); } catch { /* ignore */ }
+      }
+    }
+    if (!document.body.contains(overlay)) return;
+
+    const active = !kind && (prefs.morning || prefs.before);
+    const pill = kind
+      ? '<span class="rem-pill is-off">Désactivés</span>'
+      : `<span class="rem-pill ${active ? 'is-on' : 'is-off'}">${active ? 'Activés' : 'En pause'}</span>`;
+    overlay.querySelector('.modal-head .jn').innerHTML = `Rappels de match ${pill}`;
+
+    body.innerHTML = kind
+      ? `${inactiveHtml(kind, status)}${diagnosticHtml(status)}`
+      : `<div class="rem-toggles">
+          ${toggleHtml('rem-morning', 'Le matin', 'Les matchs du jour à pronostiquer', prefs.morning)}
+          ${toggleHtml('rem-before', '1 h avant le match', 'Seulement si tu n’as pas encore pronostiqué', prefs.before)}
+        </div>
+        <div class="rem-section-label">Prochains rappels</div>
+        <div class="rem-upcoming">
+          ${upcoming.length
+            ? upcoming.map(u => {
+              const w = formatReminderWhen(u.at);
+              return `<div class="rem-upcoming-row">
+                <span class="rem-when"><b>${w.time}</b><small>${escapeText(w.day)}</small></span>
+                <span class="rem-what"><b>${escapeText(u.title)}</b><small>${escapeText(u.detail)}</small></span>
+              </div>`;
+            }).join('')
+            : `<div class="rem-empty">${active ? 'Aucun rappel prévu : tout est pronostiqué pour les prochains jours.' : 'Aucun rappel : les deux sont en pause.'}</div>`}
+        </div>
+        <div class="rem-actions">
+          <button type="button" class="btn btn-secondary" id="notif-test">Envoyer un test</button>
+        </div>
+        ${diagnosticHtml(status)}`;
+
+    body.querySelector('#notif-on')?.addEventListener('click', async () => {
       try {
         const ok = await enablePushNotifications();
         if (ok) onEnabled?.();
       } catch (err) {
-        showToast(err.message || 'Impossible d’activer les notifications');
+        showToast(err.message || 'Impossible d’activer les rappels');
       }
-      panel.remove();
+      paint();
     });
-    panel.querySelector('#notif-test')?.addEventListener('click', async () => {
+    body.querySelector('#notif-recheck')?.addEventListener('click', async () => {
+      if (Notification.permission === 'denied') {
+        showToast('Toujours bloqué : autorise Matchday puis réessaie');
+        return;
+      }
+      const ok = await enablePushNotifications();
+      if (ok) onEnabled?.();
+      paint();
+    });
+    body.querySelector('#notif-test')?.addEventListener('click', async () => {
       await sendTestPushFromApp();
       const { demoReminder } = await import('./reminders.js');
       demoReminder(onEnabled);
     });
-    panel.querySelector('#notif-off')?.addEventListener('click', async () => {
+    body.querySelector('#notif-off')?.addEventListener('click', async () => {
       await disablePushNotifications();
       onDisabled?.();
-      panel.remove();
+      paint();
     });
 
-    setTimeout(() => {
-      document.addEventListener('click', function closePanel(ev) {
-        if (!panel.contains(ev.target) && ev.target !== anchorEl) {
-          panel.remove();
-          document.removeEventListener('click', closePanel);
+    for (const key of ['morning', 'before']) {
+      const sw = body.querySelector(`#rem-${key}`);
+      if (!sw) continue;
+      sw.onclick = async () => {
+        const next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', String(next));
+        try {
+          prefs = await notifPrefsApi.save({ [key]: next });
+          paint();
+        } catch (err) {
+          sw.setAttribute('aria-checked', String(!next));
+          showToast(err.message || 'Réglage non enregistré');
         }
-      });
-    }, 0);
-  });
+      };
+    }
+  }
+
+  paint();
 }

@@ -8,6 +8,11 @@ import {
   getParisCalendarDay,
   cleanupTestReminderMatch,
   sendPredictionReminders,
+  getNotificationPreferences,
+  setNotificationPreferences,
+  findUpcomingReminders,
+  buildReminderPayload,
+  buildMorningReminderPayload,
 } from '../server/services/notifications.js';
 
 describe('notifications — rappel pronostic 1h', () => {
@@ -194,5 +199,93 @@ describe('notifications — rappel matin', () => {
     });
 
     assert.equal(targets.length, 0);
+  });
+});
+
+describe('notifications — préférences et textes', () => {
+  let fixture;
+  let saved;
+
+  before(async () => {
+    await migrate();
+    await cleanupTestReminderMatch(-888004);
+    fixture = await get(
+      `SELECT u.id AS user_id, gm.group_id
+       FROM users u
+       JOIN group_members gm ON gm.user_id = u.id
+       LIMIT 1`
+    );
+    saved = await getNotificationPreferences(fixture.user_id);
+  });
+
+  after(async () => {
+    await setNotificationPreferences(fixture.user_id, saved);
+    await cleanupTestReminderMatch(-888004);
+  });
+
+  it('active les deux rappels par défaut et enregistre un choix partiel', async () => {
+    await setNotificationPreferences(fixture.user_id, { morning: true, before: true });
+    const next = await setNotificationPreferences(fixture.user_id, { morning: false });
+    assert.deepEqual(next, { morning: false, before: true });
+    assert.deepEqual(await getNotificationPreferences(fixture.user_id), { morning: false, before: true });
+  });
+
+  it('n\'envoie pas le rappel 1 h quand il est désactivé', async () => {
+    const seeded = await seedTestReminderMatch({
+      userId: fixture.user_id, groupId: fixture.group_id, minutes: 60, bsdEventId: -888004,
+    });
+    const query = { userId: fixture.user_id, matchId: seeded.matchId, minutes: 60, windowMinutes: 10 };
+
+    await setNotificationPreferences(fixture.user_id, { before: true });
+    assert.ok((await findPendingReminderTargets(query)).some(t => t.match_id === seeded.matchId));
+
+    await setNotificationPreferences(fixture.user_id, { before: false });
+    assert.equal((await findPendingReminderTargets(query)).length, 0);
+  });
+
+  it('n\'envoie pas le rappel du matin quand il est désactivé', async () => {
+    const seeded = await seedTestReminderMatch({
+      userId: fixture.user_id, groupId: fixture.group_id, minutes: 300, bsdEventId: -888004,
+    });
+    const query = {
+      userId: fixture.user_id, groupId: fixture.group_id, skipDedup: true,
+      day: getParisCalendarDay(new Date(seeded.kickoff)),
+    };
+
+    await setNotificationPreferences(fixture.user_id, { morning: false });
+    assert.equal((await findMorningReminderTargets(query)).length, 0);
+
+    await setNotificationPreferences(fixture.user_id, { morning: true });
+    assert.ok((await findMorningReminderTargets(query)).some(t => t.match_ids.includes(seeded.matchId)));
+  });
+
+  it('liste le prochain rappel avant-match et le retire quand c\'est en pause', async () => {
+    const seeded = await seedTestReminderMatch({
+      userId: fixture.user_id, groupId: fixture.group_id, minutes: 180, bsdEventId: -888004,
+    });
+
+    await setNotificationPreferences(fixture.user_id, { before: true, morning: false });
+    const items = await findUpcomingReminders(fixture.user_id, seeded.groupId, { limit: 50 });
+    assert.ok(items.some(i => i.kind === 'before' && i.matchIds.includes(seeded.matchId)));
+
+    await setNotificationPreferences(fixture.user_id, { before: false, morning: false });
+    assert.deepEqual(await findUpcomingReminders(fixture.user_id, seeded.groupId), []);
+  });
+
+  it('met le temps restant et l\'heure du coup d\'envoi dans le push', () => {
+    const payload = buildReminderPayload({
+      kickoff_at: new Date(Date.now() + 60 * 60000).toISOString(),
+      home_team_name: 'PSG', away_team_name: 'OM', group_name: 'Les potes',
+      match_id: 1, group_id: 2, competition_id: 3,
+    });
+    assert.match(payload.title, /^Plus qu’1 h · PSG – OM$/);
+    assert.match(payload.body, /^Coup d’envoi \d{2}:\d{2}, tu n’as pas encore pronostiqué\. Les potes$/);
+
+    const morning = buildMorningReminderPayload({
+      pendingCount: 3, kickoff_at: new Date().toISOString(),
+      home_team_name: 'Lens', away_team_name: 'Lille', group_name: 'Les potes', group_id: 2,
+    });
+    assert.equal(morning.title, '3 matchs à pronostiquer aujourd’hui');
+    assert.match(morning.body, /^Premier à \d{2}:\d{2} : Lens – Lille\. Les potes$/);
   });
 });

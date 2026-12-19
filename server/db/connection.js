@@ -82,6 +82,7 @@ export async function all(sql, params = []) {
 export const MIGRATIONS = [
   { version: 1, name: 'match-user-columns', up: () => ensureMatchColumns() },
   { version: 2, name: 'email-otps-nullable-user', up: () => ensureOtpSchema() },
+  { version: 3, name: 'user-notification-preferences', up: () => ensureNotificationPreferences() },
 ];
 
 async function applySchemaFile() {
@@ -180,6 +181,12 @@ async function ensureOtpSchema() {
   await run('ALTER TABLE email_otps_v2 RENAME TO email_otps');
   await run('CREATE INDEX IF NOT EXISTS idx_email_otps_user ON email_otps(user_id, purpose)');
   await run('CREATE INDEX IF NOT EXISTS idx_email_otps_email ON email_otps(email, purpose)');
+}
+
+/** Rappels push choisis par chaque joueur (1 = activé). */
+async function ensureNotificationPreferences() {
+  await addColumnIfMissing('users', 'notify_morning', 'INTEGER DEFAULT 1');
+  await addColumnIfMissing('users', 'notify_before', 'INTEGER DEFAULT 1');
 }
 
 async function addColumnIfMissing(table, column, type) {

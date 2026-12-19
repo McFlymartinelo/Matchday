@@ -323,6 +323,7 @@ function attachHeaderEvents() {
     closeAccountMenu();
     const btn = document.getElementById('header-notifications');
     openNotificationPanel(btn, {
+      groupId: state.group?.id,
       onEnabled: () => {
         btn.classList.add('active');
         startMatchReminders(state, openMatchFromNotif);

@@ -9,6 +9,11 @@ export function getParisCalendarDay(date = new Date()) {
   return date.toLocaleDateString('en-CA', { timeZone: MORNING_TZ });
 }
 
+/** Heure locale « 21:00 » dans le fuseau des rappels. */
+export function formatKickoffTime(value) {
+  return new Date(value).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: MORNING_TZ });
+}
+
 function parseDbDate(value) {
   if (!value) return null;
   const raw = String(value);
@@ -62,6 +67,7 @@ export async function findPendingReminderTargets(options = {}) {
     JOIN groups g ON g.id = gc.group_id
     JOIN group_members gm ON gm.group_id = g.id
     LEFT JOIN predictions p ON p.match_id = m.id AND p.user_id = gm.user_id AND p.group_id = g.id
+    JOIN users u ON u.id = gm.user_id AND COALESCE(u.notify_before, 1) = 1
     LEFT JOIN notification_log nl ON nl.user_id = gm.user_id AND nl.match_id = m.id AND nl.type = 'prono_reminder'
     WHERE m.status IN ('scheduled', 'notstarted')
       AND datetime(m.kickoff_at) > datetime('now')
@@ -159,8 +165,8 @@ export async function sendPushToUser(userId, payload) {
 
 export async function sendTestPush(userId) {
   return sendPushToUser(userId, {
-    title: '🔔 Matchday — test',
-    body: 'Les notifications fonctionnent ! Rappel le matin + 1h avant chaque match.',
+    title: 'Matchday · test',
+    body: 'Les rappels fonctionnent. Tu seras prévenu le matin des jours de match et 1 h avant si tu n’as pas pronostiqué.',
     url: '/?screen=matches',
     tag: `test-${Date.now()}`,
   });
@@ -178,9 +184,10 @@ export function buildMatchDeepLink({ group_id, match_id, competition_id, groupId
 export function buildReminderPayload(target) {
   const kickoff = new Date(target.kickoff_at);
   const mins = Math.max(1, Math.round((kickoff - Date.now()) / 60000));
+  const lead = mins >= 50 ? 'Plus qu’1 h' : `Plus que ${mins} min`;
   return {
-    title: '⏰ Pronostic à faire',
-    body: `${target.home_team_name} vs ${target.away_team_name} dans ${mins} min (${target.group_name})`,
+    title: `${lead} · ${target.home_team_name} – ${target.away_team_name}`,
+    body: `Coup d’envoi ${formatKickoffTime(kickoff)}, tu n’as pas encore pronostiqué. ${target.group_name}`,
     url: buildMatchDeepLink(target),
     matchId: target.match_id,
     groupId: target.group_id,
@@ -241,6 +248,7 @@ export async function findMorningReminderTargets(options = {}) {
     JOIN group_competitions gc ON gc.competition_id = m.competition_id
     JOIN groups g ON g.id = gc.group_id
     JOIN group_members gm ON gm.group_id = g.id
+    JOIN users u ON u.id = gm.user_id AND COALESCE(u.notify_morning, 1) = 1
     LEFT JOIN predictions p ON p.match_id = m.id AND p.user_id = gm.user_id AND p.group_id = g.id
     WHERE m.status IN ('scheduled', 'notstarted')
       AND datetime(m.kickoff_at) > datetime('now')
@@ -304,12 +312,17 @@ async function hasMorningReminderForMatches(userId, matches, dayParis) {
 
 export function buildMorningReminderPayload(target) {
   const count = target.pendingCount ?? 1;
+  const time = formatKickoffTime(target.kickoff_at);
+  const match = `${target.home_team_name} – ${target.away_team_name}`;
+  const title = count === 1
+    ? '1 match à pronostiquer aujourd’hui'
+    : `${count} matchs à pronostiquer aujourd’hui`;
   const body = count === 1
-    ? `${target.home_team_name} vs ${target.away_team_name} ce soir (${target.group_name})`
-    : `${count} matchs à pronostiquer aujourd'hui (${target.group_name})`;
+    ? `${match} à ${time}. ${target.group_name}`
+    : `Premier à ${time} : ${match}. ${target.group_name}`;
 
   return {
-    title: '☀️ Pronostics du jour',
+    title,
     body,
     url: buildMatchDeepLink(target),
     matchId: target.match_id,
@@ -437,4 +450,110 @@ export async function cleanupTestReminderMatch(bsdEventId = -888001) {
   await run('DELETE FROM notification_log WHERE match_id IN (SELECT id FROM matches WHERE bsd_event_id = ?)', [bsdEventId]);
   await run('DELETE FROM predictions WHERE match_id IN (SELECT id FROM matches WHERE bsd_event_id = ?)', [bsdEventId]);
   await run('DELETE FROM matches WHERE bsd_event_id = ?', [bsdEventId]);
+}
+
+/* ---------- Préférences et prochains rappels ---------- */
+
+export async function getNotificationPreferences(userId) {
+  const row = await get('SELECT notify_morning, notify_before FROM users WHERE id = ?', [userId]);
+  return {
+    morning: (row?.notify_morning ?? 1) !== 0,
+    before: (row?.notify_before ?? 1) !== 0,
+  };
+}
+
+export async function setNotificationPreferences(userId, prefs = {}) {
+  const current = await getNotificationPreferences(userId);
+  const next = {
+    morning: typeof prefs.morning === 'boolean' ? prefs.morning : current.morning,
+    before: typeof prefs.before === 'boolean' ? prefs.before : current.before,
+  };
+  await run('UPDATE users SET notify_morning = ?, notify_before = ? WHERE id = ?', [
+    next.morning ? 1 : 0, next.before ? 1 : 0, userId,
+  ]);
+  return next;
+}
+
+/** Instant (Date) de `hour`:00 à l'heure de Paris pour un jour calendaire « AAAA-MM-JJ ». */
+function parisHourOn(day, hour) {
+  const guess = new Date(`${day}T${String(hour).padStart(2, '0')}:00:00Z`);
+  const parisHour = Number(guess.toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: MORNING_TZ }));
+  return new Date(guess.getTime() - (parisHour - hour) * 3600000);
+}
+
+/**
+ * Prochains rappels prévus pour un joueur dans un groupe : matchs à venir sans
+ * pronostic, selon ses préférences. Purement indicatif (calculé à la volée).
+ */
+export async function findUpcomingReminders(userId, groupId, options = {}) {
+  const days = options.days ?? 7;
+  const limit = options.limit ?? 3;
+  const morningHour = Number(process.env.NOTIFICATION_MORNING_HOUR ?? 8);
+  const morningOn = process.env.NOTIFICATION_MORNING_ENABLED !== 'false';
+  const prefs = await getNotificationPreferences(userId);
+  const now = options.now ?? new Date();
+
+  const rows = await all(
+    `SELECT m.id AS match_id, m.home_team_name, m.away_team_name, m.kickoff_at, c.nom AS comp_nom
+     FROM matches m
+     JOIN competitions c ON c.id = m.competition_id
+     JOIN group_competitions gc ON gc.competition_id = m.competition_id AND gc.group_id = ?
+     LEFT JOIN predictions p ON p.match_id = m.id AND p.user_id = ? AND p.group_id = ?
+     LEFT JOIN notification_log nl ON nl.user_id = ? AND nl.match_id = m.id AND nl.type = 'prono_reminder'
+     WHERE m.status IN ('scheduled', 'notstarted')
+       AND datetime(m.kickoff_at) > datetime('now')
+       AND datetime(m.kickoff_at) <= datetime('now', '+${Number(days)} days')
+       AND p.id IS NULL
+       AND nl.id IS NULL
+     ORDER BY m.kickoff_at ASC`,
+    [groupId, userId, groupId, userId]
+  );
+
+  const items = [];
+  if (prefs.before) {
+    // Un rappel par match, regroupés à l'affichage quand ils tombent à la même heure.
+    const bySlot = new Map();
+    for (const r of rows) {
+      const at = new Date(new Date(r.kickoff_at).getTime() - REMINDER_MINUTES * 60000);
+      if (at <= now) continue;
+      const key = at.toISOString();
+      if (!bySlot.has(key)) bySlot.set(key, []);
+      bySlot.get(key).push(r);
+    }
+    for (const [at, list] of bySlot) {
+      const first = list[0];
+      const comps = [...new Set(list.map(r => r.comp_nom))].join(', ');
+      items.push({
+        kind: 'before',
+        at,
+        title: list.length === 1
+          ? `${first.home_team_name} – ${first.away_team_name}`
+          : `${list.length} matchs sans prono`,
+        detail: `Coup d’envoi ${formatKickoffTime(first.kickoff_at)} · ${comps}`,
+        matchIds: list.map(r => r.match_id),
+      });
+    }
+  }
+  if (prefs.morning && morningOn) {
+    const byDay = new Map();
+    for (const r of rows) {
+      const day = getParisCalendarDay(new Date(r.kickoff_at));
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(r);
+    }
+    for (const [day, list] of byDay) {
+      const at = parisHourOn(day, morningHour);
+      if (at <= now) continue;
+      const comps = [...new Set(list.map(r => r.comp_nom))].join(', ');
+      items.push({
+        kind: 'morning',
+        at: at.toISOString(),
+        title: list.length === 1 ? '1 match à pronostiquer' : `${list.length} matchs à pronostiquer`,
+        detail: comps,
+      });
+    }
+  }
+
+  items.sort((a, b) => new Date(a.at) - new Date(b.at));
+  return items.slice(0, limit);
 }

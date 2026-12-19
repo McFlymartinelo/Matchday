@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
   avatar TEXT DEFAULT '⚽',
   profile_color TEXT DEFAULT '#6B3FD6',
   is_admin INTEGER DEFAULT 0,
+  notify_morning INTEGER DEFAULT 1,
+  notify_before INTEGER DEFAULT 1,
   created_at TEXT DEFAULT (datetime('now'))
 );
 

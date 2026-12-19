@@ -9,6 +9,10 @@ import {
   sendPredictionReminders,
   sendMorningReminders,
   sendTestPush,
+  getNotificationPreferences,
+  setNotificationPreferences,
+  findUpcomingReminders,
+  resolveUserGroupId,
 } from '../services/notifications.js';
 
 const router = Router();
@@ -61,6 +65,33 @@ router.post('/unsubscribe', authRequired, async (req, res) => {
     await removeAllPushSubscriptions(req.user.id);
   }
   res.json({ ok: true });
+});
+
+/** Rappels choisis par le joueur : matin et/ou 1 h avant le match. */
+router.get('/preferences', authRequired, async (req, res) => {
+  res.json(await getNotificationPreferences(req.user.id));
+});
+
+router.put('/preferences', authRequired, async (req, res) => {
+  const { morning, before } = req.body ?? {};
+  if ((morning !== undefined && typeof morning !== 'boolean') || (before !== undefined && typeof before !== 'boolean')) {
+    return res.status(400).json({ error: 'Préférences invalides' });
+  }
+  res.json(await setNotificationPreferences(req.user.id, { morning, before }));
+});
+
+/** Prochains rappels prévus pour le joueur dans un groupe. */
+router.get('/upcoming', authRequired, async (req, res) => {
+  const groupId = Number(req.query.groupId);
+  if (!Number.isInteger(groupId) || groupId <= 0) {
+    return res.status(400).json({ error: 'groupId requis' });
+  }
+  try {
+    await resolveUserGroupId(req.user.id, groupId);
+  } catch {
+    return res.status(403).json({ error: 'Groupe inaccessible' });
+  }
+  res.json(await findUpcomingReminders(req.user.id, groupId));
 });
 
 /** Déclenche manuellement la vérification des rappels (dev / test). */
