@@ -143,7 +143,17 @@ export async function renderProfile(el, state, renderApp) {
 
   let ranking = [];
 
-  let clubTeams = [];
+  // Clubs des avatars : chargés à part, le profil ne les attend pas (BSD peut être lent).
+  // null = en cours, [] = indisponible.
+  let clubTeams = null;
+  let onClubsLoaded = () => {};
+  const loadClubs = () => {
+    clubTeams = null;
+    groups.clubs(state.group.id)
+      .catch(() => [])
+      .then((teams) => { clubTeams = teams; onClubsLoaded(); });
+  };
+  loadClubs();
 
   let championBets = [];
 
@@ -151,13 +161,11 @@ export async function renderProfile(el, state, renderApp) {
 
   try {
 
-    [bilan, ranking, clubTeams, championBets] = await Promise.all([
+    [bilan, ranking, championBets] = await Promise.all([
 
       standings.profile(state.group.id),
 
       standings.general(state.group.id),
-
-      groups.clubs(state.group.id).catch(() => []),
 
       specialBets.list(state.group.id).catch(() => []),
 
@@ -170,8 +178,6 @@ export async function renderProfile(el, state, renderApp) {
     showToast('Bilan indisponible — affichage partiel');
 
     try { ranking = await standings.general(state.group.id); } catch { /* ignore */ }
-
-    try { clubTeams = await groups.clubs(state.group.id); } catch { /* ignore */ }
 
     try { championBets = await specialBets.list(state.group.id); } catch { /* ignore */ }
 
@@ -416,11 +422,22 @@ export async function renderProfile(el, state, renderApp) {
 
         <div class="avatar-club-grid" id="avatar-club-grid">
 
-          ${renderClubGrid(clubTeams, selectedAvatar, clubCompFilter)}
+          ${clubTeams === null
+            ? '<div class="avatar-clubs-empty">Chargement des clubs…</div>'
+            : clubTeams.length
+              ? renderClubGrid(clubTeams, selectedAvatar, clubCompFilter)
+              : `<div class="avatar-clubs-empty">Clubs indisponibles pour le moment.
+                  <button type="button" class="avatar-club-filter" id="avatar-clubs-retry">Réessayer</button></div>`}
 
         </div>
 
       `;
+
+      document.getElementById('avatar-clubs-retry')?.addEventListener('click', () => {
+        loadClubs();
+        paintAvatarPanel();
+        bindAvatarChoices();
+      });
 
 
 
@@ -500,6 +517,13 @@ export async function renderProfile(el, state, renderApp) {
 
   paintAvatarPanel();
   bindAvatarChoices();
+
+  onClubsLoaded = () => {
+    if (activeAvatarTab !== 'clubs' || !avatarPanel.isConnected) return;
+    paintAvatarPanel();
+    bindAvatarChoices();
+  };
+  if (clubTeams !== null) onClubsLoaded();
 
   document.querySelectorAll('#avatar-tabs .avatar-tab').forEach(tab => {
     tab.onclick = () => {

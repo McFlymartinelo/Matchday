@@ -2,6 +2,8 @@ import 'dotenv/config';
 
 const BASE_URL = process.env.BSD_BASE_URL || 'https://sports.bzzoiro.com';
 const TOKEN = process.env.BSD_API_TOKEN?.trim();
+/** Au-delà, on abandonne l'appel : BSD qui traîne ne doit pas bloquer l'app. */
+const TIMEOUT_MS = Number(process.env.BSD_TIMEOUT_MS) || 12000;
 
 async function bsdFetch(path, params = {}) {
   if (!TOKEN) throw new Error('BSD_API_TOKEN manquant dans .env');
@@ -11,9 +13,16 @@ async function bsdFetch(path, params = {}) {
     if (v != null && v !== '') url.searchParams.set(k, v);
   });
 
-  const res = await fetch(url.toString(), {
-    headers: { Accept: 'application/json', Authorization: `Token ${TOKEN}` },
-  });
+  let res;
+  try {
+    res = await fetch(url.toString(), {
+      headers: { Accept: 'application/json', Authorization: `Token ${TOKEN}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    if (err?.name === 'TimeoutError') throw new Error(`BSD timeout (${TIMEOUT_MS} ms): ${path}`);
+    throw err;
+  }
 
   if (res.status === 401) {
     throw new Error('Token BSD invalide — vérifie BSD_API_TOKEN sur sports.bzzoiro.com');

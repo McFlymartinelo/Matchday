@@ -2,26 +2,40 @@ import { all } from '../db/connection.js';
 import * as bsd from './bsd.js';
 
 const teamMapCache = new Map();
+const inFlight = new Map();
 const CACHE_MS = 3600000;
+/** Une ligue a échoué : on retente vite plutôt que de garder un trou pendant 1 h. */
+const PARTIAL_CACHE_MS = 120000;
 
-async function loadShortNames(leagueId) {
+/** Clubs d'une ligue : classement et liste BSD demandés en parallèle. */
+async function loadLeagueTeams(c) {
+  const [standingTeams, teamsData] = await Promise.all([
+    bsd.getStandingTeams(c.bsd_league_id),
+    bsd.getTeams({ league_id: c.bsd_league_id, limit: 200 }).catch(() => null),
+  ]);
+  const bsdTeams = teamsData ? bsd.extractResults(teamsData) : [];
+
   const shortNames = new Map();
-  try {
-    const data = await bsd.getTeams({ league_id: leagueId, limit: 200 });
-    for (const t of bsd.extractResults(data)) {
-      shortNames.set(t.id, t.short_name ?? (t.name || '').split(' ').pop());
-    }
-  } catch {
-    /* optionnel */
+  for (const t of bsdTeams) {
+    shortNames.set(t.id, t.short_name ?? (t.name || '').split(' ').pop());
   }
-  return shortNames;
+
+  const teams = standingTeams?.length
+    ? standingTeams
+    : bsdTeams.map(t => ({ team_id: t.id, team_name: t.name })).filter(t => t.team_id && t.team_name);
+
+  return teams.map(t => ({
+    team_id: t.team_id,
+    team_name: t.team_name,
+    short_name: shortNames.get(t.team_id) ?? t.team_name.split(' ').pop(),
+    competition_id: c.id,
+    comp_code: c.code,
+    comp_nom: c.nom,
+    logo_url: `https://sports.bzzoiro.com/img/team/${t.team_id}/?bg=transparent`,
+  }));
 }
 
-export async function getGroupTeamMap(groupId) {
-  const cacheKey = `${groupId}:v2`;
-  const cached = teamMapCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.map;
-
+async function buildGroupTeamMap(groupId, cacheKey) {
   const comps = await all(
     `SELECT c.id, c.code, c.bsd_league_id, c.nom FROM competitions c
      JOIN group_competitions gc ON gc.competition_id = c.id
@@ -29,38 +43,44 @@ export async function getGroupTeamMap(groupId) {
     [groupId]
   );
 
+  const results = await Promise.allSettled(comps.map(loadLeagueTeams));
+
   const map = new Map();
-  for (const c of comps) {
-    try {
-      let standingTeams = await bsd.getStandingTeams(c.bsd_league_id);
-      if (!standingTeams?.length) {
-        const data = await bsd.getTeams({ league_id: c.bsd_league_id, limit: 200 });
-        standingTeams = bsd.extractResults(data)
-          .map(t => ({ team_id: t.id, team_name: t.name }))
-          .filter(t => t.team_id && t.team_name);
-      }
-      if (!standingTeams?.length) continue;
-
-      const shortNames = await loadShortNames(c.bsd_league_id);
-
-      for (const t of standingTeams) {
-        map.set(t.team_id, {
-          team_id: t.team_id,
-          team_name: t.team_name,
-          short_name: shortNames.get(t.team_id) ?? t.team_name.split(' ').pop(),
-          competition_id: c.id,
-          comp_code: c.code,
-          comp_nom: c.nom,
-          logo_url: `https://sports.bzzoiro.com/img/team/${t.team_id}/?bg=transparent`,
-        });
-      }
-    } catch {
-      // Ligue indisponible
+  let complete = true;
+  for (const r of results) {
+    if (r.status !== 'fulfilled' || !r.value.length) {
+      complete = false;
+      continue;
     }
+    for (const team of r.value) map.set(team.team_id, team);
   }
 
-  teamMapCache.set(cacheKey, { at: Date.now(), map });
+  if (map.size) {
+    teamMapCache.set(cacheKey, { at: Date.now(), map, ttl: complete ? CACHE_MS : PARTIAL_CACHE_MS });
+  }
   return map;
+}
+
+export async function getGroupTeamMap(groupId) {
+  const cacheKey = `${groupId}:v2`;
+  const cached = teamMapCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < cached.ttl) return cached.map;
+
+  // Matchs, classement et profil demandent les clubs en même temps : un seul appel BSD.
+  if (!inFlight.has(cacheKey)) {
+    inFlight.set(
+      cacheKey,
+      buildGroupTeamMap(groupId, cacheKey).finally(() => inFlight.delete(cacheKey))
+    );
+  }
+  try {
+    const map = await inFlight.get(cacheKey);
+    return !map.size && cached ? cached.map : map;
+  } catch (err) {
+    // BSD en panne : mieux vaut l'ancienne liste qu'aucune.
+    if (cached) return cached.map;
+    throw err;
+  }
 }
 
 export async function getGroupTeamsList(groupId) {

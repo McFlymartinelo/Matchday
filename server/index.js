@@ -12,6 +12,7 @@ import { getCompetitionSeason } from './lib/season.js';
 import { sendPredictionReminders, sendMorningReminders, configureWebPush } from './services/notifications.js';
 import { assertJwtSecret } from './middleware/auth.js';
 import { isPreprod } from './middleware/preprod.js';
+import { getGroupTeamMap } from './services/groupTeams.js';
 
 const app = createApp();
 const PORT = Number(process.env.PORT) || 3000;
@@ -138,6 +139,11 @@ async function start() {
   initRemote().catch((err) => {
     console.error('Init distante échouée :', err.message);
   });
+
+  // Les clubs (logos, avatars) viennent de BSD : on les charge avant la première visite.
+  all('SELECT id FROM groups')
+    .then(groups => Promise.allSettled(groups.map(g => getGroupTeamMap(g.id))))
+    .catch((err) => console.error('Préchargement des clubs échoué :', err.message));
 }
 
 async function shutdown() {

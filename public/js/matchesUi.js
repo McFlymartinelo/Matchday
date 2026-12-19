@@ -413,7 +413,8 @@ export async function renderMatches(el, state, hooks = {}) {
     const params = state.activeComp ? { competitionId: state.activeComp } : {};
     const [rawList, logoMap] = await Promise.all([
       matches.list(state.group.id, params),
-      buildTeamLogoMap(state.group.id),
+      // Les matchs ont presque tous leur id BSD : ne pas bloquer l'écran pour les autres.
+      buildTeamLogoMap(state.group.id, { maxWaitMs: 1000 }),
     ]);
     const matchList = dedupeMatchesForDisplay(rawList);
 

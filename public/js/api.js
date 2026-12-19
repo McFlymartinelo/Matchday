@@ -301,16 +301,32 @@ export function displayTeamName(name) {
   return words.join(' ');
 }
 
-export async function buildTeamLogoMap(groupId) {
-  const map = new Map();
-  try {
-    const clubs = await groups.clubs(groupId);
-    for (const t of clubs) {
-      map.set(normTeamName(t.team_name), t.team_id);
-      if (t.short_name) map.set(normTeamName(t.short_name), t.team_id);
-    }
-  } catch { /* ignore */ }
-  return map;
+const teamLogoMaps = new Map();
+
+/**
+ * Nom d'équipe → id BSD, pour les matchs sans id direct.
+ * `maxWaitMs` : au-delà, on rend une carte vide plutôt que de bloquer l'écran ;
+ * la requête continue et sert au rendu suivant.
+ */
+export async function buildTeamLogoMap(groupId, { maxWaitMs = null } = {}) {
+  let pending = teamLogoMaps.get(groupId);
+  if (!pending) {
+    pending = groups.clubs(groupId).then((clubs) => {
+      const map = new Map();
+      for (const t of clubs) {
+        map.set(normTeamName(t.team_name), t.team_id);
+        if (t.short_name) map.set(normTeamName(t.short_name), t.team_id);
+      }
+      if (!map.size) teamLogoMaps.delete(groupId);
+      return map;
+    }).catch(() => {
+      teamLogoMaps.delete(groupId);
+      return new Map();
+    });
+    teamLogoMaps.set(groupId, pending);
+  }
+  if (maxWaitMs == null) return pending;
+  return Promise.race([pending, new Promise(r => setTimeout(() => r(new Map()), maxWaitMs))]);
 }
 
 export function teamCrest(name, compCode, teamId = null) {
