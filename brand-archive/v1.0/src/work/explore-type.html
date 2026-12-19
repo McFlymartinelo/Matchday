@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Archivo;src:url('../fonts/Archivo-VF.ttf');font-weight:100 900}
+@font-face{font-family:Inter;src:url('../fonts/Inter-VF.ttf');font-weight:100 900}
+@font-face{font-family:Barlow;src:url('../fonts/Barlow-ExtraBold.ttf');font-weight:800}
+@font-face{font-family:BarlowCondensed;src:url('../fonts/BarlowCondensed-ExtraBold.ttf');font-weight:800}
+*{box-sizing:border-box}body{margin:0;background:#EDEAE2;font-family:Archivo,sans-serif;padding:28px;color:#0B1220}
+.row{background:#fff;border-radius:16px;padding:20px 24px;margin-bottom:14px;display:flex;align-items:center;gap:28px}
+.icon{width:86px;height:86px;flex:none}
+.icon svg{width:100%;height:100%}
+.type{font-size:64px;line-height:1;white-space:nowrap}
+.meta{font-size:12px;color:#5B6B7C;margin-top:10px;font-weight:600}
+.a{font-family:Archivo;font-weight:800;letter-spacing:-.035em}
+.b{font-family:Barlow;font-weight:800;letter-spacing:-.01em}
+.c{font-family:BarlowCondensed;font-weight:800;letter-spacing:.005em}
+.d{font-family:Inter;font-weight:800;letter-spacing:-.045em}
+.e{font-family:Archivo;font-weight:700;letter-spacing:-.02em}
+.f{font-family:BarlowCondensed;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+</style></head><body>
+<div id="out"></div>
+<script>
+const mark=`<svg viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg"><path d="M22 98V34L60 82L98 34V24" fill="none" stroke="#0F4D3A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><circle cx="98" cy="15" r="14" fill="#C8F53C"/></svg>`;
+const rows=[
+ ['Archivo 800 / -3.5%','a'],['Barlow 800 / -1%','b'],['Barlow Condensed 800','c'],['Inter 800 / -4.5%','d'],['Archivo 700 / -2%','e'],['Barlow Condensed 700 / caps +4%','f']
+];
+document.getElementById('out').innerHTML=rows.map(([m,c])=>`<div class="row"><div class="icon">${mark}</div><div><div class="type ${c}">Matchday</div><div class="meta">${m}</div></div></div>`).join('');
+</script></body></html>

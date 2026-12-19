@@ -1,0 +1,44 @@
+/*
+ * Matchday — tokens de marque v2.0 (décembre 2026)
+ *
+ * PROPOSITIONS DE DESIGN uniquement. Ces variables sont NOUVELLES et séparées
+ * des variables existantes de l'application (public/css/styles.css : --bg, --card,
+ * --ink, --ligue1, etc.), qui ne sont ni redéfinies ni modifiées ici.
+ * Préfixe dédié : --md-brand-*  ·  Thème sombre : html[data-theme="dark"]
+ * (même sélecteur que l'application).
+ */
+
+:root {
+  /* Accent de marque */
+  --md-brand-accent: #D21F6A;          /* framboise · RGB 210, 31, 106 */
+  --md-brand-accent-strong: #A8164F;   /* survol / appui · RGB 168, 22, 79 */
+  --md-brand-accent-soft: #FCE6EF;     /* surface douce · RGB 252, 230, 239 */
+  --md-brand-on-accent: #FFFFFF;       /* texte sur accent : 5,07:1 */
+
+  /* Accent secondaire : pastille, mise en avant. Jamais en texte sur fond clair (1,61:1 sur blanc). */
+  --md-brand-signal: #FFC23D;          /* RGB 255, 194, 61 */
+  --md-brand-on-signal: #2B2640;       /* 8,97:1 */
+
+  /* Texte secondaire conforme 4,5:1 (l'existant #8B85A3 donne 3,51:1 sur blanc) */
+  --md-brand-ink-soft-aa: #6E6888;     /* RGB 110, 104, 136 · 5,25:1 sur blanc, 4,78:1 sur #F5F3FB */
+
+  /* États */
+  --md-brand-success: #14806A;         /* 4,85:1 sur blanc */
+  --md-brand-warning: #8F5B00;         /* 5,73:1 sur blanc */
+  --md-brand-error:   #C62828;         /* 5,62:1 sur blanc */
+
+  /* Typographies (familles déjà chargées par l'application) */
+  --md-brand-font-display: 'Baloo 2', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  --md-brand-font-text: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html[data-theme="dark"] {
+  --md-brand-accent: #FF7AA8;          /* RGB 255, 122, 168 · 8,00:1 sur #0A0C14, 7,34:1 sur #121722 */
+  --md-brand-accent-strong: #FF9DBE;   /* RGB 255, 157, 190 · 10,06:1 sur #0A0C14, 9,24:1 sur #121722 */
+  --md-brand-accent-soft: #2A1320;     /* RGB 42, 19, 32 */
+  --md-brand-on-accent: #0A0C14;       /* texte sur accent sombre : 8,00:1 */
+
+  --md-brand-success: #4FD1B0;         /* 9,46:1 sur #121722 */
+  --md-brand-warning: #F5B94A;         /* 10,18:1 sur #121722 */
+  --md-brand-error:   #FF8A80;         /* 7,85:1 sur #121722 */
+}

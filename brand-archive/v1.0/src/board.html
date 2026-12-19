@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><style>
+@font-face{font-family:'Archivo';src:url('http://127.0.0.1:8766/brand/fonts/Archivo-ExtraBold.ttf');font-weight:800}
+@font-face{font-family:'Archivo';src:url('http://127.0.0.1:8766/brand/fonts/Archivo-Bold.ttf');font-weight:700}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-Regular.ttf');font-weight:400}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-Medium.ttf');font-weight:500}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-Bold.ttf');font-weight:700}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:2400px;height:1600px;overflow:hidden;background:#F7F4EC;color:#0B1220;font-family:Inter,sans-serif}
+.board{width:2400px;height:1600px;padding:100px 120px 80px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(11,18,32,.16);padding-bottom:24px}
+.top .l{font-family:Archivo;font-weight:800;font-size:22px;letter-spacing:.04em}
+.top .r{font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:#5B6B7C}
+.main{display:grid;grid-template-columns:1.35fr .65fr;gap:64px;margin-top:54px;height:1050px}
+.left{display:flex;flex-direction:column;justify-content:space-between}
+.hero{padding-top:10px}
+.hero img{width:1160px;display:block}
+.hero h1{font-family:Archivo;font-weight:800;font-size:104px;line-height:.92;letter-spacing:-.035em;margin:60px 0 0;max-width:1100px}
+.hero h1 em{font-style:normal;color:#0F4D3A}
+.hero p{font-size:25px;line-height:1.45;color:#5B6B7C;max-width:780px;margin:30px 0 0}
+.palette{display:flex;gap:16px}
+.sw{height:128px;border-radius:12px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;width:206px}
+.sw .n{font-family:Archivo;font-weight:800;font-size:18px}
+.sw .v{font-size:12.5px;line-height:1.5;letter-spacing:.02em}
+.right{background:#0F4D3A;border-radius:24px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:52px}
+.right:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:#C8F53C;right:-260px;top:-250px;opacity:.16}
+.right .sym{width:300px;height:auto;position:relative}
+.right .stack{width:430px;margin-top:8px;position:relative}
+.right .apps{display:flex;align-items:flex-end;gap:28px;margin-top:74px;position:relative}
+.right .apps img{width:210px;height:210px;border-radius:48px;display:block;box-shadow:0 18px 40px rgba(0,0,0,.22)}
+.right .apps .small{width:104px;height:104px;border-radius:24px}
+.right .cap{color:rgba(247,244,236,.62);font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin-top:28px;position:relative}
+.footer{display:grid;grid-template-columns:1.2fr .8fr;gap:64px;margin-top:52px;border-top:1px solid rgba(11,18,32,.16);padding-top:34px}
+.type{display:flex;gap:30px;align-items:flex-end}
+.type .aa{font-family:Archivo;font-weight:800;font-size:150px;line-height:.72;letter-spacing:-.04em}
+.type .txt .n{font-family:Archivo;font-weight:800;font-size:25px}
+.type .txt .m{font-size:15px;line-height:1.55;color:#5B6B7C;margin-top:8px}
+.chips{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.chip{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(11,18,32,.18);border-radius:40px;padding:11px 18px;color:#5B6B7C}
+.chip.dark{background:#0B1220;color:#F7F4EC;border-color:#0B1220}
+.chip.lime{background:#C8F53C;color:#0B1220;border-color:#C8F53C}
+.note{font-size:14px;color:#5B6B7C;margin-top:16px;text-align:right}
+</style></head><body>
+<div class="board">
+  <div class="top"><div class="l">MATCHDAY <span style="color:#5B6B7C;font-weight:600;font-size:17px;letter-spacing:.12em;margin-left:18px">/ IDENTITÉ VISUELLE</span></div><div class="r">Édition 1.0 · Novembre 2026</div></div>
+  <div class="main">
+    <div class="left">
+      <div class="hero">
+        <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" alt="Matchday">
+        <h1>Le point<br><em>de match.</em></h1>
+        <p>Un M pour la rencontre, un point lime pour le score. Une identité lisible à 16 px, précise à 1024 px, sans ballon ni pelouse.</p>
+      </div>
+      <div class="palette">
+        <div class="sw" style="background:#0B1220;color:#F7F4EC"><div class="n">Encre</div><div class="v">#0B1220<br>11 18 32<br>66 / 44 / 0 / 87</div></div>
+        <div class="sw" style="background:#0F4D3A;color:#F7F4EC"><div class="n">Vert profond</div><div class="v">#0F4D3A<br>15 77 58<br>81 / 0 / 25 / 70</div></div>
+        <div class="sw" style="background:#C8F53C;color:#0B1220"><div class="n">Signal lime</div><div class="v">#C8F53C<br>200 245 60<br>18 / 0 / 76 / 4</div></div>
+        <div class="sw" style="background:#F7F4EC;color:#0B1220;border:1px solid rgba(11,18,32,.18)"><div class="n">Craie</div><div class="v">#F7F4EC<br>247 244 236<br>0 / 1 / 4 / 3</div></div>
+      </div>
+    </div>
+    <div class="right">
+      <img class="sym" src="http://127.0.0.1:8766/brand/logos/matchday-symbol-dark.svg" alt="">
+      <img class="stack" src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-dark.svg" alt="Matchday">
+      <div class="apps"><img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" alt="Icône Matchday"><img class="small" src="http://127.0.0.1:8766/brand/icons/matchday-favicon.svg" alt="Favicon"></div>
+      <div class="cap">Symbole · Icône · Favicon</div>
+    </div>
+  </div>
+  <div class="footer">
+    <div class="type">
+      <div class="aa">Aa</div>
+      <div class="txt"><div class="n">Archivo / Inter</div><div class="m">Archivo ExtraBold 800 · titres et logotype<br>Inter 400–700 · interface, scores, classements<br>Polices libres — SIL Open Font License 1.1</div></div>
+    </div>
+    <div>
+      <div class="chips"><span class="chip dark">SVG</span><span class="chip">PNG 1024</span><span class="chip">PDF A4</span><span class="chip lime">15 pages</span></div>
+      <div class="note">Logos, icônes, favicons, polices et guide dans le dossier brand/</div>
+    </div>
+  </div>
+</div>
+</body></html>

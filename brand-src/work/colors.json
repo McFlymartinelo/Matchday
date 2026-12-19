@@ -1,0 +1,269 @@
+{
+ "pairs": [
+  {
+   "label": "Nuit / blanc",
+   "fg": "#0B1524",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 18.31,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Nuit / papier",
+   "fg": "#0B1524",
+   "bg": "#F3F4F6",
+   "use": "text",
+   "ratio": 16.64,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Nuit / fond lavande actuel",
+   "fg": "#0B1524",
+   "bg": "#F5F3FB",
+   "use": "text",
+   "ratio": 16.65,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Texte secondaire actuel / blanc",
+   "fg": "#8B85A3",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 3.51,
+   "need": 4.5,
+   "ok": false
+  },
+  {
+   "label": "Texte secondaire proposé / blanc",
+   "fg": "#5D6472",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 5.95,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Texte secondaire proposé / papier",
+   "fg": "#5D6472",
+   "bg": "#F3F4F6",
+   "use": "text",
+   "ratio": 5.4,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Nuit sur bouton corail",
+   "fg": "#0B1524",
+   "bg": "#FF4F6E",
+   "use": "text",
+   "ratio": 5.75,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Blanc sur bouton corail (à éviter)",
+   "fg": "#FFFFFF",
+   "bg": "#FF4F6E",
+   "use": "text",
+   "ratio": 3.18,
+   "need": 4.5,
+   "ok": false
+  },
+  {
+   "label": "Corail texte / blanc",
+   "fg": "#C8243F",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 5.56,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Corail texte / papier",
+   "fg": "#C8243F",
+   "bg": "#F3F4F6",
+   "use": "text",
+   "ratio": 5.05,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Corail texte / teinte corail",
+   "fg": "#C8243F",
+   "bg": "#FFE4E9",
+   "use": "text",
+   "ratio": 4.64,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Corail / blanc (symbole, logo universel)",
+   "fg": "#FF4F6E",
+   "bg": "#FFFFFF",
+   "use": "ui",
+   "ratio": 3.18,
+   "need": 3.0,
+   "ok": true
+  },
+  {
+   "label": "Corail / nuit (colon du symbole)",
+   "fg": "#FF4F6E",
+   "bg": "#0B1524",
+   "use": "ui",
+   "ratio": 5.75,
+   "need": 3.0,
+   "ok": true
+  },
+  {
+   "label": "Succès / blanc",
+   "fg": "#14806A",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 4.85,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Avertissement / blanc",
+   "fg": "#8F5B00",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 5.73,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Erreur / blanc",
+   "fg": "#B42318",
+   "bg": "#FFFFFF",
+   "use": "text",
+   "ratio": 6.57,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Texte sombre / fond sombre",
+   "fg": "#EEF2F7",
+   "bg": "#0A0C14",
+   "use": "text",
+   "ratio": 17.37,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Texte sombre / carte sombre",
+   "fg": "#EEF2F7",
+   "bg": "#121722",
+   "use": "text",
+   "ratio": 15.95,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Texte secondaire sombre / carte sombre",
+   "fg": "#94A3B8",
+   "bg": "#121722",
+   "use": "text",
+   "ratio": 6.99,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Corail (texte) / fond sombre",
+   "fg": "#FF4F6E",
+   "bg": "#0A0C14",
+   "use": "text",
+   "ratio": 6.13,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Corail (texte) / carte sombre",
+   "fg": "#FF4F6E",
+   "bg": "#121722",
+   "use": "text",
+   "ratio": 5.63,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Corail / teinte corail sombre",
+   "fg": "#FF4F6E",
+   "bg": "#2B1520",
+   "use": "text",
+   "ratio": 5.36,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Fond sombre sur bouton corail",
+   "fg": "#0A0C14",
+   "bg": "#FF4F6E",
+   "use": "text",
+   "ratio": 6.13,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Succès sombre / carte sombre",
+   "fg": "#4FD1B0",
+   "bg": "#121722",
+   "use": "text",
+   "ratio": 9.46,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Avertissement sombre / carte sombre",
+   "fg": "#F5B94A",
+   "bg": "#121722",
+   "use": "text",
+   "ratio": 10.18,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Erreur sombre / carte sombre",
+   "fg": "#FF8F80",
+   "bg": "#121722",
+   "use": "text",
+   "ratio": 8.1,
+   "need": 4.5,
+   "ok": true
+  },
+  {
+   "label": "Tuile nuit / fond sombre (à éviter)",
+   "fg": "#0B1524",
+   "bg": "#0A0C14",
+   "use": "ui",
+   "ratio": 1.07,
+   "need": 3.0,
+   "ok": false
+  }
+ ],
+ "de": {
+  "Ligue 1": 69.8,
+  "Premier League": 39.1,
+  "Liga": 17.5,
+  "Serie A": 44.5,
+  "Bundesliga": 29.8,
+  "Ligue des champions": 52.4,
+  "Ligue des champions (sombre)": 39.8
+ },
+ "de_nuit": {
+  "Ligue 1": 45.6,
+  "Premier League": 30.5,
+  "Liga": 50.8,
+  "Serie A": 34.2,
+  "Bundesliga": 52.2,
+  "Ligue des champions": 12.2,
+  "Ligue des champions (sombre)": 46.6
+ },
+ "extra": {
+  "corail_text vs error": 10.3,
+  "corail vs error_dark": 14.2
+ }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#EDEAE2;font-family:system-ui;padding:22px;color:#0B1220}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#fff;border-radius:14px;padding:12px}
+.stage{height:200px;background:#F7F4EC;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.stage svg{height:130px;width:auto}
+.label{font-size:12px;font-weight:700;margin-top:9px}
+.sm{display:flex;gap:14px;align-items:center;margin-top:10px;font-size:10px;color:#5B6B7C}
+.sm svg{display:block}
+</style></head><body><div class="grid" id="g"></div>
+<script>
+const M='<path d="M20 100V38L60 84L100 38V100" fill="none" stroke="#0F4D3A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>';
+const opts=[
+ ['Point au-dessus du montant droit', M+'<circle cx="100" cy="15" r="11" fill="#C8F53C"/>'],
+ ['Point au centre (au-dessus du V)', M+'<circle cx="60" cy="15" r="11" fill="#C8F53C"/>'],
+ ['Point en exposant extérieur', M+'<circle cx="113" cy="17" r="10" fill="#C8F53C"/>'],
+ ['Point dans le contre droit', M+'<circle cx="87" cy="61" r="10" fill="#C8F53C"/>'],
+ ['Point dans le contre gauche', M+'<circle cx="33" cy="61" r="10" fill="#C8F53C"/>'],
+ ['Point bas droite (poste de score)', M+'<circle cx="112" cy="102" r="10" fill="#C8F53C"/>'],
+ ['Point relié par une diagonale', M+'<path d="M100 38L112 22" stroke="#0F4D3A" stroke-width="9" stroke-linecap="round"/><circle cx="114" cy="17" r="10" fill="#C8F53C"/>'],
+ ['Point + ligne de sol', M+'<circle cx="100" cy="15" r="11" fill="#C8F53C"/><path d="M22 112H98" stroke="#C8F53C" stroke-width="8" stroke-linecap="round"/>']
+];
+const g=document.getElementById('g');
+for(const [n,inner] of opts){
+ const svg=`<svg viewBox="0 0 124 124" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+ const card=document.createElement('div');card.className='card';
+ card.innerHTML=`<div class="stage">${svg}</div><div class="label">${n}</div>
+ <div class="sm">${[32,24,16].map(s=>`<div style="width:${s}px;height:${s}px">${svg}</div>`).join('')}</div>`;
+ g.appendChild(card);
+}
+</script></body></html>

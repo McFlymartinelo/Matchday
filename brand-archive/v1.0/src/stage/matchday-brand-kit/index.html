@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchday — Kit d'identité visuelle</title>
+<link rel="icon" href="icons/matchday-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--ink:#0B1220;--green:#0F4D3A;--lime:#C8F53C;--cream:#F7F4EC;--slate:#5B6B7C;--line:rgba(11,18,32,.14)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+header{padding:28px 0 18px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.top img{width:190px;display:block}
+.top .meta{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate);font-weight:600}
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:48px;align-items:center;padding:64px 0 54px}
+.hero h1{font-family:'Archivo',sans-serif;font-weight:800;font-size:clamp(40px,6vw,76px);line-height:.94;letter-spacing:-.035em;margin:0}
+.hero h1 em{font-style:normal;color:var(--green)}
+.hero p{font-size:16px;line-height:1.6;color:var(--slate);max-width:540px;margin:22px 0 0}
+.hero .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--lime);color:var(--ink);font-weight:800;font-size:14px;padding:14px 20px;border-radius:10px;text-decoration:none;border:0}
+.btn.dark{background:var(--ink);color:var(--cream)}
+.btn svg{width:16px;height:16px}
+.board{border-radius:18px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(11,18,32,.35);border:1px solid var(--line);background:#fff}
+.board img{display:block;width:100%}
+.note{font-size:12px;color:var(--slate);margin-top:10px}
+section{padding:46px 0 10px;border-top:1px solid var(--line)}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:20px}
+.sec-head h2{font-family:'Archivo',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin:0}
+.sec-head p{font-size:13px;line-height:1.5;color:var(--slate);margin:0;max-width:500px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.stage{height:118px;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--cream)}
+.stage.dark{background:var(--ink)}
+.stage.green{background:var(--green)}
+.stage.checker{background-color:#fff;background-image:linear-gradient(45deg,#E9E4D8 25%,transparent 25%),linear-gradient(-45deg,#E9E4D8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E9E4D8 75%),linear-gradient(-45deg,transparent 75%,#E9E4D8 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.stage img{max-width:100%;max-height:100%;display:block}
+.stage img.sym{max-height:82px}
+.stage img.app{max-height:96px;border-radius:22px}
+.card .info{padding:12px 14px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.card .info .f{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.4;word-break:break-all}
+.card .info .f small{display:block;font-family:'Inter',sans-serif;font-size:10px;color:var(--slate);margin-top:3px}
+.dl{flex:none;font-size:11px;font-weight:800;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:8px 10px;color:var(--green);white-space:nowrap}
+.dl:hover{background:var(--green);color:var(--cream);border-color:var(--green)}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:8px}
+.pal .s{border-radius:10px;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between}
+.pal .n{font-family:'Archivo',sans-serif;font-weight:800;font-size:13px}
+.pal .v{font-size:10px;line-height:1.5;letter-spacing:.02em}
+.type-demo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.type-demo .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+.type-demo .big{font-family:'Archivo',sans-serif;font-weight:800;font-size:54px;line-height:.85;letter-spacing:-.04em}
+.type-demo .big.inter{font-family:'Inter',sans-serif;font-weight:800;letter-spacing:-.05em}
+.type-demo .name{font-family:'Archivo',sans-serif;font-weight:800;font-size:15px;margin-top:16px}
+.type-demo .meta{font-size:12px;line-height:1.6;color:var(--slate);margin-top:4px}
+footer{padding:40px 0 60px;color:var(--slate);font-size:12px;line-height:1.6;border-top:1px solid var(--line);margin-top:40px}
+footer b{color:var(--ink)}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.pal{grid-template-columns:repeat(2,1fr)}.top{flex-direction:column;align-items:flex-start}.type-demo{grid-template-columns:1fr}}
+@media(max-width:560px){.g4,.g3,.g2{grid-template-columns:1fr}.wrap{padding:0 18px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap top">
+    <img src="logos/matchday-logo-horizontal.svg" alt="Matchday" style="width:190px;display:block">
+    <div class="meta">Kit d'identité · Version 1.0 · Novembre 2026</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Le point<br><em>de match.</em></h1>
+      <p>Un M pour la rencontre, un point lime pour le score. Tous les logos, icônes et polices sont disponibles ci-dessous, fichier par fichier. Chaque lien télécharge le fichier source réel.</p>
+      <div class="actions">
+        <a class="btn" href="matchday-brand-guide.pdf" download>Télécharger le guide PDF <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg></a>
+        <a class="btn dark" href="#logos">Parcourir les fichiers</a>
+      </div>
+      <div class="note">PDF A4 15 pages · SVG vectoriels · PNG transparents · polices OFL incluses · archive ZIP fournie avec le kit</div>
+    </div>
+    <div class="board"><img src="matchday-brand-board.png" alt="Planche d'aperçu Matchday"></div>
+  </div>
+
+  <section id="logos">
+    <div class="sec-head">
+      <h2>Logos</h2>
+      <p>Les SVG sont vectoriels et sans dépendance de police : le nom est converti en courbes. Les PNG de cette section sont transparents.</p>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="stage"><img src="logos/matchday-logo-horizontal.svg" alt="Logo horizontal Matchday"></div><div class="info"><div class="f">matchday-logo-horizontal.svg<small>Fond clair · version de référence</small></div><a class="dl" href="logos/matchday-logo-horizontal.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage dark"><img src="logos/matchday-logo-horizontal-dark.svg" alt="Logo horizontal Matchday fond sombre"></div><div class="info"><div class="f">matchday-logo-horizontal-dark.svg<small>Fond sombre · craie + lime</small></div><a class="dl" href="logos/matchday-logo-horizontal-dark.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage"><img src="logos/matchday-logo-horizontal-mono-black.svg" alt="Logo horizontal monochrome noir"></div><div class="info"><div class="f">matchday-logo-horizontal-mono-black.svg<small>Monochrome noir · 1 couleur</small></div><a class="dl" href="logos/matchday-logo-horizontal-mono-black.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage green"><img src="logos/matchday-logo-horizontal-mono-white.svg" alt="Logo horizontal monochrome blanc"></div><div class="info"><div class="f">matchday-logo-horizontal-mono-white.svg<small>Monochrome blanc · fonds sombres</small></div><a class="dl" href="logos/matchday-logo-horizontal-mono-white.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage"><img src="logos/matchday-logo-stacked.svg" alt="Logo empilé Matchday" style="max-height:100px"></div><div class="info"><div class="f">matchday-logo-stacked.svg<small>Empilé · fond clair</small></div><a class="dl" href="logos/matchday-logo-stacked.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage dark"><img src="logos/matchday-logo-stacked-dark.svg" alt="Logo empilé Matchday fond sombre" style="max-height:100px"></div><div class="info"><div class="f">matchday-logo-stacked-dark.svg<small>Empilé · fond sombre</small></div><a class="dl" href="logos/matchday-logo-stacked-dark.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage"><img src="logos/matchday-logo-stacked-mono-black.svg" alt="Logo empilé monochrome noir" style="max-height:100px"></div><div class="info"><div class="f">matchday-logo-stacked-mono-black.svg<small>Empilé · monochrome noir</small></div><a class="dl" href="logos/matchday-logo-stacked-mono-black.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage green"><img src="logos/matchday-logo-stacked-mono-white.svg" alt="Logo empilé monochrome blanc" style="max-height:100px"></div><div class="info"><div class="f">matchday-logo-stacked-mono-white.svg<small>Empilé · monochrome blanc</small></div><a class="dl" href="logos/matchday-logo-stacked-mono-white.svg" download>SVG</a></div></div>
+    </div>
+
+    <div class="grid g4" style="margin-top:14px">
+      <div class="card"><div class="stage checker"><img class="sym" src="logos/matchday-symbol.svg" alt="Symbole Matchday"></div><div class="info"><div class="f">matchday-symbol.svg<small>Transparent</small></div><a class="dl" href="logos/matchday-symbol.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage dark"><img class="sym" src="logos/matchday-symbol-dark.svg" alt="Symbole Matchday clair"></div><div class="info"><div class="f">matchday-symbol-dark.svg<small>Fond sombre</small></div><a class="dl" href="logos/matchday-symbol-dark.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage checker"><img class="sym" src="logos/matchday-symbol-mono-black.svg" alt="Symbole monochrome noir"></div><div class="info"><div class="f">matchday-symbol-mono-black.svg<small>Monochrome noir</small></div><a class="dl" href="logos/matchday-symbol-mono-black.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage green"><img class="sym" src="logos/matchday-symbol-mono-white.svg" alt="Symbole monochrome blanc"></div><div class="info"><div class="f">matchday-symbol-mono-white.svg<small>Monochrome blanc</small></div><a class="dl" href="logos/matchday-symbol-mono-white.svg" download>SVG</a></div></div>
+    </div>
+
+    <div class="grid g4" style="margin-top:14px">
+      <div class="card"><div class="stage checker"><img src="logos/matchday-symbol.png" alt="Symbole PNG transparent" style="max-height:82px"></div><div class="info"><div class="f">matchday-symbol.png<small>1024 × 1024 · alpha</small></div><a class="dl" href="logos/matchday-symbol.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img src="logos/matchday-logo-horizontal.png" alt="Logo horizontal PNG" style="max-height:60px"></div><div class="info"><div class="f">matchday-logo-horizontal.png<small>2400 px · alpha</small></div><a class="dl" href="logos/matchday-logo-horizontal.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img src="logos/matchday-logo-stacked.png" alt="Logo empilé PNG" style="max-height:86px"></div><div class="info"><div class="f">matchday-logo-stacked.png<small>1200 px · alpha</small></div><a class="dl" href="logos/matchday-logo-stacked.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img src="logos/matchday-wordmark.svg" alt="Logotype Matchday" style="max-height:44px"></div><div class="info"><div class="f">matchday-wordmark.svg<small>Nom seul · vectoriel</small></div><a class="dl" href="logos/matchday-wordmark.svg" download>SVG</a></div></div>
+    </div>
+  </section>
+
+  <section id="icones">
+    <div class="sec-head">
+      <h2>Icônes & favicons</h2>
+      <p>L'icône d'application est opaque et plein cadre. Le contenu reste dans la zone sûre de 66 %. Les favicons sont simplifiés pour rester lisibles à 16 px.</p>
+    </div>
+    <div class="grid g4">
+      <div class="card"><div class="stage"><img class="app" src="icons/matchday-app-icon.svg" alt="Icône Matchday 1024"></div><div class="info"><div class="f">matchday-app-icon.png<small>1024 × 1024 · opaque</small></div><a class="dl" href="icons/matchday-app-icon.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img class="app" src="icons/matchday-app-icon-maskable.svg" alt="Icône maskable"></div><div class="info"><div class="f">matchday-app-icon-maskable.png<small>1024 × 1024 · maskable</small></div><a class="dl" href="icons/matchday-app-icon-maskable.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img src="icons/matchday-favicon.svg" alt="Favicon Matchday" style="max-height:64px"></div><div class="info"><div class="f">matchday-favicon.svg<small>Vectoriel · navigateurs modernes</small></div><a class="dl" href="icons/matchday-favicon.svg" download>SVG</a></div></div>
+      <div class="card"><div class="stage"><div style="display:flex;gap:16px;align-items:flex-end"><img src="icons/matchday-favicon-48.png" alt="Favicon 48" style="width:48px;height:48px"><img src="icons/matchday-favicon-32.png" alt="Favicon 32" style="width:32px;height:32px"><img src="icons/matchday-favicon-16.png" alt="Favicon 16" style="width:16px;height:16px"></div></div><div class="info"><div class="f">matchday-favicon-16/32/48.png<small>PNG transparents</small></div><a class="dl" href="icons/matchday-favicon.ico" download>ICO</a></div></div>
+    </div>
+    <div class="grid g4" style="margin-top:14px">
+      <div class="card"><div class="stage"><img src="icons/matchday-app-icon-512.png" alt="Icône 512" style="max-height:82px;border-radius:18px"></div><div class="info"><div class="f">matchday-app-icon-512.png<small>512 × 512</small></div><a class="dl" href="icons/matchday-app-icon-512.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img src="icons/matchday-app-icon-192.png" alt="Icône 192" style="max-height:70px;border-radius:14px"></div><div class="info"><div class="f">matchday-app-icon-192.png<small>192 × 192</small></div><a class="dl" href="icons/matchday-app-icon-192.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><img src="icons/matchday-app-icon-180.png" alt="Icône 180" style="max-height:66px;border-radius:14px"></div><div class="info"><div class="f">matchday-app-icon-180.png<small>180 × 180 · iOS</small></div><a class="dl" href="icons/matchday-app-icon-180.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage checker"><img src="icons/matchday-favicon.svg" alt="Favicon grand" style="max-height:54px"></div><div class="info"><div class="f">matchday-favicon.ico<small>16 → 256 · multi-résolution</small></div><a class="dl" href="icons/matchday-favicon.ico" download>ICO</a></div></div>
+    </div>
+  </section>
+
+  <section id="guide">
+    <div class="sec-head">
+      <h2>Guide & polices</h2>
+      <p>Le guide PDF détaille le concept, les versions, les couleurs exactes, les contrastes, la typographie, les usages à éviter et les applications web/mobile.</p>
+    </div>
+    <div class="grid g3">
+      <div class="card"><div class="stage dark"><img src="icons/matchday-app-icon.svg" alt="" style="max-height:78px;border-radius:18px"></div><div class="info"><div class="f">matchday-brand-guide.pdf<small>A4 · 15 pages · 1,3 Mo</small></div><a class="dl" href="matchday-brand-guide.pdf" download>PDF</a></div></div>
+      <div class="card"><div class="stage"><img src="matchday-brand-board.png" alt="Planche d'aperçu" style="max-height:78px"></div><div class="info"><div class="f">matchday-brand-board.png<small>2400 × 1600</small></div><a class="dl" href="matchday-brand-board.png" download>PNG</a></div></div>
+      <div class="card"><div class="stage"><div class="type-demo" style="margin:0;grid-template-columns:1fr;gap:0;width:100%"><div class="big" style="font-size:38px">Aa</div><div class="name" style="margin-top:6px">Archivo / Inter</div><div class="meta">TTF · OFL 1.1</div></div></div><div class="info"><div class="f">fonts/*.ttf<small>7 fichiers + fonts.css + OFL</small></div><a class="dl" href="fonts/Archivo-ExtraBold.ttf" download>TTF</a></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><div class="stage" style="justify-content:flex-start"><div style="font-size:12px;line-height:1.7;color:var(--slate)"><b style="color:var(--ink);font-family:'Archivo';font-size:15px">SIL Open Font License 1.1</b><br>Archivo &amp; Inter · usage commercial autorisé.<br>Les licences complètes sont incluses.</div></div><div class="info"><div class="f">fonts/OFL-Archivo.txt · OFL-Inter.txt<small>Licences des polices</small></div><a class="dl" href="fonts/OFL-Archivo.txt" download>TXT</a></div></div>
+      <div class="card"><div class="stage" style="justify-content:flex-start"><div style="font-size:12px;line-height:1.7;color:var(--slate)">Palette exacte, contrastes WCAG, tailles minimales et règles de protection.<br><b style="color:var(--ink)">Tout est dans le PDF.</b></div></div><div class="info"><div class="f">README.md<small>Manifeste et mode d'emploi</small></div><a class="dl" href="README.md" download>MD</a></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Palette</h2><p>Valeurs exactes, identiques dans le guide et les fichiers.</p></div>
+    <div class="pal">
+      <div class="s" style="background:#0B1220;color:#F7F4EC"><div class="n">Encre</div><div class="v">#0B1220<br>11 18 32<br>66 / 44 / 0 / 87</div></div>
+      <div class="s" style="background:#0F4D3A;color:#F7F4EC"><div class="n">Vert profond</div><div class="v">#0F4D3A<br>15 77 58<br>81 / 0 / 25 / 70</div></div>
+      <div class="s" style="background:#C8F53C;color:#0B1220"><div class="n">Signal lime</div><div class="v">#C8F53C<br>200 245 60<br>18 / 0 / 76 / 4</div></div>
+      <div class="s" style="background:#F7F4EC;color:#0B1220;border:1px solid rgba(11,18,32,.16)"><div class="n">Craie</div><div class="v">#F7F4EC<br>247 244 236<br>0 / 1 / 4 / 3</div></div>
+      <div class="s" style="background:#5B6B7C;color:#F7F4EC"><div class="n">Ardoise</div><div class="v">#5B6B7C<br>91 107 124<br>27 / 14 / 0 / 51</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Typographie</h2><p>Deux familles libres, complémentaires : Archivo pour la voix, Inter pour la lecture.</p></div>
+    <div class="type-demo">
+      <div class="box"><div class="big">Aa</div><div class="name">Archivo</div><div class="meta">ExtraBold 800 · Bold 700<br>Titres, logotype, chiffres clés<br>SIL Open Font License 1.1</div></div>
+      <div class="box"><div class="big inter">Aa</div><div class="name">Inter</div><div class="meta">Regular 400 → ExtraBold 800<br>Interface, corps, scores, classements<br>SIL Open Font License 1.1</div></div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Matchday — Kit d'identité visuelle, édition 1.0.</b> Novembre 2026. Logotype Archivo ExtraBold 800, interlettrage −3 %, converti en courbes. Textes Inter 400–700. Polices sous SIL Open Font License 1.1. Valeurs CMJN converties depuis le RVB sans profil ICC. Les fichiers listés sur cette page sont les fichiers réellement livrés dans ce dossier ; l'archive <b>matchday-brand-kit.zip</b> est fournie séparément avec le kit.
+  </footer>
+</main>
+</body>
+</html>

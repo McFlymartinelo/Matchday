@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#EDEAE2;font-family:system-ui;padding:24px;color:#0B1220}
+.row{background:#fff;border-radius:14px;padding:18px;margin-bottom:12px;display:flex;align-items:center;gap:40px}
+.light{background:#F7F4EC}.dark{background:#0B1220}
+.row img{height:76px}.row .small{height:34px}.row .tiny{height:20px}
+.lbl{font-size:12px;font-weight:700;width:100px}
+</style></head><body id="b"></body>
+<script>
+const names=['stem','center','super','inside'];
+document.getElementById('b').innerHTML=names.map(n=>`
+<div class="row light"><div class="lbl">${n}</div><img src="/work/lock-${n}.svg"><img class="small" src="/work/lock-${n}.svg"><img class="tiny" src="/work/lock-${n}.svg"></div>`).join('');
+</script></html>

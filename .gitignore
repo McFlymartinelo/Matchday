@@ -11,3 +11,7 @@ data/
 coverage/
 graphify-out/
 .claude/settings.local.json
+
+# Profils navigateur des rendus de marque (cache, cookies)
+brand-src/work/edge-profile/
+brand-archive/**/render/profile/

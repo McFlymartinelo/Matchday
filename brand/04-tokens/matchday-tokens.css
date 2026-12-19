@@ -1,0 +1,48 @@
+/*
+ * Matchday — tokens de marque v2.0 « éditorial sport » (décembre 2026)
+ *
+ * PROPOSITIONS DE DESIGN, sauf --md-brand-nuit qui reprend une valeur existante
+ * (background_color / theme_color de public/manifest.json).
+ * Ces variables sont NOUVELLES, préfixées --md-brand-*, et ne redéfinissent aucune
+ * variable existante de l'application (public/css/styles.css).
+ * Thème sombre : html[data-theme="dark"], même sélecteur que l'application.
+ * Contrastes : WCAG 2.2, calculés (brand-src/colors.py).
+ */
+
+:root {
+  /* Marque */
+  --md-brand-nuit: #0B1524;            /* CONNUE · RGB 11, 21, 36 · 18,31:1 sur blanc */
+  --md-brand-accent: #FF4F6E;          /* corail · RGB 255, 79, 110 · fond de bouton, accents graphiques */
+  --md-brand-on-accent: #0B1524;       /* texte sur corail : 5,75:1 (blanc : 3,18:1, à éviter) */
+  --md-brand-accent-text: #C8243F;     /* corail pour texte/liens sur clair · 5,56:1 sur blanc, 5,05:1 sur papier */
+  --md-brand-accent-soft: #FFE4E9;     /* surface douce · corail texte dessus : 4,64:1 */
+
+  /* Surfaces et texte */
+  --md-brand-papier: #F3F4F6;          /* fond clair neutre (remplacement possible de #F5F3FB) · nuit dessus : 16,64:1 */
+  --md-brand-ink-soft: #5D6472;        /* texte secondaire · 5,95:1 sur blanc, 5,40:1 sur papier */
+
+  /* États (toujours avec icône + libellé : l'erreur est proche du corail) */
+  --md-brand-success: #14806A;         /* 4,85:1 sur blanc */
+  --md-brand-warning: #8F5B00;         /* 5,73:1 sur blanc */
+  --md-brand-error:   #B42318;         /* 6,57:1 sur blanc */
+
+  /* Typographies (proposition : remplace Baloo 2 / Nunito) */
+  --md-brand-font-display: 'Archivo', 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif;
+  --md-brand-font-display-stretch: 75%;  /* titres, scores, rangs ; 90 % pour les titres de carte */
+  --md-brand-font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html[data-theme="dark"] {
+  --md-brand-accent: #FF4F6E;          /* même corail · 6,13:1 sur #0A0C14, 5,63:1 sur #121722 */
+  --md-brand-on-accent: #0A0C14;       /* 6,13:1 */
+  --md-brand-accent-text: #FF4F6E;     /* le corail est lisible en texte sur fond sombre */
+  --md-brand-accent-soft: #2B1520;     /* corail dessus : 5,36:1 */
+  --md-brand-ink-soft: #94A3B8;        /* valeur existante (--ink-soft sombre) · 6,99:1 sur #121722 */
+
+  --md-brand-success: #4FD1B0;         /* 9,46:1 sur #121722 */
+  --md-brand-warning: #F5B94A;         /* 10,18:1 sur #121722 */
+  --md-brand-error:   #FF8F80;         /* 8,10:1 sur #121722 */
+}
+
+/* Lien Google Fonts correspondant (à mettre dans public/index.html si adopté) :
+   https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,700..800&family=Inter:wght@400;500;600;700&display=swap */

@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Matchday — Guide d'identité visuelle</title>
+<style>
+@font-face{font-family:'Archivo';src:url('http://127.0.0.1:8766/brand/fonts/Archivo-ExtraBold.ttf') format('truetype');font-weight:800;font-style:normal;font-display:block}
+@font-face{font-family:'Archivo';src:url('http://127.0.0.1:8766/brand/fonts/Archivo-Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:block}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-Medium.ttf') format('truetype');font-weight:500;font-style:normal;font-display:block}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-SemiBold.ttf') format('truetype');font-weight:600;font-style:normal;font-display:block}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:block}
+@font-face{font-family:'Inter';src:url('http://127.0.0.1:8766/brand/fonts/Inter-ExtraBold.ttf') format('truetype');font-weight:800;font-style:normal;font-display:block}
+
+:root{
+  --ink:#0B1220; --green:#0F4D3A; --green500:#1B7A5A; --lime:#C8F53C; --lime200:#E4FF9B;
+  --cream:#F7F4EC; --slate:#5B6B7C; --white:#fff; --line:rgba(11,18,32,.14);
+  --red:#B42318;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#DCD8CE;}
+body{font-family:'Inter',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.page{position:relative;width:210mm;height:297mm;padding:15mm 18mm 12mm;background:var(--cream);overflow:hidden;display:flex;flex-direction:column;margin:0 auto;}
+.page.white{background:#fff}
+.page.dark{background:var(--ink);color:var(--cream);padding:16mm 18mm 12mm}
+.phead{flex:none;height:7mm;display:flex;justify-content:space-between;align-items:flex-start;font-size:6.8pt;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--slate);border-bottom:.35pt solid var(--line);padding-bottom:2.4mm}
+.phead .m{font-family:'Archivo';font-weight:800;letter-spacing:.02em;color:var(--ink)}
+.dark .phead{color:rgba(247,244,236,.55);border-color:rgba(247,244,236,.18)}
+.dark .phead .m{color:var(--cream)}
+.pbody{flex:1;min-height:0;padding-top:7mm}
+.pfoot{flex:none;display:flex;justify-content:space-between;align-items:flex-end;font-size:6.6pt;color:var(--slate);border-top:.35pt solid var(--line);padding-top:2.2mm;letter-spacing:.02em}
+.dark .pfoot{color:rgba(247,244,236,.55);border-color:rgba(247,244,236,.18)}
+.dark .pfoot b{color:var(--cream)}
+h1,h2,h3,h4,p{margin:0}
+h1{font-family:'Archivo';font-weight:800;font-size:33pt;line-height:.94;letter-spacing:-.025em}
+h2{font-family:'Archivo';font-weight:800;font-size:19pt;line-height:1.02;letter-spacing:-.018em}
+h3{font-family:'Archivo';font-weight:700;font-size:11.5pt;line-height:1.15;letter-spacing:-.005em}
+h4{font-family:'Inter';font-weight:700;font-size:8.2pt;line-height:1.2}
+p{font-size:8.6pt;line-height:1.52;color:var(--ink)}
+p.lead{font-size:10.2pt;line-height:1.48;color:var(--ink);font-weight:400}
+p.small{font-size:7.6pt;line-height:1.45;color:var(--slate)}
+.kicker{font-size:6.8pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--green)}
+.dark .kicker{color:var(--lime)}
+.rule{height:.5pt;background:var(--line);border:0;margin:0}
+.dark .rule{background:rgba(247,244,236,.18)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}
+.stack{display:flex;flex-direction:column}
+.mt2{margin-top:2mm}.mt3{margin-top:3mm}.mt4{margin-top:4mm}.mt5{margin-top:5mm}.mt6{margin-top:6mm}.mt8{margin-top:8mm}.mt10{margin-top:10mm}
+.mb2{margin-bottom:2mm}.mb3{margin-bottom:3mm}.mb4{margin-bottom:4mm}.mb5{margin-bottom:5mm}.mb6{margin-bottom:6mm}
+.center{text-align:center}
+.muted{color:var(--slate)}
+.dark .muted{color:rgba(247,244,236,.62)}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.caption{font-size:6.9pt;line-height:1.4;color:var(--slate);letter-spacing:.01em}
+.dark .caption{color:rgba(247,244,236,.60)}
+.tag{display:inline-flex;align-items:center;gap:2mm;font-size:6.6pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--green)}
+.tag:before{content:"";width:2mm;height:2mm;border-radius:50%;background:var(--lime)}
+.card{background:#fff;border:.35pt solid var(--line);border-radius:4mm;padding:5mm}
+.card.soft{background:var(--white)}
+.card.green{background:var(--green);color:var(--cream);border:0}
+.card.dark{background:var(--ink);color:var(--cream);border:0}
+.card.lime{background:var(--lime);color:var(--ink);border:0}
+.card h3{font-size:10pt}
+.card p{font-size:7.8pt;line-height:1.45}
+.num{font-family:'Archivo';font-weight:800;font-size:7pt;letter-spacing:.08em;color:var(--green)}
+.dark .num{color:var(--lime)}
+.logo-h{display:block;width:100%;height:auto}
+.logo-s{display:block;height:100%;width:auto}
+.panel{border-radius:4mm;display:flex;align-items:center;justify-content:center;background:var(--cream);border:.35pt solid var(--line);overflow:hidden}
+.panel.dark{background:var(--ink);border-color:transparent}
+.panel.green{background:var(--green);border-color:transparent}
+.panel.white{background:#fff}
+.checker{background-color:#fff;background-image:linear-gradient(45deg,#E9E4D8 25%,transparent 25%),linear-gradient(-45deg,#E9E4D8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E9E4D8 75%),linear-gradient(-45deg,transparent 75%,#E9E4D8 75%);background-size:4mm 4mm;background-position:0 0,0 2mm,2mm -2mm,-2mm 0}
+table{border-collapse:collapse;width:100%}
+th{font-size:6.6pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--slate);text-align:left;padding:0 0 2mm;border-bottom:.5pt solid var(--line)}
+td{font-size:7.6pt;line-height:1.35;padding:2.1mm 0;border-bottom:.35pt solid var(--line);vertical-align:top}
+td strong{font-weight:700}
+.dark th{color:rgba(247,244,236,.55);border-color:rgba(247,244,236,.18)}
+.dark td{border-color:rgba(247,244,236,.13)}
+.swatch{border-radius:3mm;min-height:25mm;padding:3.5mm;display:flex;flex-direction:column;justify-content:space-between}
+.swatch .n{font-family:'Archivo';font-weight:800;font-size:8.4pt;line-height:1.1}
+.swatch .v{font-size:6.6pt;line-height:1.45;letter-spacing:.01em}
+.swatch .v b{font-weight:700}
+.swatch.on-dark{color:var(--cream)}
+.swatch.on-light{color:var(--ink)}
+.dot{width:2.2mm;height:2.2mm;border-radius:50%;background:var(--lime);display:inline-block;vertical-align:middle}
+.divider-dot{width:1.6mm;height:1.6mm;border-radius:50%;background:var(--lime);display:inline-block}
+.page-no{font-family:'Archivo';font-weight:800;color:var(--ink);font-size:8pt}
+.dark .page-no{color:var(--cream)}
+/* cover */
+.cover{background:var(--ink);color:var(--cream);padding:18mm}
+.cover .top{display:flex;justify-content:space-between;font-size:6.4pt;letter-spacing:.14em;text-transform:uppercase;color:rgba(247,244,236,.55)}
+.cover .top b{color:var(--cream);font-weight:600}
+.cover .mark{flex:1;display:flex;align-items:center;justify-content:flex-start;padding:22mm 0 14mm}
+.cover .mark img{width:132mm}
+.cover h1{font-size:43pt;color:var(--cream);letter-spacing:-.03em}
+.cover .sub{font-size:10pt;color:rgba(247,244,236,.7);line-height:1.5;max-width:80mm}
+.cover .meta{display:flex;justify-content:space-between;align-items:flex-end;border-top:.5pt solid rgba(247,244,236,.2);padding-top:4mm;margin-top:8mm;font-size:6.8pt;letter-spacing:.1em;text-transform:uppercase;color:rgba(247,244,236,.55)}
+.cover .orb{position:absolute;width:86mm;height:86mm;border-radius:50%;background:var(--lime);right:-34mm;top:-26mm}
+.cover .gridline{position:absolute;inset:0;background-image:linear-gradient(rgba(247,244,236,.06) .3pt,transparent .3pt),linear-gradient(90deg,rgba(247,244,236,.06) .3pt,transparent .3pt);background-size:14mm 14mm;pointer-events:none}
+.cover .content{position:relative;z-index:2;display:flex;flex-direction:column;height:100%}
+/* contents */
+.toc{display:flex;flex-direction:column;gap:0}
+.toc a{display:flex;align-items:baseline;gap:3mm;text-decoration:none;color:var(--ink);border-bottom:.35pt solid var(--line);padding:2.4mm 0}
+.toc .n{font-family:'Archivo';font-weight:800;font-size:7.4pt;color:var(--green);width:7mm}
+.toc .t{font-size:8.4pt;font-weight:600;flex:1}
+.toc .p{font-size:7pt;color:var(--slate);font-variant-numeric:tabular-nums}
+.summary{background:var(--ink);border-radius:5mm;padding:7mm;color:var(--cream);display:flex;flex-direction:column;justify-content:space-between;min-height:117mm}
+.summary .big{font-family:'Archivo';font-weight:800;font-size:27pt;line-height:.95;letter-spacing:-.025em}
+.summary .big em{font-style:normal;color:var(--lime)}
+.summary .small{color:rgba(247,244,236,.66);font-size:7.6pt;line-height:1.5}
+.summary .words{display:flex;gap:4mm;margin-top:5mm}
+.summary .word{border-top:.5pt solid rgba(247,244,236,.3);padding-top:2mm;font-size:6.4pt;letter-spacing:.1em;text-transform:uppercase;color:rgba(247,244,236,.7);flex:1}
+/* construction */
+.construct{background:#fff;border:.35pt solid var(--line);border-radius:4mm;padding:4mm;display:flex;align-items:center;justify-content:center}
+.legend{display:flex;flex-direction:column;gap:3mm}
+.legend .item{display:flex;gap:3mm;align-items:flex-start}
+.legend .idx{font-family:'Archivo';font-weight:800;font-size:6.6pt;width:5mm;color:var(--green);padding-top:.3mm}
+.legend .txt{font-size:7.3pt;line-height:1.4}
+.legend .txt b{font-weight:700}
+/* logo tiles */
+.tile{border-radius:4mm;padding:5mm;display:flex;align-items:center;justify-content:center;min-height:30mm;position:relative}
+.tile .label{position:absolute;left:4mm;bottom:2.8mm;font-size:6.2pt;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.tile.dark .label{color:rgba(247,244,236,.55)}
+/* do / don't */
+.misuse{border-radius:3mm;padding:3mm;background:#fff;border:.35pt solid var(--line);display:flex;flex-direction:column;min-height:39mm}
+.misuse .stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:2mm}
+.misuse .stage img{max-width:88%;max-height:16mm}
+.misuse .bad{font-size:6.3pt;color:var(--red);font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:1.5mm}
+.misuse .bad:before{content:"✕";font-size:7pt;line-height:1}
+.stretch{transform:scaleX(1.55)}
+.squeeze{transform:scaleY(1.6)}
+.recolor{filter:hue-rotate(160deg) saturate(1.8)}
+.shadow{filter:drop-shadow(1.5mm 1.5mm 0.6mm rgba(11,18,32,.5))}
+.rotate{transform:rotate(-12deg)}
+.busy{background:repeating-linear-gradient(55deg,#0F4D3A 0,#0F4D3A 2mm,#C8F53C 2mm,#C8F53C 4mm)}
+/* contrast table */
+.status{display:inline-block;padding:.4mm 1.4mm;border-radius:1mm;font-size:6.1pt;font-weight:700;letter-spacing:.04em}
+.pass{background:#E4F6EA;color:#166534}
+.large{background:#FFF3D6;color:#8A5A00}
+.fail{background:#FDE8E6;color:#B42318}
+/* typography */
+.type-card{background:#fff;border:.35pt solid var(--line);border-radius:4mm;padding:5mm;min-height:52mm;display:flex;flex-direction:column;justify-content:space-between}
+.type-card .aa{font-family:'Archivo';font-weight:800;font-size:47pt;line-height:.8;letter-spacing:-.03em}
+.type-card .aa.inter{font-family:'Inter';font-weight:700;font-size:43pt;letter-spacing:-.05em}
+.type-card .name{font-family:'Archivo';font-weight:800;font-size:9.5pt}
+.type-card .meta{font-size:6.8pt;line-height:1.4;color:var(--slate)}
+.scale td{padding:1.7mm 0}
+.scale td:first-child{font-weight:600;font-size:7.2pt}
+.scale td:nth-child(2){color:var(--slate);font-size:7pt}
+/* file table */
+.file-list td{font-size:7.1pt;padding:1.55mm 0}
+.file-list td:first-child{font-family:ui-monospace,Consolas,monospace;font-size:6.6pt;letter-spacing:-.01em}
+.file-list td:nth-child(2){font-size:6.4pt;color:var(--slate);white-space:nowrap}
+/* web mockup */
+.browser{background:#fff;border:.4pt solid var(--line);border-radius:3mm;overflow:hidden;box-shadow:0 3mm 8mm rgba(11,18,32,.08)}
+.browser .bar{height:7mm;background:#F1EEE5;display:flex;align-items:center;gap:1.5mm;padding:0 3mm;border-bottom:.35pt solid var(--line)}
+.browser .bar i{width:1.8mm;height:1.8mm;border-radius:50%;background:#D3CEC2;display:block}
+.browser .url{margin-left:3mm;background:#fff;border-radius:2mm;font-size:5.8pt;color:var(--slate);padding:.8mm 3mm;flex:1}
+.web{background:var(--cream);padding:4mm;min-height:96mm}
+.webtop{display:flex;align-items:center;gap:5mm;margin-bottom:4mm}
+.webtop img{width:34mm;height:auto}
+.webnav{display:flex;gap:3mm;margin-left:auto;font-size:5.8pt;font-weight:700;color:var(--slate)}
+.webnav span{padding:1.2mm 2mm;border-radius:1.5mm}
+.webnav .active{background:var(--green);color:var(--cream)}
+.webgrid{display:grid;grid-template-columns:1.55fr .8fr;gap:4mm}
+.panelwhite{background:#fff;border:.3pt solid var(--line);border-radius:2.5mm;padding:3mm}
+.webtitle{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2.5mm}
+.webtitle h4{font-family:'Archivo';font-size:9pt;font-weight:800;letter-spacing:-.01em}
+.webtitle span{font-size:5.8pt;color:var(--slate)}
+.pills{display:flex;gap:1.4mm;flex-wrap:wrap;margin-bottom:2.5mm}
+.pill{font-size:5.2pt;font-weight:700;padding:1mm 1.8mm;border-radius:8mm;background:var(--cream);color:var(--slate);border:.3pt solid var(--line)}
+.pill.active{background:var(--green);color:var(--cream);border-color:var(--green)}
+.match{display:flex;align-items:center;gap:2mm;padding:2mm 0;border-bottom:.3pt solid var(--line)}
+.match:last-child{border-bottom:0}
+.match .time{font-size:5.4pt;color:var(--slate);width:8mm;font-variant-numeric:tabular-nums}
+.match .teams{flex:1}
+.match .team{display:flex;align-items:center;gap:1.5mm;font-size:5.9pt;font-weight:600;line-height:1.55}
+.crest{width:3.6mm;height:3.6mm;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:4.6pt;font-weight:800;color:#fff;flex:none}
+.scorebox{display:flex;gap:1mm}
+.scorebox span{width:6mm;height:6mm;border:.35pt solid var(--line);border-radius:1.2mm;display:flex;align-items:center;justify-content:center;font-size:6pt;font-weight:800;font-variant-numeric:tabular-nums}
+.scorebox span.filled{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.cta{background:var(--lime);color:var(--ink);font-size:5.8pt;font-weight:800;text-align:center;border-radius:1.4mm;padding:1.8mm;margin-top:2.5mm;letter-spacing:.01em}
+.mini-rank{display:flex;align-items:center;gap:2mm;padding:1.5mm 0;border-bottom:.3pt solid var(--line)}
+.mini-rank:last-child{border:0}
+.mini-rank .pos{font-size:5.8pt;font-weight:800;width:4mm;color:var(--slate)}
+.mini-rank .av{width:4.4mm;height:4.4mm;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:4.5pt;font-weight:800}
+.mini-rank .nm{font-size:5.6pt;font-weight:600;flex:1}
+.mini-rank .pts{font-size:5.8pt;font-weight:800;font-variant-numeric:tabular-nums}
+.mini-rank.top{background:var(--lime);border-radius:1.2mm;padding:1.5mm 1.5mm;border:0;margin:0 -1.5mm}
+.mini-rank.top .pos,.mini-rank.top .nm{color:var(--ink)}
+.legend-note{display:flex;gap:2mm;align-items:flex-start;font-size:6.2pt;line-height:1.4;color:var(--slate)}
+.legend-note b{color:var(--ink)}
+/* phones */
+.phones{display:flex;gap:16mm;justify-content:center;align-items:flex-start}
+.phone{width:66mm;height:142mm;border-radius:8mm;background:#fff;border:1.6mm solid var(--ink);position:relative;overflow:hidden;box-shadow:0 2mm 6mm rgba(11,18,32,.12);flex:none}
+.phone.dark{background:var(--ink);border-color:#000;color:var(--cream)}
+.phone .notch{position:absolute;top:1.6mm;left:50%;transform:translateX(-50%);width:18mm;height:4mm;border-radius:4mm;background:var(--ink);z-index:5}
+.phone.dark .notch{background:#000}
+.phone .screen{padding:8mm 4mm 4mm;height:100%;display:flex;flex-direction:column}
+.phone .status{display:flex;justify-content:space-between;font-size:4.8pt;font-weight:700;color:var(--slate);margin-bottom:3mm}
+.phone.dark .status{color:rgba(247,244,236,.6)}
+.phone .phhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:3.5mm}
+.phone .phhead img{width:25mm}
+.phone .av{width:6mm;height:6mm;border-radius:50%;background:var(--green);color:var(--cream);display:flex;align-items:center;justify-content:center;font-size:5pt;font-weight:800}
+.phone .ph-kicker{font-size:5pt;letter-spacing:.1em;text-transform:uppercase;color:var(--slate);font-weight:700}
+.phone.dark .ph-kicker{color:rgba(247,244,236,.55)}
+.phone .ph-title{font-family:'Archivo';font-size:11pt;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:1mm 0 3mm}
+.phone .compbar{display:flex;gap:1.2mm;margin-bottom:3mm}
+.phone .compbar span{font-size:4.7pt;font-weight:700;padding:.8mm 1.6mm;border-radius:6mm;background:var(--cream);color:var(--slate);border:.3pt solid var(--line)}
+.phone .compbar .on{background:var(--green);color:var(--cream);border-color:var(--green)}
+.phone .matchcard{background:var(--cream);border-radius:2.5mm;padding:2.8mm;margin-bottom:2.5mm}
+.phone.dark .matchcard{background:#151C2C;border:.3pt solid #263047}
+.phone .mmeta{display:flex;justify-content:space-between;font-size:4.9pt;color:var(--slate);margin-bottom:2.2mm}
+.phone .mmeta b{color:var(--green);font-weight:700}
+.phone.dark .mmeta b{color:var(--lime)}
+.phone .mteam{display:flex;align-items:center;gap:2mm;font-size:6.3pt;font-weight:600;line-height:1.9}
+.phone .mteam .nm{flex:1}
+.phone .mteam .sc{font-family:'Archivo';font-weight:800;font-size:7pt;font-variant-numeric:tabular-nums}
+.phone .inputrow{display:flex;align-items:center;justify-content:space-between;margin:2mm 0 1mm}
+.phone .inputrow .lab{font-size:4.9pt;color:var(--slate);font-weight:600}
+.phone .inputs{display:flex;align-items:center;gap:1.5mm}
+.phone .inputs span{width:8mm;height:8mm;border-radius:1.5mm;background:#fff;border:.4pt solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Archivo';font-size:9pt;font-weight:800}
+.phone.dark .inputs span{background:#0E1422;border-color:#2A3550;color:var(--cream)}
+.phone .inputs span.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.phone.dark .inputs span.on{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.phone .phonecta{background:var(--lime);color:var(--ink);border-radius:2mm;text-align:center;font-size:6.2pt;font-weight:800;padding:2.7mm;margin-top:2mm}
+.phone .sublink{text-align:center;font-size:5pt;color:var(--slate);margin-top:2mm}
+.phone .rank-list{margin-top:1mm}
+.phone .rank{display:flex;align-items:center;gap:2mm;padding:2.1mm 0;border-bottom:.3pt solid var(--line);font-size:6pt}
+.phone.dark .rank{border-color:#263047}
+.phone .rank .p{width:5mm;font-weight:800;color:var(--slate);font-size:5.6pt}
+.phone .rank .a{width:5.5mm;height:5.5mm;border-radius:50%;background:var(--cream);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:4.8pt;font-weight:800}
+.phone .rank .n{flex:1;font-weight:600}
+.phone .rank .s{font-family:'Archivo';font-weight:800;font-variant-numeric:tabular-nums;font-size:6.4pt}
+.phone .rank.first{background:var(--lime);margin:0 -1.5mm;padding:2.4mm 1.5mm;border-radius:1.8mm;border:0}
+.phone.dark .rank.first{background:var(--lime);color:var(--ink)}
+.phone .rank.first .p,.phone .rank.first .n{color:var(--ink)}
+.phone .rank.first .a{background:var(--green);color:var(--cream)}
+.phone .seg{display:flex;background:var(--cream);border-radius:6mm;padding:.7mm;margin:1mm 0 3mm}
+.phone.dark .seg{background:#151C2C}
+.phone .seg span{flex:1;text-align:center;font-size:4.8pt;font-weight:700;padding:1.1mm;border-radius:6mm;color:var(--slate)}
+.phone .seg .on{background:#fff;color:var(--ink);box-shadow:0 .3mm 1mm rgba(11,18,32,.1)}
+.phone.dark .seg .on{background:var(--green);color:var(--cream)}
+.phone .note{font-size:4.8pt;color:var(--slate);line-height:1.4}
+.phone .statrow{display:flex;justify-content:space-between;font-size:5pt;color:var(--slate);margin-top:auto;padding-top:2mm;border-top:.3pt solid var(--line)}
+.phone.dark .statrow{border-color:#263047}
+/* file manifest */
+.manifest-groups{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.mgroup h4{font-family:'Archivo';font-size:8pt;font-weight:800;margin-bottom:1.5mm}
+.mgroup .item{display:flex;justify-content:space-between;gap:2mm;font-size:6.4pt;line-height:1.35;padding:1.05mm 0;border-bottom:.3pt solid var(--line)}
+.mgroup .item span:first-child{font-family:ui-monospace,Consolas,monospace;font-size:6pt}
+.mgroup .item span:last-child{color:var(--slate);white-space:nowrap;font-size:6pt}
+.endnote{background:var(--ink);color:var(--cream);border-radius:4mm;padding:5mm;display:flex;gap:5mm;align-items:flex-start}
+.endnote img{width:17mm;flex:none}
+.endnote p{color:rgba(247,244,236,.72);font-size:6.9pt;line-height:1.45}
+.endnote b{color:var(--cream)}
+.center-body .pbody{display:flex;flex-direction:column;justify-content:center}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff}
+  .page{margin:0;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- 01 COVER -->
+<section class="page cover">
+  <div class="gridline"></div><div class="orb"></div>
+  <div class="content">
+    <div class="top"><span><b>Matchday</b> — Identité visuelle</span><span style="color:var(--cream);background:rgba(11,18,32,.55);padding:1.4mm 2.4mm;border-radius:1.6mm">Édition 1.0 · Novembre 2026</span></div>
+    <div class="mark"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-dark.svg" alt="Matchday"></div>
+    <div>
+      <div class="kicker">Guide d'identité</div>
+      <h1>Le point<br>de match.</h1>
+      <p class="sub mt4">Une identité construite pour le terrain, le score et le classement. Simple à 16 px, précise à 1024 px.</p>
+    </div>
+    <div class="meta"><span>Pronostics · 5 championnats · Ligue des champions</span><span>15 pages · FR</span></div>
+  </div>
+</section>
+
+<!-- 02 CONTENTS / SUMMARY -->
+<section class="page">
+  <div class="phead"><span class="m">MATCHDAY</span><span>Guide d'identité · Sommaire</span></div>
+  <div class="pbody">
+    <div class="grid2" style="align-items:stretch">
+      <div class="stack">
+        <div class="kicker">L'identité en un mot</div>
+        <h1 class="mt2" style="font-size:26pt">Un signe.<br>Un score.<br>Un collectif.</h1>
+        <p class="lead mt4">Matchday transforme le pronostic en rituel collectif. L'identité devait tenir dans une icône de 16 px comme dans un écran de classement, sans jamais ressembler à un ballon générique.</p>
+        <p class="mt3">Le parti pris est un monogramme dessiné d'un seul trait, relevé d'un point lime. Le M porte le nom ; le point porte le score. Le reste — palette, typographie, mise en page — est mis au service de la lecture rapide.</p>
+        <div class="toc mt6">
+          <div class="kicker mb2">Sommaire</div>
+          <a href="#p03"><span class="n">01</span><span class="t">Concept & intention</span><span class="p">03</span></a>
+          <a href="#p04"><span class="n">02</span><span class="t">Le symbole</span><span class="p">04</span></a>
+          <a href="#p05"><span class="n">03</span><span class="t">Logos horizontal & empilé</span><span class="p">05</span></a>
+          <a href="#p06"><span class="n">04</span><span class="t">Monochromes & transparence</span><span class="p">06</span></a>
+          <a href="#p07"><span class="n">05</span><span class="t">Protection, tailles, placement</span><span class="p">07</span></a>
+          <a href="#p08"><span class="n">06</span><span class="t">Couleurs</span><span class="p">08</span></a>
+          <a href="#p09"><span class="n">07</span><span class="t">Contrastes & fonds</span><span class="p">09</span></a>
+          <a href="#p10"><span class="n">08</span><span class="t">Typographie</span><span class="p">10</span></a>
+          <a href="#p11"><span class="n">09</span><span class="t">Usages à éviter</span><span class="p">11</span></a>
+          <a href="#p12"><span class="n">10</span><span class="t">Icône mobile & favicon</span><span class="p">12</span></a>
+          <a href="#p13"><span class="n">11</span><span class="t">Application web</span><span class="p">13</span></a>
+          <a href="#p14"><span class="n">12</span><span class="t">Application mobile</span><span class="p">14</span></a>
+          <a href="#p15"><span class="n">13</span><span class="t">Fichiers livrés</span><span class="p">15</span></a>
+        </div>
+      </div>
+      <div class="summary">
+        <div>
+          <div class="tag" style="color:var(--lime)">Matchday · 2026</div>
+          <div class="big mt4">Le M est<br>la rencontre.<br><em>Le point est<br>le score.</em></div>
+        </div>
+        <div>
+          <p class="small">Une seule couleur de signal, un seul détail : le point lime au sommet du montant droit. Pas de ballon, pas de pelouse, pas de trophée.</p>
+          <div class="words"><span class="word">Lisible</span><span class="word">Vivant</span><span class="word">Sans cliché</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">02</span></div>
+</section>
+
+<!-- 03 CONCEPT -->
+<section class="page white" id="p03">
+  <div class="phead"><span class="m">MATCHDAY</span><span>01 · Concept & intention</span></div>
+  <div class="pbody">
+    <div class="grid2" style="grid-template-columns:1.05fr .95fr;align-items:start">
+      <div>
+        <div class="kicker">Le point de match</div>
+        <h1 class="mt2">Deux montants.<br>Une rencontre.<br><span style="color:var(--green)">Un point.</span></h1>
+        <p class="lead mt4">Le symbole est un M monolinéaire : deux montants verticaux pour les deux équipes, un V central pour le match, et un point lime posé au sommet du montant droit.</p>
+        <p class="mt3">Le point n'est pas un ballon. C'est le score : ce qui reste quand le match est joué. Sa couleur est réservée au signal — le résultat, l'action, la progression. Le reste du signe est stable, sombre, structuré.</p>
+        <div class="grid3 mt6">
+          <div><div class="num">01</div><h4 class="mt2">Un seul geste</h4><p class="small mt2">Une ligne continue, des extrémités rondes, aucun détail intérieur. Le signe se lit avant de se décrire.</p></div>
+          <div><div class="num">02</div><h4 class="mt2">Un point de couleur</h4><p class="small mt2">Le lime est un signal, jamais un décor. Il désigne le score, l'action ou la tête du classement.</p></div>
+          <div><div class="num">03</div><h4 class="mt2">Zéro cliché</h4><p class="small mt2">Pas de ballon, pas de pelouse, pas de trophée. L'appartenance au football vient du rythme, du score et du nom.</p></div>
+        </div>
+        <div class="mt6" style="border-left:1.2mm solid var(--lime);padding-left:4mm">
+          <p style="font-family:'Archivo';font-weight:700;font-size:11.5pt;line-height:1.25">« Le point est la seule couleur. C'est lui qui donne le tempo. »</p>
+          <div class="caption mt2">Intention de marque — Matchday, 2026</div>
+        </div>
+      </div>
+      <div>
+        <div class="construct" style="padding:6mm">
+          <svg viewBox="0 0 150 150" style="width:100%;height:auto" xmlns="http://www.w3.org/2000/svg">
+            <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#E7E2D6" stroke-width=".5"/></pattern></defs>
+            <rect x="15" y="15" width="120" height="120" fill="url(#g)" stroke="#E7E2D6" stroke-width=".6"/>
+            <g transform="translate(15 15)">
+              <path d="M20 100V38L60 84L100 38V100" fill="none" stroke="#0F4D3A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="100" cy="15" r="11" fill="#C8F53C"/>
+              <g stroke="#B42318" stroke-width=".7" fill="none">
+                <path d="M20 108H100" stroke-dasharray="2 2"/><path d="M108 15V100" stroke-dasharray="2 2"/>
+              </g>
+              <g fill="#5B6B7C" font-family="Inter" font-size="5.2" font-weight="600">
+                <text x="38" y="116">chasse 80</text><text x="114" y="62">h 62</text>
+              </g>
+            </g>
+            <g fill="#0F4D3A" font-family="Inter" font-size="5" font-weight="700">
+              <text x="15" y="143">viewBox 120 × 120 · trait 18</text>
+            </g>
+          </svg>
+        </div>
+        <div class="legend mt5">
+          <div class="item"><div class="idx">A</div><div class="txt"><b>Montants.</b> Deux traits verticaux, même épaisseur, extrémités rondes. Ils tiennent le rythme du M.</div></div>
+          <div class="item"><div class="idx">B</div><div class="txt"><b>Rencontre.</b> Le V descend à 84 u et remonte à 38 u. La profondeur donne l'énergie du signe.</div></div>
+          <div class="item"><div class="idx">C</div><div class="txt"><b>Score.</b> Un disque plein, r 11 u, centre (100, 15). Un vide de 3 u le sépare du montant : il respire.</div></div>
+          <div class="item"><div class="idx">D</div><div class="txt"><b>Grille.</b> Construction sur une grille de 10 u dans un carré de 120 u. Aucune courbe, aucun détail caché.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule mt5">
+    <div class="mt4">
+      <div class="kicker mb2">Le signe à trois échelles</div>
+      <div class="grid3">
+        <div class="card" style="padding:3mm">
+          <div style="border:.35pt solid var(--line);border-radius:2mm;overflow:hidden">
+            <div style="height:4mm;background:#F1EEE5;display:flex;align-items:flex-end;padding:0 2mm">
+              <div style="width:34mm;height:3.4mm;background:#fff;border-radius:1.2mm 1.2mm 0 0;display:flex;align-items:center;gap:1.2mm;padding:0 1.5mm"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon-16.png" style="width:2.6mm;height:2.6mm"><span style="font-size:4.2pt;color:var(--slate)">Matchday</span></div>
+            </div>
+            <div style="height:6mm;background:#fff"></div>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">16 px.</b> Favicon dans un onglet. Le M reste identifiable, le point devient une ponctuation.</div>
+        </div>
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--cream);border-radius:2mm;padding:2.5mm;display:flex;gap:3mm;align-items:center">
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="width:10mm;height:10mm;border-radius:2.3mm;display:block"><div style="font-size:4pt;color:var(--slate);margin-top:.8mm">Matchday</div></div>
+            <div style="text-align:center"><div style="width:10mm;height:10mm;border-radius:2.3mm;background:#DCD8CE"></div><div style="font-size:4pt;color:var(--slate);margin-top:.8mm">Photos</div></div>
+            <div style="text-align:center"><div style="width:10mm;height:10mm;border-radius:2.3mm;background:#DCD8CE"></div><div style="font-size:4pt;color:var(--slate);margin-top:.8mm">Musique</div></div>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">64 px.</b> Icône sur l'écran d'accueil. Le fond plein cadre maximise la présence.</div>
+        </div>
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--lime);border-radius:2mm;padding:2mm 2.5mm;display:flex;align-items:center;gap:2mm">
+            <span style="font-size:5pt;font-weight:800;width:4mm">01</span>
+            <div style="width:6.5mm;height:6.5mm;border-radius:50%;background:var(--green);color:var(--cream);display:flex;align-items:center;justify-content:center;font-size:4.4pt;font-weight:800">AM</div>
+            <span style="font-size:5.6pt;font-weight:700;flex:1">Alex M.</span>
+            <span style="font-family:'Archivo';font-size:6.6pt;font-weight:800">148</span>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">Avatar.</b> Le symbole seul identifie le groupe sans concurrencer les données.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">03</span></div>
+</section>
+
+<!-- 04 SYMBOL -->
+<section class="page" id="p04">
+  <div class="phead"><span class="m">MATCHDAY</span><span>02 · Le symbole</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Le signe autonome</div><h1 class="mt2" style="font-size:27pt">Le symbole seul</h1></div>
+      <p class="small" style="width:72mm">Il fonctionne sans le nom : icône d'application, favicon, avatar de groupe, marqueur de chargement. À partir de 16 px, le M reste lisible ; le point devient un signal.</p>
+    </div>
+    <div class="grid2 mt5" style="grid-template-columns:1.25fr .75fr">
+      <div class="stack">
+        <div class="panel" style="height:100mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="height:80mm;width:auto" alt="Symbole Matchday"></div>
+        <div class="grid3 mt3">
+          <div class="panel dark" style="height:50mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-dark.svg" style="height:34mm;width:auto" alt="Symbole clair"></div>
+          <div class="panel" style="height:50mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-mono-black.svg" style="height:34mm;width:auto" alt="Symbole noir"></div>
+          <div class="panel green" style="height:50mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-mono-white.svg" style="height:34mm;width:auto" alt="Symbole blanc"></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h4>Spécifications du master</h4>
+          <table class="mt3">
+            <tr><td style="width:38%;padding-top:1.2mm">Fichier</td><td><b>matchday-symbol.svg</b></td></tr>
+            <tr><td>ViewBox</td><td>120 × 120 u</td></tr>
+            <tr><td>Trait</td><td>18 u · bouts ronds</td></tr>
+            <tr><td>Point</td><td>r 11 u · centre (100, 15)</td></tr>
+            <tr><td>Vide</td><td>3 u entre point et montant</td></tr>
+            <tr><td>Espace libre</td><td>25 % de la hauteur</td></tr>
+            <tr><td>Taille mini</td><td><b>16 px</b> écran · <b>6 mm</b> imprimé</td></tr>
+          </table>
+        </div>
+        <div class="card mt3">
+          <h4>Tailles réelles</h4>
+          <div style="display:flex;align-items:flex-end;gap:7mm;margin-top:3mm">
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="width:64px;height:64px"><div class="caption mt2">64 px</div></div>
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="width:32px;height:32px"><div class="caption mt2">32 px</div></div>
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="width:24px;height:24px"><div class="caption mt2">24 px</div></div>
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="width:16px;height:16px"><div class="caption mt2">16 px</div></div>
+          </div>
+        </div>
+        <div class="card soft mt3" style="border-left:1mm solid var(--lime)">
+          <p class="small" style="color:var(--ink)"><b>Ne pas simplifier davantage.</b> Le point et le vide de 3 u font partie du dessin. Les retirer change le signe en simple lettre M.</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid4 mt4">
+      <div class="card" style="padding:3mm"><div class="panel" style="height:15mm;border:0;background:var(--cream)"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon.svg" style="width:9mm;height:9mm"></div><h4 class="mt2">Favicon</h4><p class="small mt1">16–48 px. Le M et le point, sans détail.</p></div>
+      <div class="card" style="padding:3mm"><div class="panel" style="height:15mm;border:0;background:var(--cream)"><img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="width:12mm;height:12mm;border-radius:2.7mm"></div><h4 class="mt2">Icône d'app</h4><p class="small mt1">1024 px. Fond plein cadre, zone sûre 66 %.</p></div>
+      <div class="card" style="padding:3mm"><div class="panel" style="height:15mm;border:0;background:var(--green)"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-mono-white.svg" style="width:9mm;height:9mm"></div><h4 class="mt2">Avatar</h4><p class="small mt1">Symbole seul, sur fond vert ou encre.</p></div>
+      <div class="card" style="padding:3mm"><div class="panel" style="height:15mm;border:0;background:var(--ink)"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-dark.svg" style="width:9mm;height:9mm"></div><h4 class="mt2">Chargement</h4><p class="small mt1">Le point peut battre ; le M reste fixe.</p></div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">04</span></div>
+</section>
+
+<!-- 05 LOGOS -->
+<section class="page white" id="p05">
+  <div class="phead"><span class="m">MATCHDAY</span><span>03 · Logos horizontal & empilé</span></div>
+  <div class="pbody">
+    <div class="kicker">Deux compositions, une seule signature</div>
+    <h1 class="mt2" style="font-size:27pt">Le nom prend place.</h1>
+    <p class="lead mt3" style="max-width:150mm">Le logo horizontal est la version de référence pour les en-têtes, la navigation et les documents. La version empilée occupe les formats carrés et les écrans de démarrage. Les deux utilisent le même symbole, le même dessin de lettres et le même espace optique.</p>
+
+    <div class="mt5">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Horizontal</h3><div class="caption">Format de référence · SVG vectoriel</div></div>
+      <div class="grid2 mt2">
+        <div class="tile" style="background:var(--cream);border:.35pt solid var(--line);min-height:34mm"><img class="logo-h" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="max-width:100%"><span class="label">Fond clair</span></div>
+        <div class="tile dark" style="background:var(--ink);min-height:34mm"><img class="logo-h" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-dark.svg" style="max-width:100%"><span class="label">Fond sombre</span></div>
+      </div>
+      <div class="grid2 mt2">
+        <div class="tile" style="background:#fff;border:.35pt solid var(--line);min-height:24mm"><img class="logo-h" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-mono-black.svg" style="max-width:100%"><span class="label">Monochrome noir</span></div>
+        <div class="tile" style="background:var(--green);min-height:24mm"><img class="logo-h" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-mono-white.svg" style="max-width:100%"><span class="label" style="color:rgba(247,244,236,.7)">Monochrome blanc</span></div>
+      </div>
+      <div class="grid3 mt3">
+        <div class="caption"><b style="color:var(--ink)">Usage.</b> En-tête web, barre de navigation, signature d'e-mail, documents, factures.</div>
+        <div class="caption"><b style="color:var(--ink)">Proportions.</b> Symbole 100 u ; capitale du nom 54 u ; écart 28 u. Ne pas recomposer.</div>
+        <div class="caption"><b style="color:var(--ink)">Fichiers.</b> <span style="font-family:ui-monospace,Consolas,monospace;font-size:6.2pt">matchday-logo-horizontal*.svg</span></div>
+      </div>
+    </div>
+
+    <hr class="rule mt5">
+    <div class="mt5 grid2" style="grid-template-columns:1fr 1fr;align-items:start">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Empilé</h3><div class="caption">Symbole 90 u · capitale 44 u · écart 20 u</div></div>
+        <div class="grid2 mt2">
+          <div class="tile" style="background:var(--cream);border:.35pt solid var(--line);min-height:58mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked.svg" style="max-width:88%;max-height:50mm"><span class="label">Fond clair</span></div>
+          <div class="tile dark" style="background:var(--ink);min-height:58mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-dark.svg" style="max-width:88%;max-height:50mm"><span class="label">Fond sombre</span></div>
+        </div>
+      </div>
+      <div class="stack">
+        <h3>Choisir la bonne version</h3>
+        <p class="mt2">Le horizontal privilégie la lecture du nom dans un espace large. L'empilé crée un bloc centré, plus compact, pour les formats carrés : splash screen, icône de réseau social, carte, textile.</p>
+        <div class="grid2 mt3">
+          <div class="card" style="padding:4mm"><h4>Horizontal</h4><p class="small mt1">≥ 120 px de large<br>ou ≥ 40 mm imprimé</p></div>
+          <div class="card" style="padding:4mm"><h4>Empilé</h4><p class="small mt1">≥ 96 px de large<br>ou ≥ 32 mm imprimé</p></div>
+        </div>
+        <div class="card soft mt3" style="border-left:1mm solid var(--green)">
+          <p class="small" style="color:var(--ink)"><b>Règle d'or.</b> Toujours partir d'un fichier fourni. Le nom est converti en courbes : aucune police à installer pour afficher le logo.</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule mt5">
+    <div class="mt4">
+      <div class="kicker mb2">En situation</div>
+      <div class="grid3">
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--cream);border-radius:2mm;padding:2.5mm;height:16mm;display:flex;align-items:center;gap:2mm">
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:30mm">
+            <div style="margin-left:auto;display:flex;gap:1.5mm;font-size:4.3pt;font-weight:700;color:var(--slate)"><span style="background:var(--green);color:var(--cream);padding:.7mm 1.2mm;border-radius:1mm">Matchs</span><span>Classement</span></div>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">En-tête web.</b> Version horizontale, lecture immédiate du nom.</div>
+        </div>
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--green);border-radius:2mm;height:16mm;display:flex;align-items:center;justify-content:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-mono-white.svg" style="height:12mm"></div>
+          <div class="caption mt2"><b style="color:var(--ink)">Post social.</b> Version empilée, centrée, sur vert plein.</div>
+        </div>
+        <div class="card" style="padding:3mm">
+          <div style="background:#fff;border:.35pt solid var(--line);border-radius:2mm;padding:2.5mm;height:16mm">
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:26mm">
+            <div style="font-size:4.4pt;color:var(--slate);margin-top:1.2mm">Alex M. · La Cousinade · matchday.app</div>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">Signature.</b> Logo à 26 mm, sur une seule ligne.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">05</span></div>
+</section>
+
+<!-- 06 MONOCHROME -->
+<section class="page" id="p06">
+  <div class="phead"><span class="m">MATCHDAY</span><span>04 · Monochromes & transparence</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Sans dépendance à la couleur</div><h1 class="mt2" style="font-size:27pt">Noir. Blanc. Net.</h1></div>
+      <p class="small" style="width:76mm">Les versions monochromes ne sont pas des versions de secours : elles servent l'impression une couleur, la gravure, les fonds non maîtrisés et les partenaires qui imposent leur propre palette.</p>
+    </div>
+
+    <div class="grid4 mt5">
+      <div class="tile" style="background:#fff;border:.35pt solid var(--line);min-height:44mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-mono-black.svg" style="max-width:86%;max-height:36mm"><span class="label">Noir sur blanc</span></div>
+      <div class="tile" style="background:var(--cream);border:.35pt solid var(--line);min-height:44mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-mono-black.svg" style="max-width:86%;max-height:36mm"><span class="label">Noir sur craie</span></div>
+      <div class="tile dark" style="background:var(--ink);min-height:44mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-mono-white.svg" style="max-width:86%;max-height:36mm"><span class="label">Blanc sur encre</span></div>
+      <div class="tile" style="background:var(--green);min-height:44mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-mono-white.svg" style="max-width:86%;max-height:36mm"><span class="label" style="color:rgba(247,244,236,.75)">Blanc sur vert</span></div>
+    </div>
+
+    <div class="grid2 mt5" style="grid-template-columns:1.1fr .9fr;align-items:start">
+      <div>
+        <div class="tile checker" style="min-height:58mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="height:45mm;width:auto"><span class="label" style="background:rgba(255,255,255,.85);padding:1mm 2mm;border-radius:1mm">Symbole sur fond transparent</span></div>
+        <div class="caption mt2">Le damier n'est pas un fond de marque : il montre la transparence réelle des fichiers PNG et SVG.</div>
+        <div class="grid2 mt4">
+          <div class="card" style="padding:4mm"><h4>Monochrome noir</h4><p class="small mt1">Tout en #0B1220. Le point garde son vide de 3 u : ne pas le souder au montant.</p></div>
+          <div class="card" style="padding:4mm"><h4>Monochrome blanc</h4><p class="small mt1">Tout en #FFFFFF. Réservé aux fonds sombres ou verts. Vérifier le contraste du point.</p></div>
+        </div>
+      </div>
+      <div class="stack">
+        <h3>Ce qui ne change pas</h3>
+        <p class="mt2">En monochrome, la géométrie est identique. Seule la couleur disparaît. Le point reste un disque plein, séparé du montant par un vide : c'est ce vide qui préserve la lecture du score.</p>
+        <table class="mt4">
+          <tr><th>Fond</th><th>Version</th><th>Contraste</th></tr>
+          <tr><td>Blanc #FFFFFF</td><td>Noir</td><td class="mono">18,7:1</td></tr>
+          <tr><td>Craie #F7F4EC</td><td>Noir</td><td class="mono">17,0:1</td></tr>
+          <tr><td>Encre #0B1220</td><td>Blanc</td><td class="mono">18,7:1</td></tr>
+          <tr><td>Vert #0F4D3A</td><td>Blanc</td><td class="mono">9,8:1</td></tr>
+        </table>
+        <div class="card mt4" style="background:var(--lime);border:0">
+          <h4>Interdit</h4>
+          <p class="small mt1" style="color:var(--ink)">Ne jamais appliquer le logo monochrome noir sur le vert profond, ni le blanc sur la craie. Le contraste tombe sous 3:1.</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule mt5">
+    <div class="mt4">
+      <div class="kicker mb2">Impression une couleur</div>
+      <div class="grid2" style="grid-template-columns:1.2fr .8fr">
+        <div style="background:#fff;border:.35pt solid var(--line);border-radius:2mm;padding:4mm;display:flex;justify-content:space-between;align-items:center;min-height:30mm">
+          <div>
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-mono-black.svg" style="width:42mm">
+            <div style="font-size:5pt;color:var(--slate);margin-top:2mm;letter-spacing:.06em;text-transform:uppercase">Carte de membre · Saison 2026–2027</div>
+          </div>
+          <div style="text-align:right;font-size:5pt;color:var(--slate)">La Cousinade<br>12 joueurs<br><b style="color:var(--ink)">#0042</b></div>
+        </div>
+        <div style="background:var(--green);border-radius:2mm;min-height:30mm;display:flex;align-items:center;justify-content:center;gap:5mm">
+          <div style="width:18mm;height:18mm;border-radius:50%;border:.6pt solid rgba(247,244,236,.6);display:flex;align-items:center;justify-content:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-mono-white.svg" style="width:11mm"></div>
+          <div style="color:var(--cream);font-size:5.2pt;line-height:1.5;letter-spacing:.08em;text-transform:uppercase">Membre<br><b style="font-family:'Archivo';font-size:8pt;letter-spacing:.02em">Matchday</b><br>2026</div>
+        </div>
+      </div>
+      <div class="caption mt2">Le monochrome tient sur une carte, un tampon, une gravure ou un textile. Une seule encre, aucune perte de sens.</div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">06</span></div>
+</section>
+
+<!-- 07 PROTECTION -->
+<section class="page white" id="p07">
+  <div class="phead"><span class="m">MATCHDAY</span><span>05 · Protection, tailles, placement</span></div>
+  <div class="pbody">
+    <div class="kicker">Laisser respirer</div>
+    <h1 class="mt2" style="font-size:27pt">Un cadre clair.</h1>
+    <p class="lead mt3" style="max-width:155mm">Le logo ne touche jamais un bord, un texte ou un autre logo. On définit un module de protection <b>x</b> égal à 25 % de la hauteur du symbole, appliqué sur les quatre côtés.</p>
+
+    <div class="grid2 mt5" style="grid-template-columns:1.05fr .95fr;align-items:start">
+      <div>
+        <div class="panel" style="height:62mm;padding:11mm 18mm;background:#fff">
+          <div style="position:relative;display:inline-block;line-height:0">
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="height:38mm;width:auto">
+            <div style="position:absolute;inset:-9.5mm;border:.6pt dashed var(--green);border-radius:1mm;pointer-events:none"></div>
+            <span style="position:absolute;top:-13.5mm;left:-9.5mm;font-size:6pt;font-weight:700;color:var(--green)">x</span>
+            <span style="position:absolute;top:-13.5mm;right:-9.5mm;font-size:6pt;font-weight:700;color:var(--green)">x</span>
+          </div>
+        </div>
+        <div class="caption mt2">Zone de protection du symbole : <b>x</b> = 25 % de la hauteur du signe (ici 9,5 mm pour un symbole de 38 mm).</div>
+
+        <div class="panel mt4" style="height:42mm;padding:9mm 13mm;position:relative">
+          <div style="position:relative;width:100%;display:flex;justify-content:center">
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:88%;display:block">
+            <div style="position:absolute;inset:-5mm;border:.6pt dashed var(--green);border-radius:1mm;pointer-events:none"></div>
+          </div>
+        </div>
+        <div class="caption mt2">Zone de protection du logo horizontal. Le trait pointillé matérialise <b>x</b> = 25 % de la hauteur du symbole.</div>
+      </div>
+
+      <div class="stack">
+        <h3>Tailles minimales</h3>
+        <table class="mt2">
+          <tr><th>Version</th><th>Écran</th><th>Imprimé</th></tr>
+          <tr><td><b>Symbole</b></td><td class="mono">16 px</td><td class="mono">6 mm</td></tr>
+          <tr><td><b>Horizontal</b></td><td class="mono">120 px de large</td><td class="mono">40 mm</td></tr>
+          <tr><td><b>Empilé</b></td><td class="mono">96 px de large</td><td class="mono">32 mm</td></tr>
+          <tr><td><b>Favicon</b></td><td class="mono">16 px</td><td class="mono">—</td></tr>
+        </table>
+        <p class="small mt2">En dessous de ces seuils, le point et le vide se confondent. Utiliser le symbole seul plutôt que de réduire le logo complet.</p>
+
+        <h3 class="mt5">Placement</h3>
+        <div class="grid2 mt2">
+          <div class="card" style="padding:3.5mm">
+            <div class="panel" style="height:17mm;background:var(--cream);border:0"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:32mm"></div>
+            <div class="caption mt2"><b style="color:var(--green)">✓</b> En haut à gauche, sur une surface calme.</div>
+          </div>
+          <div class="card" style="padding:3.5mm">
+            <div class="panel" style="height:17mm;background:var(--cream);border:0"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:32mm;margin:auto"></div>
+            <div class="caption mt2"><b style="color:var(--green)">✓</b> Centré, pour les écrans d'entrée.</div>
+          </div>
+        </div>
+        <div class="card mt3" style="background:var(--ink);border:0;color:var(--cream)">
+          <h4>Sur photo</h4>
+          <p class="small mt1" style="color:rgba(247,244,236,.72)">Toujours ajouter un voile uni (encre à 60 % minimum) ou placer le logo dans une zone calme. Ne jamais poser le logo directement sur une image chargée.</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule mt5">
+    <div class="mt4">
+      <div class="kicker mb2">Placement en situation</div>
+      <div class="grid3">
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--cream);border-radius:2mm;padding:2.5mm;display:flex;align-items:center;gap:3mm;height:18mm">
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:30mm">
+            <div style="margin-left:auto;display:flex;gap:2mm;font-size:4.6pt;font-weight:700;color:var(--slate)"><span style="background:var(--green);color:var(--cream);padding:.8mm 1.5mm;border-radius:1mm">Matchs</span><span>Classement</span></div>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">En-tête web.</b> Logo horizontal, coin supérieur gauche, sur surface unie.</div>
+        </div>
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--green);border-radius:2mm;height:18mm;display:flex;align-items:center;justify-content:center">
+            <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-mono-white.svg" style="height:13mm">
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">Écran de démarrage.</b> Logo empilé, centré, sur vert plein.</div>
+        </div>
+        <div class="card" style="padding:3mm">
+          <div style="background:var(--cream);border-radius:2mm;height:18mm;display:flex;align-items:center;gap:2.5mm;padding:2.5mm">
+            <div style="width:10mm;height:10mm;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-mono-white.svg" style="width:6mm"></div>
+            <div style="font-size:5pt"><b>La Cousinade</b><br><span style="color:var(--slate)">12 joueurs · 6 championnats</span></div>
+          </div>
+          <div class="caption mt2"><b style="color:var(--ink)">Avatar de groupe.</b> Symbole seul, dans un cercle vert.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">07</span></div>
+</section>
+
+<!-- 08 COLORS -->
+<section class="page" id="p08">
+  <div class="phead"><span class="m">MATCHDAY</span><span>06 · Couleurs</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">La palette</div><h1 class="mt2" style="font-size:27pt">Vert profond.<br>Point lime.</h1></div>
+      <p class="small" style="width:74mm">Cinq couleurs de marque, deux supports. Le vert structure, la craie respire, l'encre écrit, le lime signale. L'ardoise sert au texte secondaire.</p>
+    </div>
+
+    <div class="grid4 mt5">
+      <div class="swatch on-dark" style="background:#0B1220;min-height:34mm"><div class="n">Encre</div><div class="v"><b>HEX</b> #0B1220<br><b>RGB</b> 11 18 32<br><b>CMJN</b> 66 44 0 87</div></div>
+      <div class="swatch on-dark" style="background:#0F4D3A;min-height:34mm"><div class="n">Vert profond</div><div class="v"><b>HEX</b> #0F4D3A<br><b>RGB</b> 15 77 58<br><b>CMJN</b> 81 0 25 70</div></div>
+      <div class="swatch on-light" style="background:#C8F53C;min-height:34mm"><div class="n">Signal lime</div><div class="v"><b>HEX</b> #C8F53C<br><b>RGB</b> 200 245 60<br><b>CMJN</b> 18 0 76 4</div></div>
+      <div class="swatch on-light" style="background:#F7F4EC;border:.35pt solid var(--line);min-height:34mm"><div class="n">Craie</div><div class="v"><b>HEX</b> #F7F4EC<br><b>RGB</b> 247 244 236<br><b>CMJN</b> 0 1 4 3</div></div>
+    </div>
+    <div class="grid4 mt3">
+      <div class="swatch on-dark" style="background:#5B6B7C;min-height:26mm"><div class="n">Ardoise</div><div class="v"><b>HEX</b> #5B6B7C<br><b>RGB</b> 91 107 124<br><b>CMJN</b> 27 14 0 51</div></div>
+      <div class="swatch on-dark" style="background:#1B7A5A;min-height:26mm"><div class="n">Vert 500</div><div class="v"><b>HEX</b> #1B7A5A<br><b>RGB</b> 27 122 90<br><b>CMJN</b> 78 0 26 52</div></div>
+      <div class="swatch on-light" style="background:#E4FF9B;min-height:26mm"><div class="n">Lime 200</div><div class="v"><b>HEX</b> #E4FF9B<br><b>RGB</b> 228 255 155<br><b>CMJN</b> 11 0 39 0</div></div>
+      <div class="swatch on-light" style="background:#FFFFFF;border:.35pt solid var(--line);min-height:26mm"><div class="n">Blanc</div><div class="v"><b>HEX</b> #FFFFFF<br><b>RGB</b> 255 255 255<br><b>CMJN</b> 0 0 0 0</div></div>
+    </div>
+
+    <div class="grid2 mt5" style="grid-template-columns:1.15fr .85fr;align-items:start">
+      <div>
+        <h3>Rôles</h3>
+        <table class="mt2">
+          <tr><th>Couleur</th><th>Rôle</th><th>Usage</th></tr>
+          <tr><td><b>Vert profond</b></td><td>Structure</td><td>Marque, navigation active, surfaces fortes</td></tr>
+          <tr><td><b>Encre</b></td><td>Lecture</td><td>Texte, scores, fonds sombres</td></tr>
+          <tr><td><b>Signal lime</b></td><td>Action</td><td>Point du logo, CTA unique, tête de classement</td></tr>
+          <tr><td><b>Craie</b></td><td>Respiration</td><td>Fond principal clair, cartes secondaires</td></tr>
+          <tr><td><b>Ardoise</b></td><td>Hiérarchie</td><td>Texte secondaire, légendes, métadonnées</td></tr>
+        </table>
+        <div class="caption mt3">Répartition cible : <b>60 %</b> surfaces claires (Craie/Blanc) · <b>30 %</b> Encre/Vert · <b>10 %</b> signal, dont le point. Le lime ne dépasse jamais 10 % d'un écran.</div>
+      </div>
+      <div class="stack">
+        <div class="card" style="background:var(--green);border:0;color:var(--cream)">
+          <h4>Le lime est un signal</h4>
+          <p class="small mt1" style="color:rgba(247,244,236,.8)">Un seul élément lime par écran : le point du logo, le bouton de validation ou la ligne du leader. Deux signaux concurrents annulent la hiérarchie.</p>
+        </div>
+        <div class="card mt3">
+          <h4>CMJN & impression</h4>
+          <p class="small mt1">Les valeurs CMJN sont la conversion directe des valeurs RVB, sans profil ICC. Pour un tirage offset, convertir avec le profil du prestataire (FOGRA39 / ISO Coated v2) et valider un BAT.</p>
+        </div>
+        <div class="card mt3" style="border-left:1mm solid var(--lime)">
+          <h4>Compétitions</h4>
+          <p class="small mt1">Les couleurs des championnats sont des <b>couleurs de données</b>. Elles ne remplacent jamais le vert, le lime ou l'encre de la marque.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt5">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="kicker">Répartition cible</div><div class="caption">60 / 30 / 10</div></div>
+      <div style="display:flex;height:13mm;border-radius:2mm;overflow:hidden;margin-top:2mm">
+        <div style="flex:60;background:var(--cream);border:.35pt solid var(--line);display:flex;align-items:center;padding:0 3mm;font-family:'Archivo';font-weight:800;font-size:7pt">60 % · CLAIR</div>
+        <div style="flex:30;background:var(--ink);color:var(--cream);display:flex;align-items:center;padding:0 3mm;font-family:'Archivo';font-weight:800;font-size:7pt">30 % · ENCRE / VERT</div>
+        <div style="flex:10;background:var(--lime);display:flex;align-items:center;padding:0 2mm;font-family:'Archivo';font-weight:800;font-size:6pt">10 %</div>
+      </div>
+      <div class="grid3 mt2">
+        <div class="caption">Fonds, cartes, espaces de respiration.</div>
+        <div class="caption">Texte, navigation active, surfaces fortes.</div>
+        <div class="caption">Point, CTA unique, tête de classement.</div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">08</span></div>
+</section>
+
+<!-- 09 CONTRAST -->
+<section class="page white" id="p09">
+  <div class="phead"><span class="m">MATCHDAY</span><span>07 · Contrastes & fonds</span></div>
+  <div class="pbody">
+    <div class="kicker">Lisible avant tout</div>
+    <h1 class="mt2" style="font-size:27pt">Le contraste n'est pas<br>une option.</h1>
+    <p class="lead mt3" style="max-width:150mm">Le logo et les textes doivent rester lisibles sur les quatre fonds autorisés. Les ratios ci-dessous sont calculés selon WCAG 2.1 ; le seuil AA est de 4,5:1 pour le texte courant et 3:1 pour les grands titres.</p>
+
+    <div class="grid2 mt5" style="grid-template-columns:1.05fr .95fr;align-items:start">
+      <div>
+        <table>
+          <tr><th>Combinaison</th><th>Ratio</th><th>Niveau</th></tr>
+          <tr><td>Encre sur Craie</td><td class="mono">17,03:1</td><td><span class="status pass">AAA</span></td></tr>
+          <tr><td>Encre sur Blanc</td><td class="mono">18,72:1</td><td><span class="status pass">AAA</span></td></tr>
+          <tr><td>Craie sur Vert profond</td><td class="mono">8,92:1</td><td><span class="status pass">AAA</span></td></tr>
+          <tr><td>Blanc sur Vert profond</td><td class="mono">9,80:1</td><td><span class="status pass">AAA</span></td></tr>
+          <tr><td>Lime sur Encre</td><td class="mono">14,78:1</td><td><span class="status pass">AAA</span></td></tr>
+          <tr><td>Encre sur Lime</td><td class="mono">14,78:1</td><td><span class="status pass">AAA</span></td></tr>
+          <tr><td>Ardoise sur Craie</td><td class="mono">4,98:1</td><td><span class="status pass">AA</span></td></tr>
+          <tr><td>Ardoise sur Encre</td><td class="mono">3,42:1</td><td><span class="status large">AA large</span></td></tr>
+          <tr><td>Lime sur Craie</td><td class="mono">1,15:1</td><td><span class="status fail">Échec</span></td></tr>
+          <tr><td>Lime sur Blanc</td><td class="mono">1,20:1</td><td><span class="status fail">Échec</span></td></tr>
+        </table>
+        <div class="caption mt2">Ratios calculés sur les valeurs RVB exactes de la palette. Le lime est une couleur de signal : jamais du texte sur fond clair.</div>
+      </div>
+      <div class="stack">
+        <h3>Fonds autorisés</h3>
+        <div class="grid2 mt2">
+          <div class="tile" style="background:var(--cream);border:.35pt solid var(--line);min-height:26mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="max-width:92%"><span class="label">Craie</span></div>
+          <div class="tile" style="background:#fff;border:.35pt solid var(--line);min-height:26mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="max-width:92%"><span class="label">Blanc</span></div>
+          <div class="tile dark" style="background:var(--ink);min-height:26mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-dark.svg" style="max-width:92%"><span class="label">Encre</span></div>
+          <div class="tile" style="background:var(--green);min-height:26mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-mono-white.svg" style="max-width:92%"><span class="label" style="color:rgba(247,244,236,.7)">Vert</span></div>
+        </div>
+        <div class="card mt3">
+          <h4>Fonds interdits</h4>
+          <p class="small mt1">Lime, Lime 200, photos non voilées, dégradés multicolores, motifs à fort contraste. Sur ces fonds, le logo perd sa silhouette et le point disparaît.</p>
+        </div>
+        <div class="grid2 mt3">
+          <div class="panel" style="height:13mm;background:var(--lime);border:0"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:35mm;opacity:.55"></div>
+          <div class="panel busy" style="height:13mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-mono-white.svg" style="width:35mm;opacity:.7"></div>
+        </div>
+        <div class="caption mt2" style="color:var(--red)">✕ Lime sur lime · motif sans voile</div>
+      </div>
+    </div>
+
+    <div class="mt5">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="kicker">Échelle de contraste</div><div class="caption">WCAG 2.1 · seuils 4,5:1 et 7:1</div></div>
+      <div style="position:relative;height:42mm;margin-top:3mm">
+        <div style="position:absolute;left:0;right:0;top:11mm;height:7mm;border-radius:1.5mm;background:linear-gradient(90deg,#F7F4EC 0%,#C9C4B8 35%,#5B6B7C 58%,#0B1220 100%);border:.35pt solid var(--line)"></div>
+        <div style="position:absolute;left:21.4%;top:8mm;height:13mm;border-left:.7pt dashed var(--red)"></div>
+        <div style="position:absolute;left:33.3%;top:8mm;height:13mm;border-left:.7pt dashed var(--green)"></div>
+        <div style="position:absolute;left:21.4%;top:23mm;transform:translateX(-50%);font-size:6pt;color:var(--red);font-weight:700">AA 4,5</div>
+        <div style="position:absolute;left:33.3%;top:23mm;transform:translateX(-50%);font-size:6pt;color:var(--green);font-weight:700">AAA 7</div>
+        <div style="position:absolute;left:5.5%;top:28mm;transform:translateX(-50%);text-align:center"><div style="font-family:'Archivo';font-size:7pt;font-weight:800">1,15</div><div style="font-size:5.2pt;color:var(--slate)">Lime / Craie</div></div>
+        <div style="position:absolute;left:23.7%;top:33mm;transform:translateX(-50%);text-align:center"><div style="font-family:'Archivo';font-size:7pt;font-weight:800">4,98</div><div style="font-size:5.2pt;color:var(--slate)">Ardoise / Craie</div></div>
+        <div style="position:absolute;left:42.5%;top:28mm;transform:translateX(-50%);text-align:center"><div style="font-family:'Archivo';font-size:7pt;font-weight:800">8,92</div><div style="font-size:5.2pt;color:var(--slate)">Craie / Vert</div></div>
+        <div style="position:absolute;left:81.1%;top:28mm;transform:translateX(-50%);text-align:center"><div style="font-family:'Archivo';font-size:7pt;font-weight:800">17,03</div><div style="font-size:5.2pt;color:var(--slate)">Encre / Craie</div></div>
+      </div>
+      <div class="caption">Plus le marqueur est à droite, plus le contraste est fort. Le lime seul, sur fond clair, reste sous le seuil de lisibilité : il ne porte jamais de texte.</div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">09</span></div>
+</section>
+
+<!-- 10 TYPOGRAPHY -->
+<section class="page" id="p10">
+  <div class="phead"><span class="m">MATCHDAY</span><span>08 · Typographie</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Deux familles, un rythme</div><h1 class="mt2" style="font-size:27pt">Archivo tient<br>le titre. Inter lit.</h1></div>
+      <p class="small" style="width:70mm">Archivo ExtraBold donne la voix : titres, chiffres clés, composants de marque. Inter assure la lecture : interface, scores, classements, textes longs.</p>
+    </div>
+
+    <div class="grid2 mt5">
+      <div class="type-card">
+        <div class="aa">Aa</div>
+        <div>
+          <div class="name">Archivo</div>
+          <div class="meta mt1">ExtraBold 800 · Bold 700<br>Display & titres · OFL 1.1</div>
+          <div class="meta mt2">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 — 2–1 · +3 pts</div>
+        </div>
+      </div>
+      <div class="type-card">
+        <div class="aa inter">Aa</div>
+        <div>
+          <div class="name">Inter</div>
+          <div class="meta mt1">Regular 400 · Medium 500 · SemiBold 600 · Bold 700<br>Interface & données · OFL 1.1</div>
+          <div class="meta mt2">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 — 2–1 · +3 pts</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2 mt5" style="grid-template-columns:1.1fr .9fr;align-items:start">
+      <div>
+        <h3>Échelle recommandée — web & mobile</h3>
+        <table class="scale mt2">
+          <tr><th>Rôle</th><th>Spécification</th><th>Graisse</th></tr>
+          <tr><td>Display</td><td>40 / 44 px · −2 %</td><td>Archivo 800</td></tr>
+          <tr><td>Titre H1</td><td>28 / 32 px · −2 %</td><td>Archivo 800</td></tr>
+          <tr><td>Titre H2</td><td>20 / 24 px · −1 %</td><td>Archivo 700</td></tr>
+          <tr><td>Sous-titre H3</td><td>16 / 22 px</td><td>Inter 700</td></tr>
+          <tr><td>Corps</td><td>15 / 22 px · min. 14 px</td><td>Inter 400</td></tr>
+          <tr><td>Libellé</td><td>12 / 16 px · +4 % · capitales</td><td>Inter 600</td></tr>
+          <tr><td>Donnée / score</td><td>14 / 18 px · tabulaire</td><td>Inter 700</td></tr>
+        </table>
+      </div>
+      <div class="stack">
+        <div class="card" style="background:var(--ink);border:0;color:var(--cream)">
+          <h4>Chiffres tabulaires</h4>
+          <p class="small mt1" style="color:rgba(247,244,236,.72)">Scores, points et classements utilisent <b>Inter</b> avec <span style="font-family:ui-monospace,Consolas,monospace">font-variant-numeric: tabular-nums</span>. Les colonnes restent alignées quand les valeurs changent.</p>
+          <div style="display:flex;gap:6mm;font-family:'Inter';font-weight:700;font-size:17pt;margin-top:3mm;font-variant-numeric:tabular-nums"><span>01</span><span>02</span><span>03</span><span>12</span><span>48</span></div>
+        </div>
+        <div class="card mt3">
+          <h4>Licences & fichiers</h4>
+          <p class="small mt1">Archivo et Inter sont distribuées sous <b>SIL Open Font License 1.1</b>. Les fichiers TTF sont inclus dans <span style="font-family:ui-monospace,Consolas,monospace">/fonts</span>, avec les licences.</p>
+          <p class="small mt2">Google Fonts :<br>fonts.google.com/specimen/Archivo<br>fonts.google.com/specimen/Inter</p>
+        </div>
+        <div class="card mt3" style="border-left:1mm solid var(--green)">
+          <h4>Le logotype</h4>
+          <p class="small mt1">Le mot « Matchday » du logo est converti en courbes (Archivo 800, interlettrage −3 %). Ne pas le retaper : utiliser les fichiers SVG.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt5">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="kicker">En contexte</div><div class="caption">Hiérarchie réelle dans une carte de match</div></div>
+      <div style="background:#fff;border:.35pt solid var(--line);border-radius:3mm;padding:5mm 6mm;display:flex;align-items:center;gap:8mm;margin-top:2mm">
+        <div style="flex:1">
+          <div style="font-size:6.2pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--green)">Ligue 1 · Journée 12 · 18:30</div>
+          <div style="font-family:'Archivo';font-weight:800;font-size:23pt;line-height:1;letter-spacing:-.025em;margin-top:2mm">Paris SG — Marseille</div>
+          <div style="font-size:9pt;line-height:1.45;margin-top:2.5mm;color:var(--ink)">Le pronostic se ferme dans 2 h 14. Choisis ton score, puis valide pour rejoindre le classement de la journée.</div>
+        </div>
+        <div style="text-align:center;flex:none">
+          <div style="font-family:'Archivo';font-weight:800;font-size:34pt;line-height:.9;font-variant-numeric:tabular-nums">2–1</div>
+          <div class="caption mt2">Donnée · Inter 700</div>
+        </div>
+        <div style="flex:none;background:var(--lime);color:var(--ink);font-size:8pt;font-weight:800;padding:3.5mm 5mm;border-radius:2mm;text-align:center">Valider<br>mon prono</div>
+      </div>
+      <div class="grid3 mt2">
+        <div class="caption"><b style="color:var(--ink)">Titre.</b> Archivo 800, 23 pt, −2,5 %. Une seule idée par ligne.</div>
+        <div class="caption"><b style="color:var(--ink)">Corps.</b> Inter 400, 9 pt, interligne 1,45. Le texte explique, il ne crie pas.</div>
+        <div class="caption"><b style="color:var(--ink)">Action.</b> Inter 800, 8 pt. Le lime reste réservé au bouton.</div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">10</span></div>
+</section>
+
+<!-- 11 MISUSE -->
+<section class="page white" id="p11">
+  <div class="phead"><span class="m">MATCHDAY</span><span>09 · Usages à éviter</span></div>
+  <div class="pbody">
+    <div class="kicker">Ce qui abîme le signe</div>
+    <h1 class="mt2" style="font-size:27pt">Ne pas forcer.<br>Ne pas décorer.</h1>
+    <p class="lead mt3" style="max-width:152mm">Le signe est volontairement simple. Chaque écart — déformation, recoloration, effet — se voit immédiatement et affaiblit la lecture du score.</p>
+
+    <div class="grid3 mt5">
+      <div class="misuse"><div class="stage"><img class="stretch" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg"></div><div class="bad">Ne pas étirer</div><div class="caption mt1">Modifier le rapport largeur/hauteur.</div></div>
+      <div class="misuse"><div class="stage"><img class="recolor" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg"></div><div class="bad">Ne pas recolorer</div><div class="caption mt1">Remplacer le vert ou le lime.</div></div>
+      <div class="misuse"><div class="stage"><img class="shadow" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg"></div><div class="bad">Ne pas ombrer</div><div class="caption mt1">Ajouter ombre, relief ou contour.</div></div>
+      <div class="misuse"><div class="stage"><img class="rotate" src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg"></div><div class="bad">Ne pas incliner</div><div class="caption mt1">Pivoter ou déformer le lockup.</div></div>
+      <div class="misuse"><div class="stage busy"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-mono-white.svg" style="max-width:100%"></div><div class="bad">Ne pas poser sur un motif</div><div class="caption mt1">Fond chargé, photo non voilée.</div></div>
+      <div class="misuse"><div class="stage" style="flex-direction:column;gap:2mm"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="max-height:10mm"><div style="font-family:'Archivo';font-weight:800;font-size:7pt;letter-spacing:.02em">MATCHDAY<span style="color:var(--slate);font-family:Inter;font-weight:600;font-size:5.5pt"> — le prono entre amis</span></div></div><div class="bad">Ne pas recomposer</div><div class="caption mt1">Changer la casse, ajouter un slogan.</div></div>
+    </div>
+
+    <div class="grid2 mt5" style="grid-template-columns:1.1fr .9fr;align-items:start">
+      <div class="card" style="background:var(--ink);border:0;color:var(--cream)">
+        <h4>Le nom s'écrit toujours « Matchday »</h4>
+        <p class="small mt1" style="color:rgba(247,244,236,.72)">Un M majuscule, le reste en minuscules, sans espace, sans trait d'union, sans point final. Aucun slogan ne doit être ajouté au logo. Les déclinaisons « MATCHDAY », « MatchDay » ou « matchday » sont interdites dans la signature de marque.</p>
+        <div style="display:flex;gap:4mm;margin-top:4mm;align-items:baseline">
+          <span style="font-family:'Archivo';font-weight:800;font-size:21pt">Matchday</span>
+          <span style="font-family:'Archivo';font-weight:800;font-size:13pt;color:rgba(247,244,236,.35);text-decoration:line-through">MATCHDAY</span>
+          <span style="font-family:'Archivo';font-weight:800;font-size:13pt;color:rgba(247,244,236,.35);text-decoration:line-through">MatchDay</span>
+        </div>
+      </div>
+      <div>
+        <h3>Règles de sécurité</h3>
+        <div class="stack mt2" style="gap:2.5mm">
+          <div class="caption"><b style="color:var(--ink)">01</b> — Utiliser un fichier fourni, jamais une reconstruction.</div>
+          <div class="caption"><b style="color:var(--ink)">02</b> — Conserver les proportions et l'espace de protection.</div>
+          <div class="caption"><b style="color:var(--ink)">03</b> — Une seule version par support : pas de doublon clair/sombre.</div>
+          <div class="caption"><b style="color:var(--ink)">04</b> — Le point reste lime dans les versions couleur ; il ne devient jamais vert.</div>
+          <div class="caption"><b style="color:var(--ink)">05</b> — En cas de doute, utiliser le symbole seul sur une surface unie.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt5" style="background:var(--cream);border:.35pt solid var(--line);padding:4mm 5mm">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4mm">
+        <div class="kicker">Checklist avant publication</div>
+        <div class="caption">4 contrôles · 30 secondes</div>
+      </div>
+      <div class="grid4 mt3">
+        <div style="display:flex;gap:2mm;align-items:center"><span style="width:3.2mm;height:3.2mm;border:.6pt solid var(--green);border-radius:.5mm;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:6pt;font-weight:800">✓</span><span class="caption"><b style="color:var(--ink)">Fichier source</b><br>SVG ou PNG fourni</span></div>
+        <div style="display:flex;gap:2mm;align-items:center"><span style="width:3.2mm;height:3.2mm;border:.6pt solid var(--green);border-radius:.5mm;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:6pt;font-weight:800">✓</span><span class="caption"><b style="color:var(--ink)">Zone libre</b><br>25 % autour du signe</span></div>
+        <div style="display:flex;gap:2mm;align-items:center"><span style="width:3.2mm;height:3.2mm;border:.6pt solid var(--green);border-radius:.5mm;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:6pt;font-weight:800">✓</span><span class="caption"><b style="color:var(--ink)">Contraste</b><br>Texte ≥ 4,5:1</span></div>
+        <div style="display:flex;gap:2mm;align-items:center"><span style="width:3.2mm;height:3.2mm;border:.6pt solid var(--green);border-radius:.5mm;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:6pt;font-weight:800">✓</span><span class="caption"><b style="color:var(--ink)">Une version</b><br>Pas de doublon</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">11</span></div>
+</section>
+
+<!-- 12 APP ICON -->
+<section class="page" id="p12">
+  <div class="phead"><span class="m">MATCHDAY</span><span>10 · Icône mobile & favicon</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Le signe à l'échelle du pouce</div><h1 class="mt2" style="font-size:27pt">Une icône,<br>pas une miniature.</h1></div>
+      <p class="small" style="width:72mm">L'icône reprend le symbole seul, sans le nom. Le fond vert profond reste plein cadre ; le M est en craie, le point en lime. Le système applique ses propres masques.</p>
+    </div>
+
+    <div class="grid2 mt5" style="grid-template-columns:1fr 1fr;align-items:start">
+      <div class="stack">
+        <div style="display:flex;gap:6mm;align-items:flex-end">
+          <div>
+            <img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="width:58mm;height:58mm;border-radius:13mm;display:block;box-shadow:0 3mm 8mm rgba(11,18,32,.18)">
+            <div class="caption mt2">1024 × 1024 px · PNG opaque</div>
+          </div>
+          <div>
+            <img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="width:24mm;height:24mm;border-radius:5.4mm;display:block">
+            <div class="caption mt2">180 px · iOS</div>
+          </div>
+        </div>
+        <div class="panel mt5" style="height:58mm;background:#fff;flex-direction:column;gap:2mm">
+          <div style="position:relative;width:52mm;height:52mm">
+            <img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="width:52mm;height:52mm;border-radius:11mm;display:block">
+            <svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#C8F53C" stroke-width=".7" stroke-dasharray="1.5 1.5"/>
+              <rect x="17" y="17" width="66" height="66" fill="none" stroke="rgba(247,244,236,.75)" stroke-width=".6" stroke-dasharray="1.5 1.5"/>
+            </svg>
+          </div>
+          <div class="caption">Zone sûre : carré 66 % · cercle 80 % · contenu 560 px</div>
+        </div>
+        <div class="caption mt2">Le contenu du symbole tient dans le carré de 66 % et dans le cercle de 80 %. Les repères en pointillé montrent la zone que les masques iOS et Android ne rognent pas.</div>
+      </div>
+      <div class="stack">
+        <h3>Spécifications</h3>
+        <table class="mt2">
+          <tr><th>Fichier</th><th>Format</th><th>Usage</th></tr>
+          <tr><td><b>matchday-app-icon.png</b></td><td class="mono">1024² PNG</td><td>iOS / App Store</td></tr>
+          <tr><td><b>matchday-app-icon-180.png</b></td><td class="mono">180² PNG</td><td>iPhone home screen</td></tr>
+          <tr><td><b>matchday-app-icon-512.png</b></td><td class="mono">512² PNG</td><td>Android / PWA</td></tr>
+          <tr><td><b>matchday-app-icon-192.png</b></td><td class="mono">192² PNG</td><td>Android / PWA</td></tr>
+          <tr><td><b>matchday-app-icon-maskable.png</b></td><td class="mono">1024² PNG</td><td>Android maskable</td></tr>
+          <tr><td><b>matchday-favicon.svg</b></td><td class="mono">SVG</td><td>Navigateur moderne</td></tr>
+          <tr><td><b>matchday-favicon.ico</b></td><td class="mono">ICO</td><td>16 → 256 px</td></tr>
+        </table>
+        <div class="grid2 mt3">
+          <div class="card" style="padding:4mm"><h4>iOS</h4><p class="small mt1">Icône opaque, sans transparence. Le système applique le masque arrondi. Utiliser 1024² et 180².</p></div>
+          <div class="card" style="padding:4mm"><h4>Android</h4><p class="small mt1">Version maskable : fond plein cadre, contenu réduit à 500 px pour absorber tous les masques.</p></div>
+        </div>
+        <div class="mt4">
+          <div class="kicker mb2">Favicon — tailles réelles</div>
+          <div style="display:flex;gap:7mm;align-items:flex-end;background:#fff;border:.35pt solid var(--line);border-radius:3mm;padding:4mm">
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon-48.png" style="width:48px;height:48px"><div class="caption mt1">48</div></div>
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon-32.png" style="width:32px;height:32px"><div class="caption mt1">32</div></div>
+            <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon-16.png" style="width:16px;height:16px"><div class="caption mt1">16</div></div>
+            <div style="flex:1;margin-left:4mm;border:.35pt solid var(--line);border-radius:3mm;overflow:hidden">
+              <div style="height:5mm;background:#F1EEE5;display:flex;align-items:flex-end;gap:1mm;padding:0 2mm 0">
+                <div style="width:28mm;height:4.2mm;background:#fff;border-radius:1.5mm 1.5mm 0 0;display:flex;align-items:center;gap:1mm;padding:0 1.5mm"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon-16.png" style="width:3mm;height:3mm"><span style="font-size:4.4pt;color:#5B6B7C">Matchday — Pronostics</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="caption mt2">Le favicon simplifie le M et le point pour rester lisible à 16 px. Le fichier SVG est la source ; les PNG et l'ICO sont fournis pour les navigateurs anciens.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt5">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="kicker">Écran d'accueil</div><div class="caption">Mise à l'échelle réelle d'une icône iOS</div></div>
+      <div style="background:linear-gradient(135deg,#0B1220 0%,#123B2A 60%,#0F4D3A 100%);border-radius:3mm;padding:5mm 7mm;margin-top:2mm;display:flex;align-items:flex-start;justify-content:center;gap:8mm">
+        <div style="text-align:center"><img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="width:13mm;height:13mm;border-radius:3mm;display:block"><div style="font-size:5pt;color:rgba(247,244,236,.8);margin-top:1.2mm">Matchday</div></div>
+        <div style="text-align:center"><div style="width:13mm;height:13mm;border-radius:3mm;background:rgba(247,244,236,.14)"></div><div style="font-size:5pt;color:rgba(247,244,236,.45);margin-top:1.2mm">Photos</div></div>
+        <div style="text-align:center"><div style="width:13mm;height:13mm;border-radius:3mm;background:rgba(247,244,236,.14)"></div><div style="font-size:5pt;color:rgba(247,244,236,.45);margin-top:1.2mm">Musique</div></div>
+        <div style="text-align:center"><div style="width:13mm;height:13mm;border-radius:3mm;background:rgba(247,244,236,.14)"></div><div style="font-size:5pt;color:rgba(247,244,236,.45);margin-top:1.2mm">Rappels</div></div>
+        <div style="text-align:center"><div style="width:13mm;height:13mm;border-radius:3mm;background:rgba(247,244,236,.14)"></div><div style="font-size:5pt;color:rgba(247,244,236,.45);margin-top:1.2mm">Cartes</div></div>
+      </div>
+      <div class="caption mt2">Sur l'écran d'accueil, l'icône Matchday reste reconnaissable parmi les autres apps grâce à son fond plein et à son contraste élevé.</div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">12</span></div>
+</section>
+
+<!-- 13 WEB -->
+<section class="page white" id="p13">
+  <div class="phead"><span class="m">MATCHDAY</span><span>11 · Application web</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Exemple d'application</div><h1 class="mt2" style="font-size:26pt">Le vert structure.<br>Le lime ponctue.</h1></div>
+      <p class="small" style="width:67mm">Le logo horizontal ouvre l'en-tête. Le vert marque l'onglet actif et les surfaces de marque. Le lime est réservé au bouton de validation et à la tête du classement.</p>
+    </div>
+
+    <div class="browser mt5">
+      <div class="bar"><i></i><i></i><i></i><div class="url">matchday.app / groupe / journée 12</div></div>
+      <div class="web">
+        <div class="webtop">
+          <img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" alt="Matchday">
+          <div class="webnav"><span class="active">Matchs</span><span>Classement</span><span>Mon 11</span><span>Chat</span></div>
+          <div style="width:6mm;height:6mm;border-radius:50%;background:var(--green);color:var(--cream);display:flex;align-items:center;justify-content:center;font-size:5pt;font-weight:800">AM</div>
+        </div>
+        <div class="webgrid">
+          <div class="panelwhite">
+            <div class="webtitle"><h4>La journée des derbys</h4><span>12 matchs · 4 pronos restants</span></div>
+            <div class="pills"><span class="pill active">Tous</span><span class="pill">Premier League</span><span class="pill">Ligue 1</span><span class="pill">Liga</span><span class="pill">Serie A</span><span class="pill">Bundesliga</span><span class="pill">Ligue des champions</span></div>
+            <div class="match">
+              <div class="time">18:30</div>
+              <div class="teams">
+                <div class="team"><span class="crest" style="background:#1C6FD0">PSG</span> Paris Saint-Germain</div>
+                <div class="team"><span class="crest" style="background:#2D8B57">OM</span> Olympique de Marseille</div>
+              </div>
+              <div class="scorebox"><span class="filled">2</span><span class="filled">1</span></div>
+            </div>
+            <div class="match">
+              <div class="time">21:00</div>
+              <div class="teams">
+                <div class="team"><span class="crest" style="background:#6B3FD6">ARS</span> Arsenal</div>
+                <div class="team"><span class="crest" style="background:#E0532E">LIV</span> Liverpool</div>
+              </div>
+              <div class="scorebox"><span>–</span><span>–</span></div>
+            </div>
+            <div class="match">
+              <div class="time">21:00</div>
+              <div class="teams">
+                <div class="team"><span class="crest" style="background:#C9701F">DOR</span> Borussia Dortmund</div>
+                <div class="team"><span class="crest" style="background:#B42318">BAY</span> Bayern Munich</div>
+              </div>
+              <div class="scorebox"><span>1</span><span class="filled">1</span></div>
+            </div>
+            <div class="cta">Valider mes 3 pronostics</div>
+            <div style="display:flex;justify-content:space-between;margin-top:2mm;font-size:5.2pt;color:var(--slate)"><span>Fermeture dans 2 h 14</span><span>Barème 3 / 2 / 1</span></div>
+          </div>
+          <div class="panelwhite">
+            <div class="webtitle"><h4>Classement</h4><span>Général</span></div>
+            <div class="pills"><span class="pill active">Général</span><span class="pill">L1</span><span class="pill">PL</span></div>
+            <div class="mini-rank top"><span class="pos">01</span><span class="av" style="background:var(--green);color:var(--cream)">AM</span><span class="nm">Alex M.</span><span class="pts">148</span></div>
+            <div class="mini-rank"><span class="pos">02</span><span class="av">JD</span><span class="nm">Julien D.</span><span class="pts">141</span></div>
+            <div class="mini-rank"><span class="pos">03</span><span class="av">SC</span><span class="nm">Sarah C.</span><span class="pts">136</span></div>
+            <div class="mini-rank"><span class="pos">04</span><span class="av">MB</span><span class="nm">Maxime B.</span><span class="pts">129</span></div>
+            <div class="mini-rank"><span class="pos">05</span><span class="av">LT</span><span class="nm">Léa T.</span><span class="pts">124</span></div>
+            <div class="mini-rank"><span class="pos">06</span><span class="av">NG</span><span class="nm">Nicolas G.</span><span class="pts">118</span></div>
+            <div style="margin-top:3mm;padding-top:2.5mm;border-top:.3pt solid var(--line);font-size:5.2pt;color:var(--slate)">12 joueurs · 6 championnats</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid3 mt4">
+      <div><div class="num">01</div><div class="caption mt1"><b style="color:var(--ink)">En-tête.</b> Logo horizontal à gauche, 34 mm de large. Le nom reste lisible sans dominer la navigation.</div></div>
+      <div><div class="num">02</div><div class="caption mt1"><b style="color:var(--ink)">Action.</b> Un seul bouton lime par écran. Ici, la validation des pronostics. Le reste des actions est en vert ou en encre.</div></div>
+      <div><div class="num">03</div><div class="caption mt1"><b style="color:var(--ink)">Données.</b> Scores en Inter 700 tabulaire. Le classement met la première ligne en lime, jamais tout le tableau.</div></div>
+    </div>
+
+    <div class="mt5">
+      <div class="kicker mb2">Composants de l'interface</div>
+      <div class="grid4">
+        <div class="card" style="padding:3mm"><div style="background:var(--lime);border-radius:1.5mm;text-align:center;font-size:6pt;font-weight:800;padding:2.4mm">Valider mon prono</div><div class="caption mt2">Bouton principal · lime · Inter 800</div></div>
+        <div class="card" style="padding:3mm"><div style="display:flex;gap:1.5mm;justify-content:center"><span style="width:8mm;height:8mm;border-radius:1.5mm;background:var(--ink);color:var(--cream);display:flex;align-items:center;justify-content:center;font-family:'Archivo';font-size:9pt;font-weight:800">2</span><span style="width:8mm;height:8mm;border-radius:1.5mm;border:.35pt solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Archivo';font-size:9pt;font-weight:800">1</span></div><div class="caption mt2">Saisie du score · cases 8 mm</div></div>
+        <div class="card" style="padding:3mm"><div style="display:flex;gap:1.2mm"><span style="font-size:5pt;font-weight:700;padding:.9mm 1.6mm;border-radius:6mm;background:var(--green);color:var(--cream)">L1</span><span style="font-size:5pt;font-weight:700;padding:.9mm 1.6mm;border-radius:6mm;background:var(--cream);color:var(--slate)">PL</span><span style="font-size:5pt;font-weight:700;padding:.9mm 1.6mm;border-radius:6mm;background:var(--cream);color:var(--slate)">Liga</span></div><div class="caption mt2">Filtres championnats · actif vert</div></div>
+        <div class="card" style="padding:3mm"><div class="mini-rank top" style="margin:0"><span class="pos">01</span><span class="av" style="background:var(--green);color:var(--cream)">AM</span><span class="nm">Alex M.</span><span class="pts">148</span></div><div class="caption mt2">Ligne de leader · lime · chiffres tabulaires</div></div>
+      </div>
+    </div>
+
+    <div style="background:var(--ink);border-radius:3mm;padding:5mm 6mm;display:flex;align-items:center;gap:5mm;margin-top:5mm">
+      <div style="width:3mm;height:3mm;border-radius:50%;background:var(--lime);flex:none"></div>
+      <div style="font-family:'Archivo';font-weight:700;font-size:11.5pt;line-height:1.25;color:var(--cream)">Un seul signal par écran. Le reste est au service de la lecture.</div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">13</span></div>
+</section>
+
+<!-- 14 MOBILE -->
+<section class="page" id="p14">
+  <div class="phead"><span class="m">MATCHDAY</span><span>12 · Application mobile</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Deux écrans, deux ambiances</div><h1 class="mt2" style="font-size:25pt">Saisir. Comparer.</h1></div>
+      <p class="small" style="width:73mm">Le même système fonctionne en clair et en sombre. La saisie de pronostic reste calme ; le classement met l'action et la progression en avant.</p>
+    </div>
+
+    <div class="phones mt5">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="status"><span>21:04</span><span>●●●</span></div>
+          <div class="phhead"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" alt="Matchday"><div class="av">AM</div></div>
+          <div class="ph-kicker">Journée 12 · Ligue 1</div>
+          <div class="ph-title">Ton prono<br>du soir.</div>
+          <div class="compbar"><span class="on">L1</span><span>PL</span><span>Liga</span><span>Serie A</span><span>BL</span></div>
+          <div class="matchcard">
+            <div class="mmeta"><span>18:30 · Parc des Princes</span><b>Dans 2 h 14</b></div>
+            <div class="mteam"><span class="crest" style="background:#1C6FD0;width:5mm;height:5mm">PSG</span><span class="nm">Paris SG</span><span class="sc">2</span></div>
+            <div class="mteam"><span class="crest" style="background:#2D8B57;width:5mm;height:5mm">OM</span><span class="nm">Marseille</span><span class="sc">1</span></div>
+            <div class="inputrow"><span class="lab">Ton score</span><div class="inputs"><span class="on">2</span><span class="on">1</span></div></div>
+          </div>
+          <div class="matchcard" style="margin-bottom:2mm">
+            <div class="mmeta"><span>21:00 · Emirates</span><b>À venir</b></div>
+            <div class="mteam"><span class="crest" style="background:#6B3FD6;width:5mm;height:5mm">ARS</span><span class="nm">Arsenal</span><span class="sc">–</span></div>
+            <div class="mteam"><span class="crest" style="background:#E0532E;width:5mm;height:5mm">LIV</span><span class="nm">Liverpool</span><span class="sc">–</span></div>
+          </div>
+          <div class="phonecta">Valider mon prono</div>
+          <div class="sublink">3 pronos restants cette journée</div>
+          <div class="statrow"><span>Groupe : La Cousinade</span><span>3 / 2 / 1 pts</span></div>
+        </div>
+      </div>
+
+      <div class="phone dark">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="status"><span>21:04</span><span>●●●</span></div>
+          <div class="phhead"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-dark.svg" alt="Matchday"><div class="av" style="background:var(--lime);color:var(--ink)">AM</div></div>
+          <div class="ph-kicker">La Cousinade · 12 joueurs</div>
+          <div class="ph-title">Classement<br>général.</div>
+          <div class="seg"><span class="on">Général</span><span>Ligue 1</span><span>PL</span></div>
+          <div class="rank-list">
+            <div class="rank first"><span class="p">01</span><span class="a">AM</span><span class="n">Alex M.</span><span class="s">148</span></div>
+            <div class="rank"><span class="p">02</span><span class="a">JD</span><span class="n">Julien D.</span><span class="s">141</span></div>
+            <div class="rank"><span class="p">03</span><span class="a">SC</span><span class="n">Sarah C.</span><span class="s">136</span></div>
+            <div class="rank"><span class="p">04</span><span class="a">MB</span><span class="n">Maxime B.</span><span class="s">129</span></div>
+            <div class="rank"><span class="p">05</span><span class="a">LT</span><span class="n">Léa T.</span><span class="s">124</span></div>
+            <div class="rank"><span class="p">06</span><span class="a">NG</span><span class="n">Nicolas G.</span><span class="s">118</span></div>
+            <div class="rank"><span class="p">07</span><span class="a">CB</span><span class="n">Camille B.</span><span class="s">112</span></div>
+          </div>
+          <div class="sublink" style="margin-top:2mm">Voir les 12 joueurs</div>
+          <div class="statrow"><span>Prochaine journée : sam. 21 nov.</span><span>+3 pts</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid3 mt5">
+      <div><div class="num">01</div><div class="caption mt1"><b style="color:var(--ink)">Saisie.</b> Le score saisi est en encre pleine ; le bouton lime est l'unique action. Les autres matchs restent discrets.</div></div>
+      <div><div class="num">02</div><div class="caption mt1"><b style="color:var(--ink)">Classement.</b> La première ligne est en lime, les suivantes en neutre. Les points sont en chiffres tabulaires.</div></div>
+      <div><div class="num">03</div><div class="caption mt1"><b style="color:var(--ink)">Mode sombre.</b> Le vert profond devient l'encre, la craie devient le texte. Le lime reste le seul signal.</div></div>
+    </div>
+
+    <div class="mt5">
+      <div class="kicker mb2">Composants mobiles</div>
+      <div class="grid3">
+        <div class="card" style="padding:3.5mm">
+          <div style="display:flex;gap:2mm"><span style="width:10mm;height:10mm;border-radius:2mm;background:var(--ink);color:var(--cream);display:flex;align-items:center;justify-content:center;font-family:'Archivo';font-size:11pt;font-weight:800">2</span><span style="width:10mm;height:10mm;border-radius:2mm;background:var(--ink);color:var(--cream);display:flex;align-items:center;justify-content:center;font-family:'Archivo';font-size:11pt;font-weight:800">1</span></div>
+          <div class="caption mt2"><b style="color:var(--ink)">Score.</b> Cases 10 mm, chiffres Archivo 800, contraste 17:1.</div>
+        </div>
+        <div class="card" style="padding:3.5mm">
+          <div style="background:var(--lime);border-radius:2mm;text-align:center;font-size:7pt;font-weight:800;padding:3mm">Valider mon prono</div>
+          <div class="caption mt2"><b style="color:var(--ink)">CTA.</b> Hauteur 12 mm, rayon 2 mm, un seul par écran.</div>
+        </div>
+        <div class="card" style="padding:3.5mm">
+          <div style="background:var(--ink);border-radius:2mm;padding:2mm 2.5mm;display:flex;align-items:center;gap:2mm;color:var(--cream)"><span style="font-size:5pt;font-weight:800;width:4mm">01</span><span style="width:6mm;height:6mm;border-radius:50%;background:var(--lime);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:4.4pt;font-weight:800">AM</span><span style="font-size:5.6pt;font-weight:700;flex:1">Alex M.</span><span style="font-family:'Archivo';font-size:6.6pt;font-weight:800;color:var(--lime)">148</span></div>
+          <div class="caption mt2"><b style="color:var(--ink)">Leader.</b> En mode sombre, le lime passe du fond au texte.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:var(--green);border-radius:3mm;padding:5mm 6mm;display:flex;align-items:center;gap:5mm;margin-top:5mm;color:var(--cream)">
+      <div style="width:3mm;height:3mm;border-radius:50%;background:var(--lime);flex:none"></div>
+      <div style="font-family:'Archivo';font-weight:700;font-size:11.5pt;line-height:1.25">Le clair pour saisir. Le sombre pour comparer. Le lime pour agir.</div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">14</span></div>
+</section>
+
+<!-- 15 FILES -->
+<section class="page white" id="p15">
+  <div class="phead"><span class="m">MATCHDAY</span><span>13 · Fichiers livrés</span></div>
+  <div class="pbody">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="kicker">Kit de marque · v1.0</div><h1 class="mt2" style="font-size:26pt">Tout est prêt<br>à l'emploi.</h1></div>
+      <p class="small" style="width:72mm">Les logos sont vectoriels, les icônes sont exportées aux tailles natives, les polices sont incluses. L'archive <b>matchday-brand-kit.zip</b> reprend l'arborescence complète.</p>
+    </div>
+
+    <div class="manifest-groups mt5">
+      <div class="mgroup">
+        <h4>Logos — SVG vectoriel</h4>
+        <div class="item"><span>matchday-logo-horizontal.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-horizontal-dark.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-horizontal-mono-black.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-horizontal-mono-white.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-stacked.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-stacked-dark.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-stacked-mono-black.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-stacked-mono-white.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-wordmark.svg (+ dark / mono)</span><span>SVG</span></div>
+        <div class="item"><span>matchday-symbol.svg (+ dark / mono)</span><span>SVG</span></div>
+        <div class="item"><span>matchday-logo-horizontal.png</span><span>PNG 2400 px</span></div>
+        <div class="item"><span>matchday-logo-stacked.png</span><span>PNG 1200 px</span></div>
+      </div>
+      <div class="mgroup">
+        <h4>Icônes & favicons</h4>
+        <div class="item"><span>matchday-app-icon.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-app-icon.png</span><span>PNG 1024²</span></div>
+        <div class="item"><span>matchday-app-icon-maskable.png</span><span>PNG 1024²</span></div>
+        <div class="item"><span>matchday-app-icon-512.png</span><span>PNG 512²</span></div>
+        <div class="item"><span>matchday-app-icon-192.png</span><span>PNG 192²</span></div>
+        <div class="item"><span>matchday-app-icon-180.png</span><span>PNG 180²</span></div>
+        <div class="item"><span>matchday-favicon.svg</span><span>SVG</span></div>
+        <div class="item"><span>matchday-favicon-48.png</span><span>PNG 48²</span></div>
+        <div class="item"><span>matchday-favicon-32.png</span><span>PNG 32²</span></div>
+        <div class="item"><span>matchday-favicon-16.png</span><span>PNG 16²</span></div>
+        <div class="item"><span>matchday-favicon.ico</span><span>ICO multi</span></div>
+        <div class="item"><span>matchday-symbol.png (+ dark / mono)</span><span>PNG 1024²</span></div>
+      </div>
+    </div>
+
+    <div class="grid2 mt4" style="grid-template-columns:1fr 1fr">
+      <div class="mgroup">
+        <h4>Polices & licences</h4>
+        <div class="item"><span>Archivo-ExtraBold.ttf</span><span>TTF</span></div>
+        <div class="item"><span>Archivo-Bold.ttf</span><span>TTF</span></div>
+        <div class="item"><span>Inter-Regular / Medium / SemiBold / Bold / ExtraBold</span><span>TTF</span></div>
+        <div class="item"><span>OFL-Archivo.txt · OFL-Inter.txt</span><span>TXT</span></div>
+        <div class="item"><span>fonts.css</span><span>CSS</span></div>
+      </div>
+      <div class="mgroup">
+        <h4>Guide & aperçu</h4>
+        <div class="item"><span>matchday-brand-guide.pdf</span><span>PDF A4</span></div>
+        <div class="item"><span>matchday-brand-board.png</span><span>PNG 2400×1600</span></div>
+        <div class="item"><span>matchday-brand-kit.zip</span><span>ZIP</span></div>
+        <div class="item"><span>README.md</span><span>MD</span></div>
+        <div class="item"><span>index.html</span><span>HTML</span></div>
+      </div>
+    </div>
+
+    <div class="endnote mt4">
+      <img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-dark.svg" alt="">
+      <div>
+        <div class="kicker" style="color:var(--lime)">Colophon</div>
+        <p class="mt1"><b>Matchday — Guide d'identité visuelle, édition 1.0.</b> Conçu en novembre 2026. Logotype : Archivo ExtraBold 800, interlettrage −3 %, converti en courbes. Texte : Inter 400–700. Polices sous SIL Open Font License 1.1. Couleurs CMJN converties depuis le RVB sans profil ICC. Les noms et formats listés ci-dessus correspondent exactement au dossier <b>brand/</b> livré avec ce guide.</p>
+      </div>
+    </div>
+
+    <div class="mt4">
+      <div class="kicker mb2">Planche contact des variantes</div>
+      <div class="grid4">
+        <div class="panel" style="height:17mm;background:var(--cream);border:.35pt solid var(--line)"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal.svg" style="width:42mm"></div>
+        <div class="panel" style="height:17mm;background:var(--ink);border:0"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-horizontal-dark.svg" style="width:42mm"></div>
+        <div class="panel" style="height:17mm;background:var(--cream);border:.35pt solid var(--line)"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked.svg" style="height:14mm"></div>
+        <div class="panel" style="height:17mm;background:var(--ink);border:0"><img src="http://127.0.0.1:8766/brand/logos/matchday-logo-stacked-dark.svg" style="height:14mm"></div>
+        <div class="panel" style="height:17mm;background:var(--cream);border:.35pt solid var(--line)"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol.svg" style="height:12mm"></div>
+        <div class="panel" style="height:17mm;background:var(--green);border:0"><img src="http://127.0.0.1:8766/brand/logos/matchday-symbol-mono-white.svg" style="height:12mm"></div>
+        <div class="panel" style="height:17mm;background:var(--cream);border:.35pt solid var(--line)"><img src="http://127.0.0.1:8766/brand/icons/matchday-app-icon.svg" style="height:13mm;border-radius:3mm"></div>
+        <div class="panel" style="height:17mm;background:var(--cream);border:.35pt solid var(--line)"><img src="http://127.0.0.1:8766/brand/icons/matchday-favicon.svg" style="height:9mm"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pfoot"><span>Matchday — Identité visuelle 1.0</span><span class="page-no">15</span></div>
+</section>
+
+</body>
+</html>
