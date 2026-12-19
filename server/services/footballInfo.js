@@ -6,7 +6,11 @@ import { createTtlCache } from '../lib/ttlCache.js';
 import { extractResults } from './bsd.js';
 
 const BASE_URL = process.env.BSD_BASE_URL || 'https://sports.bzzoiro.com';
-const TOKEN = process.env.BSD_API_TOKEN?.trim();
+// BSD_READ_TOKEN : lecture seule (fiches club, compos…) sans déclencher la sync
+// de démarrage, qui ne regarde que BSD_API_TOKEN. Utile en préprod.
+const TOKEN = (process.env.BSD_READ_TOKEN?.trim() || process.env.BSD_API_TOKEN?.trim()) || '';
+
+export const FOOTBALL_INFO_DISABLED = 'FOOTBALL_INFO_DISABLED';
 const TIMEOUT_MS = Number(process.env.BSD_TIMEOUT_MS) || 12000;
 
 const MIN = 60_000;
@@ -15,7 +19,9 @@ const HOUR = 60 * MIN;
 const cache = createTtlCache({ maxEntries: 800 });
 
 async function bsdGet(path, params = {}) {
-  if (!TOKEN) throw Object.assign(new Error('BSD_API_TOKEN manquant'), { status: 503 });
+  if (!TOKEN) {
+    throw Object.assign(new Error('Aucun token BSD (BSD_READ_TOKEN ou BSD_API_TOKEN)'), { code: FOOTBALL_INFO_DISABLED });
+  }
   const url = new URL(`${BASE_URL}${path}`);
   for (const [k, v] of Object.entries(params)) {
     if (v != null && v !== '') url.searchParams.set(k, v);

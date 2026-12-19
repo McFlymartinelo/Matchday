@@ -35,6 +35,7 @@ Dans `.env.preprod`, à partir du `.env` de prod :
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | **vides** |
 | `NOTIFICATION_MORNING_ENABLED` | `false` |
 | `BSD_API_TOKEN` / `SYNC_SECRET` | **vides** |
+| `BSD_READ_TOKEN` | token BSD (celui de prod convient) : fiches club et onglets du match, sans sync |
 | `SMTP_*` | recopier ceux de prod (pour recevoir ton OTP) |
 
 Référence complète : `.env.preprod.example`.

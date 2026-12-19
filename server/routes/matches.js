@@ -237,7 +237,11 @@ function matchPhase(match) {
   return 'upcoming';
 }
 
-function bsdUnavailable(res) {
+function bsdUnavailable(res, err) {
+  if (err?.code === footballInfo.FOOTBALL_INFO_DISABLED) {
+    return res.status(503).json({ error: 'Infos football non activées sur ce serveur.' });
+  }
+  console.warn('[football] BSD indisponible :', err?.message);
   return res.status(502).json({ error: 'Données football indisponibles pour le moment' });
 }
 
@@ -249,8 +253,8 @@ router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (
   let club;
   try {
     club = await footballInfo.getClub(teamId);
-  } catch {
-    return bsdUnavailable(res);
+  } catch (err) {
+    return bsdUnavailable(res, err);
   }
   if (!club) return res.status(404).json({ error: 'Club introuvable' });
 
@@ -319,8 +323,8 @@ router.get('/:groupId/matches/:matchId/insights/:kind', authRequired, groupMembe
     }
     const h2h = await footballInfo.getH2h(match.bsd_event_id, teams);
     return res.json({ available: true, phase, ...h2h });
-  } catch {
-    return bsdUnavailable(res);
+  } catch (err) {
+    return bsdUnavailable(res, err);
   }
 });
 

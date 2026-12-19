@@ -219,16 +219,17 @@ async function renderClub(root, page, seq) {
     const standingPromise = page.standing === undefined && page.competitionId
       ? hooks.loadStanding(page.groupId, page.competitionId, page.teamId, page.teamName).catch(() => null)
       : Promise.resolve(page.standing ?? null);
-    try {
-      const [data, standing] = await Promise.all([football.club(page.groupId, page.teamId), standingPromise]);
-      page.data = data;
-      page.standing = standing;
-    } catch (err) {
-      if (!isCurrent(seq)) return;
-      root.querySelector('#fp-body').innerHTML = emptyHtml(escapeHtml(err.message));
+    const [club, standing] = await Promise.allSettled([football.club(page.groupId, page.teamId), standingPromise]);
+    if (!isCurrent(seq)) return;
+    page.standing = standing.status === 'fulfilled' ? standing.value : null;
+    if (club.status === 'rejected') {
+      // Sans BSD : on garde l'en-tête avec le classement, et on explique le reste.
+      root.innerHTML = clubShellHtml(page);
+      bindShell(root, page);
+      root.querySelector('#fp-body').innerHTML = emptyHtml(escapeHtml(club.reason?.message ?? 'Erreur'));
       return;
     }
-    if (!isCurrent(seq)) return;
+    page.data = club.value;
     renderTop();
   }
 }
