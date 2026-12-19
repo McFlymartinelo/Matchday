@@ -1,5 +1,7 @@
 import { auth, groups, standings, specialBets, showToast, compLogoHtml, escapeHtml } from './api.js';
 import { getTheme, setTheme } from './theme.js';
+import { notificationsEnabled } from './notifications.js';
+import { menuIcon, userBadgeHtml } from './accountMenu.js';
 
 import { computeBadges, formatRankingExport } from './badges.js';
 
@@ -20,6 +22,22 @@ import {
 
 
 export { AVATAR_GROUPS };
+
+const svg = (d, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PENCIL_ICON = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 15);
+const CHEVRON_ICON = `<span class="settings-chevron">${svg('<path d="M9 6l6 6-6 6"/>')}</span>`;
+const BELL_ICON = svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', 18);
+const LOCK_ICON = `<span class="champion-bet-lock" role="img" aria-label="Verrouillé">${svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}</span>`;
+// Garde le sélecteur de thème du profil aligné quand le thème change ailleurs (menu du compte).
+window.addEventListener('matchday:theme', (e) => {
+  document.querySelectorAll('.settings-card .seg-option[data-theme]').forEach(b => {
+    const on = b.dataset.theme === e.detail;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+});
+
+const SHARE_ICON = svg('<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>', 18);
 
 
 
@@ -162,236 +180,199 @@ export async function renderProfile(el, state, renderApp) {
 
 
   const badges = computeBadges({ ...bilan, rank: bilan.rank, memberCount: bilan.memberCount, xiPoints: bilan.xiPoints });
-
-  const color = state.user.profileColor || '#6B3FD6';
-
-  const barWidth = bilan.scoredCount > 0
-
-    ? Math.round(((bilan.exactCount + bilan.diffCount + bilan.winnerCount) / bilan.scoredCount) * 100)
-
-    : 0;
-
-
+  const observer = !!bilan.excludeFromStandings;
+  const segments = [
+    { key: 'exact', label: 'Exact', n: bilan.exactCount },
+    { key: 'diff', label: 'Écart', n: bilan.diffCount },
+    { key: 'winner', label: '1N2', n: bilan.winnerCount },
+    { key: 'miss', label: 'Raté', n: bilan.missCount },
+  ];
+  const segTotal = segments.reduce((s, x) => s + (x.n || 0), 0);
+  const avg = String(bilan.avgPerMatch ?? '0.00').replace('.', ',');
 
   let selectedAvatar = state.user.avatar || '⚽';
-
   let selectedColor = state.user.profileColor || '#6B3FD6';
-
   let activeAvatarTab = detectInitialTab(selectedAvatar);
-
   let clubCompFilter = null;
 
-
-
   el.innerHTML = `
-
-    <div class="section-card profile-hero">
-
+    <section class="profile-hero" aria-label="Mon profil">
       <div class="profile-hero-row">
-
-        <div class="profile-avatar-lg ${isClubAvatar(selectedAvatar) ? 'profile-avatar-club' : ''}" id="profile-avatar-preview" style="background:${color}">
-
-          ${renderAvatarHtml(selectedAvatar, state.user.displayName, color)}
-
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar-lg ${isClubAvatar(selectedAvatar) ? 'profile-avatar-club' : ''}" id="profile-avatar-preview" style="background:${selectedColor}">
+            ${renderAvatarHtml(selectedAvatar, state.user.displayName, selectedColor)}
+          </div>
+          <button type="button" class="profile-avatar-edit" data-open-perso aria-label="Changer l'avatar et la couleur">${PENCIL_ICON}</button>
         </div>
-
         <div class="profile-hero-info">
-
-          <div class="profile-name-edit" id="profile-name-display" title="Clique pour modifier">${escapeHtml(state.user.displayName)}</div>
-
-          <input class="profile-name-input hidden" id="profile-name-input" value="${escapeHtml(state.user.displayName)}">
-
-          <div class="profile-hint">Clique sur ton pseudo pour le modifier</div>
-
-          <div class="profile-role-pill">${bilan.excludeFromStandings ? 'observateur' : 'joueur'}</div>
-
+          <button type="button" class="profile-name-edit" id="profile-name-display" aria-label="Modifier le pseudo">
+            <span id="profile-name-text">${escapeHtml(state.user.displayName)}</span>${PENCIL_ICON}
+          </button>
+          <input class="profile-name-input hidden" id="profile-name-input" aria-label="Pseudo" value="${escapeHtml(state.user.displayName)}">
+          <div class="profile-pills">
+            <span class="profile-role-pill ${observer ? '' : 'is-player'}">${observer ? 'Observateur' : 'Joueur'}</span>
+            <span class="profile-group-pill">${escapeHtml(state.group?.name ?? '')}</span>
+          </div>
         </div>
-
       </div>
-
-    </div>
-
-
+      <div class="profile-kpis">
+        <div class="profile-kpi">
+          <span class="profile-kpi-value">${observer ? '—' : `#${bilan.rank}<small> / ${bilan.memberCount}</small>`}</span>
+          <span class="profile-kpi-label">${observer ? 'Hors classement' : 'Classement'}</span>
+        </div>
+        <div class="profile-kpi is-accent">
+          <span class="profile-kpi-value">${bilan.totalPoints}</span>
+          <span class="profile-kpi-label">Points</span>
+          ${bilan.xiPoints ? `<span class="profile-kpi-note">dont +${bilan.xiPoints} Mon 11</span>` : ''}
+        </div>
+        <div class="profile-kpi">
+          <span class="profile-kpi-value">${avg}</span>
+          <span class="profile-kpi-label">Pts / match</span>
+          <span class="profile-kpi-note">sur ${bilan.scoredCount} pronos</span>
+        </div>
+      </div>
+    </section>
 
     <div class="section-card">
-
-      <div class="section-head"><div class="jn">Mon bilan</div></div>
-
-      <div class="bilan-grid">
-
-        <div class="bilan-stat">
-
-          <div class="bilan-value">${bilan.excludeFromStandings ? '—' : `#${bilan.rank} <span class="bilan-sub">/ ${bilan.memberCount}</span>`}</div>
-
-          <div class="bilan-label">${bilan.excludeFromStandings ? 'Observateur' : 'Classement'}</div>
-
-        </div>
-
-        <div class="bilan-stat highlight">
-
-          <div class="bilan-value">${bilan.totalPoints}</div>
-
-          <div class="bilan-label">Points${bilan.xiPoints ? ` <span class="bilan-xi">(+${bilan.xiPoints} 11)</span>` : ''}</div>
-
-        </div>
-
-        <div class="bilan-stat">
-
-          <div class="bilan-value">${bilan.avgPerMatch}</div>
-
-          <div class="bilan-label">Moy./match</div>
-
-        </div>
-
+      <div class="section-head">
+        <div class="jn">Ma saison</div>
+        <span class="season-precision">Précision <b>${bilan.precision} %</b></span>
       </div>
-
-      <div class="bilan-breakdown">
-
-        <div class="breakdown-item exact"><span class="breakdown-n">${bilan.exactCount}</span><span class="breakdown-l">Exact</span></div>
-
-        <div class="breakdown-item diff"><span class="breakdown-n">${bilan.diffCount}</span><span class="breakdown-l">Écart</span></div>
-
-        <div class="breakdown-item winner"><span class="breakdown-n">${bilan.winnerCount}</span><span class="breakdown-l">1N2</span></div>
-
-        <div class="breakdown-item miss"><span class="breakdown-n">${bilan.missCount}</span><span class="breakdown-l">Raté</span></div>
-
+      <div class="season-bar" role="img" aria-label="${segments.map(s => `${s.n} ${s.label}`).join(', ')}">
+        ${segTotal > 0
+          ? segments.filter(s => s.n > 0).map(s => `<span class="season-seg ${s.key}" style="width:${(s.n / segTotal) * 100}%"></span>`).join('')
+          : ''}
       </div>
-
-      <div class="precision-bar-wrap">
-
-        <div class="precision-bar" style="width:${barWidth}%"></div>
-
+      <div class="season-legend">
+        ${segments.map(s => `
+          <div class="season-legend-item">
+            <span class="season-legend-n">${s.n}</span>
+            <span class="season-legend-l"><i class="season-dot ${s.key}" aria-hidden="true"></i>${s.label}</span>
+          </div>`).join('')}
       </div>
-
-      <div class="precision-text">
-
-        Précision ${bilan.precision}% · ${bilan.scoredCount} pronos notés sur ${bilan.finishedMatches} matchs terminés
-
-      </div>
-
+      <p class="season-foot">${bilan.scoredCount} pronos notés sur ${bilan.finishedMatches} matchs terminés</p>
     </div>
-
-
-
-    <div class="section-card">
-
-      <div class="section-head"><div class="jn">Vainqueur de saison</div></div>
-
-      <p class="profile-desc" id="champion-bets-desc">Choisis le futur champion (et le vainqueur de LDC). Bon vainqueur = <strong>+5 pts</strong> en fin de saison.</p>
-
-      <div id="champion-bets" class="champion-bets"></div>
-
-    </div>
-
-
 
     ${badges.length ? `
-
     <div class="section-card">
-
       <div class="section-head"><div class="jn">Badges</div></div>
-
       <div class="badges-row">
-
         ${badges.map(b => `<div class="badge-pill">${b.emoji} ${b.label}</div>`).join('')}
-
       </div>
-
     </div>` : ''}
 
-
-
     <div class="section-card">
-
-      <div class="section-head"><div class="jn">Partager le classement</div></div>
-
-      <p class="profile-desc">Copie un résumé texte du classement du groupe actuel.</p>
-
-      <button class="btn btn-primary" id="copy-ranking">📋 Copier le classement</button>
-
+      <div class="section-head"><div class="jn">Vainqueurs de saison</div><span class="champion-bets-bonus">+5 pts</span></div>
+      <p class="profile-desc" id="champion-bets-desc"></p>
+      <div id="champion-bets" class="champion-bets"></div>
     </div>
 
-
-
-    <div class="section-card">
-
-      <div class="section-head"><div class="jn">Choisis ton avatar</div></div>
-
-      <div class="avatar-tabs" id="avatar-tabs">
-
-        ${AVATAR_GROUPS.map(g => `
-
-          <button type="button" class="avatar-tab ${activeAvatarTab === g.id ? 'active' : ''}" data-tab="${g.id}">
-
-            ${g.icon} ${g.label}
-
-          </button>
-
-        `).join('')}
-
+    <div class="section-card settings-card">
+      <button type="button" class="settings-row" data-open-perso>
+        <span class="settings-icon" id="settings-avatar">${userBadgeHtml(state.user)}</span>
+        <span class="settings-label">Avatar &amp; couleur</span>
+        ${CHEVRON_ICON}
+      </button>
+      <button type="button" class="settings-row" id="settings-notifications">
+        <span class="settings-icon">${BELL_ICON}</span>
+        <span class="settings-label">Rappels de match</span>
+        <span class="settings-value">${notificationsEnabled() ? 'Activés' : 'Désactivés'}</span>
+        ${CHEVRON_ICON}
+      </button>
+      <div class="settings-row is-static">
+        <span class="settings-icon">${menuIcon('theme')}</span>
+        <span class="settings-label">Thème</span>
+        <span class="seg" role="group" aria-label="Thème">
+          ${['light', 'dark'].map(v => `<button type="button" class="seg-option ${getTheme() === v ? 'active' : ''}" data-theme="${v}" aria-pressed="${getTheme() === v}">${v === 'light' ? 'Clair' : 'Sombre'}</button>`).join('')}
+        </span>
       </div>
-
-      <div id="avatar-panel"></div>
-
+      <button type="button" class="settings-row" id="copy-ranking">
+        <span class="settings-icon">${SHARE_ICON}</span>
+        <span class="settings-label">Copier le classement</span>
+        ${CHEVRON_ICON}
+      </button>
+      <button type="button" class="settings-row danger" id="settings-logout">
+        <span class="settings-icon">${menuIcon('logout')}</span>
+        <span class="settings-label">Se déconnecter</span>
+      </button>
     </div>
-
-
-
-    <div class="section-card">
-
-      <div class="section-head"><div class="jn">Apparence</div></div>
-
-      <p class="profile-desc">Thème de l'application (clair ou sombre).</p>
-
-      <div class="theme-toggle">
-
-        <button type="button" class="theme-option ${getTheme() === 'light' ? 'active' : ''}" data-theme="light">☀️ Clair</button>
-
-        <button type="button" class="theme-option ${getTheme() === 'dark' ? 'active' : ''}" data-theme="dark">🌙 Sombre</button>
-
-      </div>
-
-    </div>
-
-
-
-    <div class="section-card">
-
-      <div class="section-head"><div class="jn">Choisis ta couleur</div></div>
-
-      <div class="color-picker" id="color-picker">
-
-        ${PROFILE_COLORS.map(c => `
-
-          <div class="color-swatch ${c === state.user.profileColor ? 'active' : ''}" data-color="${c}" style="background:${c}"></div>
-
-        `).join('')}
-
-      </div>
-
-      <div class="custom-color-row">
-
-        <label class="custom-color-label">Couleur personnalisée</label>
-
-        <input type="color" id="custom-color" value="${state.user.profileColor || '#6B3FD6'}">
-
-      </div>
-
-    </div>
-
   `;
 
+  // Feuille « Avatar & couleur » (une seule instance, attachée au body)
+  document.getElementById('perso-modal')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="modal-overlay hidden" id="perso-modal">
+      <div class="modal-sheet perso-sheet" role="dialog" aria-modal="true" aria-labelledby="perso-title">
+        <div class="modal-head">
+          <div class="jn" id="perso-title">Avatar &amp; couleur</div>
+          <button type="button" class="btn btn-primary perso-done" id="perso-done">OK</button>
+        </div>
+        <div class="perso-preview">
+          <div class="profile-avatar-lg perso-avatar ${isClubAvatar(selectedAvatar) ? 'profile-avatar-club' : ''}" id="perso-avatar-preview" style="background:${selectedColor}">
+            ${renderAvatarHtml(selectedAvatar, state.user.displayName, selectedColor)}
+          </div>
+          <div class="perso-preview-text">
+            <strong>${escapeHtml(state.user.displayName)}</strong>
+            <span>Aperçu en direct</span>
+          </div>
+        </div>
+        <div class="perso-label">Couleur</div>
+        <div class="color-picker" id="color-picker">
+          ${PROFILE_COLORS.map(c => `
+            <button type="button" class="color-swatch ${c === selectedColor ? 'active' : ''}" data-color="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>
+          `).join('')}
+          <label class="color-swatch color-custom" title="Couleur personnalisée">
+            <span class="sr-only">Couleur personnalisée</span>
+            <input type="color" id="custom-color" value="${selectedColor}">
+          </label>
+        </div>
+        <div class="perso-label">Avatar</div>
+        <div class="avatar-tabs" id="avatar-tabs">
+          ${AVATAR_GROUPS.map(g => `
+            <button type="button" class="avatar-tab ${activeAvatarTab === g.id ? 'active' : ''}" data-tab="${g.id}">
+              ${g.icon} ${g.label}
+            </button>
+          `).join('')}
+        </div>
+        <div id="avatar-panel"></div>
+      </div>
+    </div>
+  `);
 
-
+  const persoModal = document.getElementById('perso-modal');
   const nameDisplay = document.getElementById('profile-name-display');
-
+  const nameText = document.getElementById('profile-name-text');
   const nameInput = document.getElementById('profile-name-input');
-
-  const avatarPreview = document.getElementById('profile-avatar-preview');
-
   const avatarPanel = document.getElementById('avatar-panel');
+  let persoDirty = false;
 
+  function paintPreviews() {
+    const club = isClubAvatar(selectedAvatar);
+    for (const id of ['profile-avatar-preview', 'perso-avatar-preview']) {
+      const node = document.getElementById(id);
+      if (!node) continue;
+      node.classList.toggle('profile-avatar-club', club);
+      node.style.background = club ? '' : selectedColor;
+      node.innerHTML = renderAvatarHtml(selectedAvatar, state.user.displayName, selectedColor);
+    }
+    const settingsAvatar = document.getElementById('settings-avatar');
+    if (settingsAvatar) settingsAvatar.innerHTML = userBadgeHtml(state.user);
+  }
 
+  function openPerso() {
+    persoModal.classList.remove('hidden');
+    document.getElementById('perso-done').focus();
+  }
+
+  function closePerso() {
+    persoModal.classList.add('hidden');
+    if (persoDirty) { persoDirty = false; renderApp(); }
+  }
+
+  document.querySelectorAll('[data-open-perso]').forEach(btn => { btn.onclick = openPerso; });
+  document.getElementById('perso-done').onclick = closePerso;
+  persoModal.addEventListener('click', (e) => { if (e.target === persoModal) closePerso(); });
+  persoModal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePerso(); });
 
   function paintAvatarPanel() {
 
@@ -496,201 +477,130 @@ export async function renderProfile(el, state, renderApp) {
 
 
   async function selectAvatar(value) {
-
     selectedAvatar = value;
-
-    document.querySelectorAll('.avatar-choice, .avatar-club-choice').forEach(b => {
-
+    document.querySelectorAll('#perso-modal .avatar-choice, #perso-modal .avatar-club-choice').forEach(b => {
       b.classList.toggle('active', b.dataset.avatar === value);
-
     });
-
-    avatarPreview.classList.toggle('profile-avatar-club', isClubAvatar(value));
-
-    avatarPreview.innerHTML = renderAvatarHtml(value, state.user.displayName, selectedColor);
-
-    await auth.updateProfile({ avatar: value });
-
-    state.user = await auth.me();
-
-    showToast('Avatar mis à jour ✓');
-
-    renderApp();
-
+    try {
+      await auth.updateProfile({ avatar: value });
+      state.user = await auth.me();
+      persoDirty = true;
+      paintPreviews();
+      showToast('Avatar mis à jour ✓');
+    } catch (err) {
+      showToast(err.message || 'Avatar non enregistré');
+    }
   }
-
-
 
   function bindAvatarChoices() {
-
     avatarPanel.querySelectorAll('[data-avatar]').forEach(btn => {
-
       btn.onclick = () => selectAvatar(btn.dataset.avatar);
-
     });
-
   }
 
-
-
   paintAvatarPanel();
-
   bindAvatarChoices();
 
-
-
   document.querySelectorAll('#avatar-tabs .avatar-tab').forEach(tab => {
-
     tab.onclick = () => {
-
       activeAvatarTab = tab.dataset.tab;
-
       document.querySelectorAll('#avatar-tabs .avatar-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === activeAvatarTab));
-
       paintAvatarPanel();
-
       bindAvatarChoices();
-
     };
-
   });
-
-
 
   nameDisplay.onclick = () => {
-
     nameDisplay.classList.add('hidden');
-
     nameInput.classList.remove('hidden');
-
     nameInput.focus();
-
     nameInput.select();
-
   };
-
-
 
   const saveName = async () => {
-
     const val = nameInput.value.trim();
-
     if (val && val !== state.user.displayName) {
-
-      await auth.updateProfile({ displayName: val });
-
-      state.user = await auth.me();
-
-      showToast('Pseudo mis à jour ✓');
-
+      try {
+        await auth.updateProfile({ displayName: val });
+        state.user = await auth.me();
+        showToast('Pseudo mis à jour ✓');
+      } catch (err) {
+        showToast(err.message || 'Pseudo non enregistré');
+      }
     }
-
+    nameInput.value = state.user.displayName;
     nameInput.classList.add('hidden');
-
     nameDisplay.classList.remove('hidden');
-
-    nameDisplay.textContent = state.user.displayName;
-
+    nameText.textContent = state.user.displayName;
   };
-
-
 
   nameInput.onblur = saveName;
-
   nameInput.onkeydown = (e) => {
-
     if (e.key === 'Enter') nameInput.blur();
-
     if (e.key === 'Escape') { nameInput.value = state.user.displayName; nameInput.blur(); }
-
   };
 
-
-
-  document.querySelectorAll('#color-picker .color-swatch').forEach(s => {
-
-    s.onclick = async () => {
-
-      selectedColor = s.dataset.color;
-
-      document.querySelectorAll('#color-picker .color-swatch').forEach(x => x.classList.remove('active'));
-
-      s.classList.add('active');
-
-      document.getElementById('custom-color').value = selectedColor;
-
-      if (!isClubAvatar(selectedAvatar)) avatarPreview.style.background = selectedColor;
-
-      await auth.updateProfile({ profileColor: selectedColor });
-
+  async function saveColor(value) {
+    selectedColor = value;
+    document.querySelectorAll('#color-picker .color-swatch[data-color]').forEach(x => x.classList.toggle('active', x.dataset.color === value));
+    document.getElementById('custom-color').value = value;
+    try {
+      await auth.updateProfile({ profileColor: value });
       state.user = await auth.me();
-
+      persoDirty = true;
+      paintPreviews();
       showToast('Couleur mise à jour ✓');
+    } catch (err) {
+      showToast(err.message || 'Couleur non enregistrée');
+    }
+  }
 
-      renderApp();
-
-    };
-
+  document.querySelectorAll('#color-picker .color-swatch[data-color]').forEach(s => {
+    s.onclick = () => saveColor(s.dataset.color);
   });
+  document.getElementById('custom-color').onchange = (e) => saveColor(e.target.value);
 
-
-
-  document.getElementById('custom-color').onchange = async (e) => {
-
-    selectedColor = e.target.value;
-
-    document.querySelectorAll('#color-picker .color-swatch').forEach(x => x.classList.remove('active'));
-
-    if (!isClubAvatar(selectedAvatar)) avatarPreview.style.background = selectedColor;
-
-    await auth.updateProfile({ profileColor: selectedColor });
-
-    state.user = await auth.me();
-
-    showToast('Couleur mise à jour ✓');
-
-    renderApp();
-
-  };
-
-
-
-  document.querySelectorAll('.theme-option').forEach(btn => {
+  document.querySelectorAll('.settings-card .seg-option[data-theme]').forEach(btn => {
     btn.onclick = () => {
       setTheme(btn.dataset.theme);
-      document.querySelectorAll('.theme-option').forEach(b => b.classList.toggle('active', b.dataset.theme === btn.dataset.theme));
-      showToast(btn.dataset.theme === 'dark' ? 'Mode sombre activé 🌙' : 'Mode clair activé ☀️');
-      renderApp();
+      document.querySelectorAll('.settings-card .seg-option[data-theme]').forEach(b => {
+        const on = b.dataset.theme === btn.dataset.theme;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
     };
   });
 
-
-
-  document.getElementById('copy-ranking').onclick = async () => {
-
-    const text = formatRankingExport(state.group.name, ranking);
-
-    try {
-
-      await navigator.clipboard.writeText(text);
-
-      showToast('Classement copié ! 📋');
-
-    } catch {
-
-      showToast('Impossible de copier');
-
-    }
-
+  document.getElementById('settings-notifications').onclick = () => {
+    // Le panneau des rappels est ancré sur la cloche du header : on remonte d'abord.
+    window.scrollTo({ top: 0 });
+    document.getElementById('header-notifications')?.click();
   };
 
+  document.getElementById('copy-ranking').onclick = async () => {
+    const text = formatRankingExport(state.group.name, ranking);
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Classement copié ! 📋');
+    } catch {
+      showToast('Impossible de copier');
+    }
+  };
 
+  const logoutRow = document.getElementById('settings-logout');
+  logoutRow.onclick = () => {
+    if (logoutRow.dataset.confirm === '1') {
+      auth.logout();
+      window.location.reload();
+      return;
+    }
+    logoutRow.dataset.confirm = '1';
+    logoutRow.classList.add('confirm');
+    logoutRow.querySelector('.settings-label').textContent = 'Confirmer la déconnexion';
+  };
 
-  await mountChampionBets(state, championBets);
-
+  await mountChampionBets(state, championBets, renderApp);
 }
-
-
 
 const CHAMPION_BETS_DEADLINE = new Date('2026-09-04T00:00:00');
 const LDC_CHAMPION_BETS_DEADLINE = new Date('2026-09-20T23:59:00');
@@ -708,7 +618,7 @@ function championBetLabel(comp) {
     : comp.nom;
 }
 
-async function mountChampionBets(state, bets) {
+async function mountChampionBets(state, bets, renderApp) {
   const container = document.getElementById('champion-bets');
   if (!container) return;
 
@@ -718,11 +628,11 @@ async function mountChampionBets(state, bets) {
   const desc = document.getElementById('champion-bets-desc');
   if (desc) {
     if (!anyOpen) {
-      desc.innerHTML = '<span class="champion-bet-lock-badge">🔒 Pronos verrouillés</span> — Bon vainqueur = <strong>+5 pts</strong> en fin de saison.';
+      desc.textContent = 'Choix verrouillés pour la saison. Bon vainqueur = +5 pts en fin de saison.';
     } else if (ldcOpen) {
-      desc.innerHTML = `Choisis le futur champion et le <strong>vainqueur de LDC</strong>. Bon vainqueur = <strong>+5 pts</strong>. <span class="champion-bet-deadline">LDC ouverte jusqu’au dimanche 20 septembre au soir.</span>`;
+      desc.innerHTML = 'Choisis le futur champion et le <strong>vainqueur de LDC</strong>. <span class="champion-bet-deadline">LDC ouverte jusqu’au dimanche 20 septembre au soir.</span>';
     } else {
-      desc.innerHTML = `Choisis le futur champion pour chaque compétition suivie. Bon vainqueur = <strong>+5 pts</strong> en fin de saison.`;
+      desc.textContent = 'Choisis le futur champion de chaque compétition suivie. Bon vainqueur = +5 pts en fin de saison.';
     }
   }
 
@@ -731,31 +641,32 @@ async function mountChampionBets(state, bets) {
     return;
   }
 
+  const findBet = (c) => bets.find(b =>
+    b.betType === 'champion'
+    && b.competitionId === c.id
+    && (b.season == null || b.season === (c.saisonActive ?? c.saison_active))
+  );
+
   container.innerHTML = comps.map(c => {
-    const bet = bets.find(b =>
-      b.betType === 'champion'
-      && b.competitionId === c.id
-      && (b.season == null || b.season === (c.saisonActive ?? c.saison_active))
-    );
+    const bet = findBet(c);
     const pts = bet?.points ? `<span class="champion-bet-pts">+${bet.points} pts</span>` : '';
     const locked = isCompChampionBetLocked(c);
-    const lockHint = locked ? ' <span class="champion-bet-lock-badge">🔒</span>' : '';
+    const choice = locked
+      ? `<span class="champion-bet-value ${bet?.betValue ? '' : 'is-empty'}">${escapeHtml(bet?.betValue ?? 'Aucun choix')}</span>${LOCK_ICON}`
+      : `<select class="champion-bet-select" data-comp="${c.id}" aria-label="Vainqueur ${escapeHtml(championBetLabel(c))}">
+          <option value="">Choisir…</option>
+        </select>`;
     return `<div class="champion-bet-row" data-comp="${c.id}">
-      <div class="champion-bet-label">${compLogoHtml(c, 'comp-head-logo')} ${escapeHtml(championBetLabel(c))} ${pts}${lockHint}</div>
-      <select class="champion-bet-select" data-comp="${c.id}"${locked ? ' disabled' : ''}>
-        <option value="">— Choisir une équipe —</option>
-      </select>
+      <span class="champion-bet-logo">${compLogoHtml(c, 'comp-head-logo')}</span>
+      <span class="champion-bet-label">${escapeHtml(championBetLabel(c))} ${pts}</span>
+      ${choice}
     </div>`;
   }).join('');
 
   for (const c of comps) {
+    if (isCompChampionBetLocked(c)) continue;
     const select = container.querySelector(`select[data-comp="${c.id}"]`);
-    const bet = bets.find(b =>
-      b.betType === 'champion'
-      && b.competitionId === c.id
-      && (b.season == null || b.season === (c.saisonActive ?? c.saison_active))
-    );
-    const locked = isCompChampionBetLocked(c);
+    const bet = findBet(c);
 
     try {
       const teams = await specialBets.teams(state.group.id, c.id);
@@ -770,23 +681,21 @@ async function mountChampionBets(state, bets) {
       select.innerHTML = '<option value="">Équipes indisponibles</option>';
     }
 
-    if (!locked) {
-      select.onchange = async () => {
-        if (!select.value) return;
-        try {
-          const res = await specialBets.save(state.group.id, {
-            competitionId: c.id,
-            betType: 'champion',
-            betValue: select.value,
-          });
-          const pts = res.bet?.points ? ` (+${res.bet.points} pts)` : '';
-          showToast(`Vainqueur ${c.nom} enregistré${pts}`);
-          renderApp();
-        } catch (err) {
-          showToast(err.message || 'Erreur');
-        }
-      };
-    }
+    select.onchange = async () => {
+      if (!select.value) return;
+      try {
+        const res = await specialBets.save(state.group.id, {
+          competitionId: c.id,
+          betType: 'champion',
+          betValue: select.value,
+        });
+        const pts = res.bet?.points ? ` (+${res.bet.points} pts)` : '';
+        showToast(`Vainqueur ${c.nom} enregistré${pts}`);
+        renderApp();
+      } catch (err) {
+        showToast(err.message || 'Erreur');
+      }
+    };
   }
 }
 

@@ -1,7 +1,7 @@
 import { auth, groups, matches, showToast, compId, sameCompId, loadSavedCompId, saveCompId, escapeHtml } from './api.js';
 import { renderChatScreen } from './chatUi.js';
 import './theme.js';
-import { renderAvatarHtml } from './avatars.js';
+import { openAccountMenu, closeAccountMenu, userBadgeHtml } from './accountMenu.js';
 import { renderProfile } from './profile.js';
 import { renderChampionships } from './championships.js';
 import { renderSeasonXi } from './seasonXi.js';
@@ -281,14 +281,8 @@ async function renderJoinGroup() {
   };
 }
 
-function renderHeaderAvatar(user) {
-  return renderAvatarHtml(user?.avatar, user?.displayName, user?.profileColor, 'sm');
-}
-
 function headerHtml() {
-  const color = state.user?.profileColor || '#6B3FD6';
   const notifOn = notificationsEnabled();
-  const avatar = renderHeaderAvatar(state.user);
   const name = state.user?.displayName ?? 'Joueur';
 
   return `<div class="header">
@@ -301,30 +295,32 @@ function headerHtml() {
       </div>
     </div>
     <div class="header-right">
-      <button type="button" class="header-profile-chip ${state.screen === 'profile' ? 'active' : ''}" id="header-profile" title="Mon profil">
-        <span class="header-avatar" style="background:${color}">${avatar}</span>
-        <span class="header-username">${escapeHtml(name)}</span>
+      <button type="button" class="header-round-btn bell ${notifOn ? 'active' : ''}" id="header-notifications" aria-label="Rappels de match${notifOn ? ' (activés)' : ''}" title="Rappels de match">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
       </button>
-      <button type="button" class="header-icon-btn bell ${notifOn ? 'active' : ''}" id="header-notifications" title="Notifications — clic pour activer / retester">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
-      </button>
-      <button type="button" class="header-icon-btn logout" id="header-logout" title="Déconnexion">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <button type="button" class="header-account ${state.screen === 'profile' ? 'active' : ''}" id="header-account" aria-haspopup="menu" aria-expanded="false" aria-label="Compte de ${escapeHtml(name)}">
+        ${userBadgeHtml(state.user, 'user-badge-header')}
       </button>
     </div>
   </div>`;
 }
 
 function attachHeaderEvents() {
-  document.getElementById('header-profile')?.addEventListener('click', () => {
+  document.getElementById('header-account')?.addEventListener('click', (e) => {
+    e.stopPropagation();
     closeGroupSwitcher();
-    state.screen = 'profile';
-    renderApp();
+    openAccountMenu(e.currentTarget, {
+      user: state.user,
+      groupName: state.group?.name,
+      onProfile: () => { state.screen = 'profile'; renderApp(); },
+      onLogout: () => { auth.logout(); window.location.reload(); },
+    });
   });
 
   document.getElementById('header-notifications')?.addEventListener('click', (e) => {
     e.stopPropagation();
     closeGroupSwitcher();
+    closeAccountMenu();
     const btn = document.getElementById('header-notifications');
     openNotificationPanel(btn, {
       onEnabled: () => {
@@ -339,11 +335,6 @@ function attachHeaderEvents() {
         renderApp();
       },
     });
-  });
-
-  document.getElementById('header-logout')?.addEventListener('click', () => {
-    auth.logout();
-    window.location.reload();
   });
 
   document.getElementById('switch-group')?.addEventListener('click', (e) => {
@@ -618,6 +609,7 @@ function syncAppTopOffset() {
 
 async function renderApp() {
   setAuthPage(false);
+  closeAccountMenu();
   app.innerHTML = `<div class="app-shell">
     <div class="app-top">
       ${headerHtml()}
