@@ -52,7 +52,7 @@ function progressHtml(filled, open) {
   </div>`;
 }
 import { renderAvatarHtml } from './avatars.js';
-import { configureFootballPages, openClubPage, openMatchPage } from './footballPages.js';
+import { configureFootballPages, openClubPage, openMatchPage, closeFootballPages } from './footballPages.js';
 
 const pendingPredictions = new Map();
 const standingsCache = new Map();
@@ -65,7 +65,7 @@ const LOCKED_STATUSES = new Set(['live', 'inprogress', 'finished', 'FT', 'ended'
 export function resetMatchesUi() {
   pendingPredictions.clear();
   standingsCache.clear();
-  closeClubSheet();
+  closeFootballPages();
   stopMatchLockRefresh();
 }
 
