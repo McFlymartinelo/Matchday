@@ -30,6 +30,7 @@ process.env.BSD_API_TOKEN = 'test-token';
 
 const bsd = await import('../server/services/bsd.js');
 const { applyVenueOverride } = await import('../server/lib/matchOverrides.js');
+const liveScores = await import('../server/services/liveScores.js');
 
 describe('normalisation des champs live BSD', () => {
   it('extrait minute, période et score à la pause', () => {
@@ -87,6 +88,53 @@ describe('normalisation des champs live BSD', () => {
     assert.equal(out.home_score_ht, 0);
     assert.equal(out.away_score_ht, 1);
     assert.equal(out.live_minute, 67);
+  });
+});
+
+describe('snapshot live superposé à la liste des matchs', () => {
+  it('normalise les événements live et ignore les identifiants absents', () => {
+    const snapshot = liveScores.normalizeLiveSnapshot({
+      events: [
+        {
+          id: 215684, home_team: 'FC Barcelona', away_team: 'Real Sociedad',
+          event_date: '2026-12-19T20:00:00Z', status: 'inprogress', period: '2nd_half',
+          current_minute: 88, home_score: 3, away_score: 0, home_score_ht: 2, away_score_ht: 0,
+        },
+        { id: 215685, home_team: 'Lyon', away_team: 'Lille', status: 'finished', home_score: 1, away_score: 1 },
+        { home_team: 'Sans id' },
+      ],
+    });
+    assert.equal(snapshot.size, 2);
+    const live = snapshot.get(215684);
+    assert.equal(live.status, 'live');
+    assert.equal(live.home_score, 3);
+    assert.equal(live.away_score, 0);
+    assert.equal(live.live_minute, 88);
+    assert.equal(live.live_period, '2nd_half');
+    assert.equal(live.home_score_ht, 2);
+    assert.equal(live.away_score_ht, 0);
+    assert.equal(snapshot.get(215685).status, 'finished');
+  });
+
+  it('superpose le direct aux lignes en base sans toucher aux autres matchs', async () => {
+    liveEvents = [{
+      id: 990001, home_team: 'Paris SG', away_team: 'Marseille',
+      event_date: '2026-12-19T20:00:00Z', status: 'inprogress', period: '2nd_half',
+      current_minute: 67, home_score: 2, away_score: 1, home_score_ht: 1, away_score_ht: 1,
+    }];
+    liveScores.clearLiveSnapshotCache();
+    const other = { id: 12, bsd_event_id: 123456, status: 'scheduled', home_score: null, away_score: null };
+    const rows = [
+      { id: 11, bsd_event_id: 990001, status: 'scheduled', home_score: null, away_score: null, live_period: null },
+      other,
+    ];
+    const out = await liveScores.overlayLiveMatches(rows);
+    assert.equal(out[0].status, 'live');
+    assert.equal(out[0].home_score, 2);
+    assert.equal(out[0].away_score, 1);
+    assert.equal(out[0].live_minute, 67);
+    assert.equal(out[0].live_period, '2nd_half');
+    assert.equal(out[1], other);
   });
 });
 

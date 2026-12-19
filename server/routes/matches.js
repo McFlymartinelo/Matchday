@@ -6,6 +6,7 @@ import { filterMatchesByGroupCompetitions } from '../lib/scoring.js';
 import { dedupeMatches } from '../lib/matches.js';
 import { scorePrediction } from '../lib/scoring.js';
 import * as footballInfo from '../services/footballInfo.js';
+import { overlayLiveMatches, overlayLiveMatch } from '../services/liveScores.js';
 import { getPlayer } from '../services/playerInfo.js';
 
 const router = Router();
@@ -60,6 +61,8 @@ router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, r
 
   // Filtrage serveur explicite
   matches = filterMatchesByGroupCompetitions(matches, compIds);
+  // Direct BSD superposé (utile si la sync live n'a pas encore tourné, ex. préprod).
+  matches = await overlayLiveMatches(matches);
 
   const predictions = await all(
     'SELECT match_id, home_score, away_score, points, points_detail FROM predictions WHERE group_id = ? AND user_id = ?',
@@ -84,7 +87,7 @@ router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, r
 });
 
 router.get('/:groupId/matches/:matchId', authRequired, groupMemberRequired, async (req, res) => {
-  const match = await get(
+  let match = await get(
     `SELECT m.*, c.nom as comp_nom, c.code as comp_code, c.couleur FROM matches m
      JOIN competitions c ON c.id = m.competition_id WHERE m.id = ?`,
     [req.params.matchId]
@@ -99,6 +102,7 @@ router.get('/:groupId/matches/:matchId', authRequired, groupMemberRequired, asyn
   // Absents et tête-à-tête : servis par /insights/h2h (l'ancien endpoint BSD /unavailable/ répond 404).
   const unavailable = [];
   const h2h = [];
+  match = await overlayLiveMatch(match);
   match.isLocked = isMatchLocked(match);
   const myPrediction = await get(
     'SELECT home_score, away_score, points, points_detail FROM predictions WHERE group_id = ? AND user_id = ? AND match_id = ?',

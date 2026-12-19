@@ -525,7 +525,13 @@ function isFinishedMatch(m) {
 }
 
 function isLiveMatch(m) {
-  return LIVE_STATUSES.has(m.status) && !isFinishedMatch(m);
+  if (FINISHED_STATUSES.has(m.status)) return false;
+  if (['postponed', 'cancelled', 'canceled'].includes(m.status)) return false;
+  if (LIVE_STATUSES.has(m.status)) return true;
+  // Repli si la base est en retard mais qu'un score est déjà présent après le coup d'envoi.
+  if (!m.isLocked || m.home_score == null || m.away_score == null) return false;
+  const kickoff = parseKickoffDate(m.kickoff_at)?.getTime();
+  return Number.isFinite(kickoff) && kickoff <= Date.now();
 }
 
 function livePeriodInfo(m) {

@@ -20,6 +20,7 @@ Application web de pronostics entre amis pour les grands championnats européens
 - Mon 11 de saison avec équipe type calculée via BSD
 - Classement général, chat de groupe, stats, duel entre joueurs
 - Sync automatique BSD (fixtures, scores, classements)
+- Scores en direct dans les cartes de match (sync 30 s ; lecture directe BSD en préprod sans cron)
 - Rappels pronostic (matin des journées + ~1 h avant le match)
 - PWA installable (mobile / desktop)
 
