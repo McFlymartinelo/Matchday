@@ -3,6 +3,7 @@
  * matchs, carrière et transferts. Navigation gérée par footballPages.js.
  */
 import { escapeHtml, displayTeamName, leagueDotHtml, parseKickoffDate } from './api.js';
+import { countryNameFr } from './countries.js';
 
 const POSITIONS = { G: 'Gardien', D: 'Défenseur', M: 'Milieu', F: 'Attaquant' };
 const AVAILABILITY = { injured: 'Blessé', suspended: 'Suspendu', doubtful: 'Incertain', unavailable: 'Absent' };
@@ -36,7 +37,7 @@ function heroHtml(data, backBar) {
   const p = data.player;
   const since = data.transfers?.find(t => t.toId === p.club?.id);
   const facts = [
-    p.nationality,
+    countryNameFr(p.nationality),
     p.age != null ? `${p.age} ans` : null,
     p.heightCm ? `${decimal(p.heightCm / 100, 2)} m` : null,
     p.foot ? (p.foot === 'deux pieds' ? p.foot : `pied ${p.foot}`) : null,

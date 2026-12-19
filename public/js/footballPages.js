@@ -8,6 +8,7 @@ import {
   formatKickoffLabel, formatCountdown, kickoffClockParts, parseKickoffDate, showToast,
 } from './api.js';
 import { playerPageHtml, bindPlayerPage } from './playerPage.js';
+import { countryNameFr } from './countries.js';
 
 const PARIS_TZ = 'Europe/Paris';
 const POSITION_LABELS = { G: 'Gardiens', D: 'Défenseurs', M: 'Milieux', F: 'Attaquants' };
@@ -342,7 +343,7 @@ function clubSquadHtml(page) {
 }
 
 function playerRowHtml(p) {
-  const meta = [p.nationality, p.age != null ? `${p.age} ans` : null].filter(Boolean).map(escapeHtml).join(' · ');
+  const meta = [countryNameFr(p.nationality),p.age != null ? `${p.age} ans` : null].filter(Boolean).map(escapeHtml).join(' · ');
   const out = p.availability && p.availability !== 'available';
   const reason = { injured: 'Blessé', suspended: 'Suspendu', doubtful: 'Incertain' }[p.availability] ?? 'Absent';
   const ret = p.returnDate ? ` · ${formatReturn(p.returnDate)}` : '';
