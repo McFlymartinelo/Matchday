@@ -1,6 +1,6 @@
 import {
   matches, showToast, teamCrest, formatCountdown, formatKickoffLabel,
-  initials, buildTeamLogoMap, normTeamName, findCompetition, escapeHtml,
+  initials, buildTeamLogoMap, normTeamName, findCompetition, escapeHtml, displayTeamName,
   standings, kickoffClockParts, leagueDotHtml, parseKickoffDate,
 } from './api.js';
 
@@ -341,10 +341,37 @@ async function fillClubSheet(seq, { groupId, teamId, teamName, compCode, competi
 function teamClickableHtml(name, teamId, m, side) {
   const idAttr = teamId != null && teamId !== '' ? String(Number(teamId)) : '';
   const classes = side === 'away' ? 'team right team-clickable' : 'team team-clickable';
-  const nameHtml = `<span class="team-name">${escapeHtml(name)}</span>`;
+  const nameHtml = `<span class="team-name" title="${escapeHtml(name)}">${escapeHtml(displayTeamName(name))}</span>`;
   const crest = teamCrest(name, m.comp_code, teamId);
   const inner = side === 'away' ? `${nameHtml}${crest}` : `${crest}${nameHtml}`;
   return `<div class="${classes}" role="button" tabindex="0" data-team-id="${idAttr}" data-team-name="${escapeHtml(name)}" data-comp-code="${escapeHtml(m.comp_code ?? '')}" data-competition-id="${m.competition_id ?? ''}">${inner}</div>`;
+}
+
+// Réduit la police d'un nom de club jusqu'à ce qu'aucun mot ne déborde et
+// que le nom tienne sur 2 lignes (s'adapte au zoom texte du téléphone).
+export function fitTeamNames(root) {
+  root.querySelectorAll('.team-name').forEach((node) => {
+    node.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(node).fontSize);
+    const lineH = base * 1.15;
+    let size = base;
+    const overflows = () => node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > lineH * (size / base) * 2 + 2;
+    node.classList.remove('team-name--hyphen');
+    while (overflows() && size > base * 0.78) {
+      size -= 0.5;
+      node.style.fontSize = `${size}px`;
+    }
+    // Dernier recours : césure propre (« Bourne-mouth ») plutôt qu'un débordement.
+    if (overflows()) node.classList.add('team-name--hyphen');
+  });
+}
+
+let fitResizeTimer = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => {
+    clearTimeout(fitResizeTimer);
+    fitResizeTimer = setTimeout(() => fitTeamNames(document), 150);
+  });
 }
 
 function bindTeamSheetClicks(el, state) {
@@ -538,6 +565,7 @@ export async function renderMatches(el, state, hooks = {}) {
 
     el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
     bindTeamSheetClicks(el, state);
+    fitTeamNames(el);
 
     startMatchLockRefresh(state);
 

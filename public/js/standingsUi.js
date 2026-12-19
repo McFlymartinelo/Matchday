@@ -74,7 +74,7 @@ function deName(name) {
   return /^[aeiouyàâäéèêëîïôöûüœ]/i.test(n) ? `d'${n}` : `de ${n}`;
 }
 
-function positionCurveHtml(history, meId, nPlayers) {
+function positionCurveHtml(history, meId, nPlayers, whose = 'ta place') {
   const rounds = (history?.rounds ?? []).slice(-8);
   const pts = rounds.map(r => r.rankings.find(x => Number(x.userId) === Number(meId))?.rank ?? null);
   if (rounds.length < 2 || pts.some(p => p == null)) return '';
@@ -93,13 +93,16 @@ function positionCurveHtml(history, meId, nPlayers) {
     const show = rounds.length <= 8 || i === 0 || i === rounds.length - 1;
     return show ? `<text x="${xAt(i).toFixed(1)}" y="112" font-size="10" fill="var(--on-nuit-soft)" text-anchor="middle">${escapeHtml(r.label)}</text>` : '';
   }).join('');
-  const aria = `Évolution de ta place : ${pts[0]}e en ${rounds[0].label}, ${pts[pts.length - 1]}e en ${rounds[rounds.length - 1].label}`;
+  const aria = `Évolution de ${whose} : ${pts[0]}e en ${rounds[0].label}, ${pts[pts.length - 1]}e en ${rounds[rounds.length - 1].label}`;
   return `<svg class="position-curve" viewBox="0 0 ${W} 118" width="100%" role="img" aria-label="${escapeHtml(aria)}">${grid}<polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${dots}${labels}</svg>`;
 }
 
 function positionHeroHtml(rows, history, meId) {
-  const idx = rows.findIndex(r => r.userId === meId);
-  if (idx === -1) return '';
+  if (!rows?.length) return '';
+  const myIdx = rows.findIndex(r => r.userId === meId);
+  // À défaut de compte classé, on met le leader en avant.
+  const isLeader = myIdx === -1;
+  const idx = isLeader ? 0 : myIdx;
   const me = rows[idx];
   const pts = me.totalPoints ?? me.total ?? 0;
   const ptsOf = r => r.totalPoints ?? r.total ?? 0;
@@ -110,13 +113,18 @@ function positionHeroHtml(rows, history, meId) {
     gap = d > 0 ? `à ${d} pt${d > 1 ? 's' : ''} ${deName(ahead.displayName)}` : `à égalité avec ${firstName(ahead.displayName)}`;
   } else if (rows[1]) {
     const d = pts - ptsOf(rows[1]);
-    gap = d > 0 ? `${d} pt${d > 1 ? 's' : ''} d'avance` : `à égalité avec ${firstName(rows[1].displayName)}`;
+    const who = isLeader ? ` sur ${firstName(rows[1].displayName)}` : '';
+    gap = d > 0 ? `${d} pt${d > 1 ? 's' : ''} d'avance${who}` : `à égalité avec ${firstName(rows[1].displayName)}`;
   }
   const rank = idx + 1;
-  return `<section class="position-hero" aria-label="Ta position">
+  const who = isLeader
+    ? `<p class="position-hero-who">${rankAvatarHtml(me)}<span>${escapeHtml(me.displayName)}</span></p>`
+    : '';
+  return `<section class="position-hero${isLeader ? ' is-leader' : ''}" aria-label="${isLeader ? 'En tête du classement' : 'Ta position'}">
     <div class="position-hero-top">
       <div>
-        <p class="position-hero-kicker">Ta position · toutes ligues</p>
+        <p class="position-hero-kicker">${isLeader ? 'En tête' : 'Ta position'} · toutes ligues</p>
+        ${who}
         <p class="position-hero-rank">${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup><span>sur ${rows.length}</span></p>
       </div>
       <div class="position-hero-pts">
@@ -124,7 +132,7 @@ function positionHeroHtml(rows, history, meId) {
         ${gap ? `<p class="position-hero-gap">${gap}</p>` : ''}
       </div>
     </div>
-    ${positionCurveHtml(history, meId, rows.length)}
+    ${positionCurveHtml(history, me.userId, rows.length, isLeader ? `la place ${deName(me.displayName)}` : 'ta place')}
   </section>`;
 }
 

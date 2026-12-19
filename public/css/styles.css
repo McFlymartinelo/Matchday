@@ -1181,6 +1181,12 @@ body.auth-page {
 .match-top { display: flex; align-items: center; gap: 4px; }
 .team { flex: 1;  display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;  min-width: 0; }
 .team.right { justify-content: flex-end; text-align: right; }
+.team-name {
+  min-width: 0; line-height: 1.15;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  overflow-wrap: normal; word-break: normal;
+}
+.team-name--hyphen { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .team.team-clickable {
   cursor: pointer;
   border-radius: 10px;
@@ -2509,6 +2515,8 @@ html[data-theme="dark"] .position-hero { background: var(--brand-nuit-2); border
 }
 .position-hero-rank sup { font-size: 32px; color: var(--accent); vertical-align: top; position: relative; top: 2px; }
 .position-hero-rank span { font-size: 22px; color: var(--on-nuit-soft); margin-left: 8px; }
+.position-hero-who { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 16px; font-weight: 700; color: var(--on-nuit); min-width: 0; }
+.position-hero-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .position-hero-pts { text-align: right; }
 .position-hero-pts p { margin: 0; }
 .position-hero-pts strong { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 800; font-size: 34px; line-height: 1; }
