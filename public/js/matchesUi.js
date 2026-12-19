@@ -52,13 +52,12 @@ function progressHtml(filled, open) {
   </div>`;
 }
 import { renderAvatarHtml } from './avatars.js';
-import { zoneBucket, ldcZoneFromRow, formStripHtml, ZONE_LEGEND_LDC } from './championships.js';
+import { configureFootballPages, openClubPage, openMatchPage } from './footballPages.js';
 
 const pendingPredictions = new Map();
 const standingsCache = new Map();
 const autoSaveTimers = new Map();
 let lockRefreshTimer = null;
-let clubSheetSeq = 0;
 let ui = { setActiveComp: () => {}, renderApp: async () => {} };
 
 const LOCKED_STATUSES = new Set(['live', 'inprogress', 'finished', 'FT', 'ended']);
@@ -232,112 +231,6 @@ function findStandingRow(rows, teamId, teamName) {
   return rows.find(r => normTeamName(r.team_name) === key) ?? null;
 }
 
-function zoneForRow(row, compCode) {
-  const isLdc = String(compCode ?? '').toUpperCase() === 'LDC';
-  const key = isLdc ? ldcZoneFromRow(row) : zoneBucket(row.zone_key, row.zone_label);
-  const label = isLdc
-    ? (ZONE_LEGEND_LDC.find(z => z.id === key)?.label ?? '')
-    : (row.zone_label ?? '');
-  return { key, label };
-}
-
-function clubSheetBodyHtml(row, compCode) {
-  if (!row) {
-    return '<div class="empty-state">Classement pas encore synchronisé.</div>';
-  }
-  const { key: zoneKey, label: zoneLabel } = zoneForRow(row, compCode);
-  const zoneClass = zoneKey ? ` zone-${zoneKey}` : '';
-  const gd = (row.goals_for ?? 0) - (row.goals_against ?? 0);
-  const gdStr = gd > 0 ? `+${gd}` : String(gd);
-  const gdClass = gd > 0 ? 'positive' : gd < 0 ? 'negative' : '';
-  const formHtml = formStripHtml(row.form, { hidden: false });
-
-  return `
-    <div class="club-sheet-meta">
-      <span class="club-sheet-pos${zoneClass}">${row.position ?? '–'}</span>
-      ${zoneLabel ? `<span class="club-sheet-zone${zoneClass}">${escapeHtml(zoneLabel)}</span>` : ''}
-    </div>
-    <div class="club-sheet-points">
-      <span class="duel-score-num">${row.points ?? 0}</span>
-      <span class="club-sheet-points-lbl">Points</span>
-    </div>
-    <div class="club-sheet-stats">
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val">${row.played ?? 0}</span><span class="club-sheet-stat-lbl">Joués</span></div>
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val">${row.won ?? 0}</span><span class="club-sheet-stat-lbl">V</span></div>
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val">${row.drawn ?? 0}</span><span class="club-sheet-stat-lbl">N</span></div>
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val">${row.lost ?? 0}</span><span class="club-sheet-stat-lbl">D</span></div>
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val">${row.goals_for ?? 0}</span><span class="club-sheet-stat-lbl">Buts pour</span></div>
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val">${row.goals_against ?? 0}</span><span class="club-sheet-stat-lbl">Buts contre</span></div>
-      <div class="club-sheet-stat"><span class="club-sheet-stat-val ${gdClass}">${gdStr}</span><span class="club-sheet-stat-lbl">Diff.</span></div>
-    </div>
-    <div class="club-sheet-sep"></div>
-    <div class="club-sheet-form-title">5 derniers matchs</div>
-    ${formHtml || '<div class="club-sheet-form-empty">Aucun match récent.</div>'}
-  `;
-}
-
-function onClubSheetKeydown(e) {
-  if (e.key === 'Escape') closeClubSheet();
-}
-
-function closeClubSheet() {
-  clubSheetSeq += 1;
-  document.removeEventListener('keydown', onClubSheetKeydown);
-  document.getElementById('club-sheet-modal')?.remove();
-}
-
-function openClubSheet({ groupId, teamId, teamName, compCode, competitionId }) {
-  closeClubSheet();
-  const seq = clubSheetSeq;
-  const crestId = Number(teamId);
-  const crest = teamCrest(teamName, compCode, Number.isFinite(crestId) && crestId > 0 ? crestId : null);
-
-  document.body.insertAdjacentHTML('beforeend', `
-    <div class="modal-overlay" id="club-sheet-modal">
-      <div class="modal-sheet club-sheet" role="dialog" aria-modal="true" aria-labelledby="club-sheet-name">
-        <div class="modal-head">
-          <div class="club-sheet-title">
-            <span class="club-sheet-crest">${crest}</span>
-            <span class="jn" id="club-sheet-name">${escapeHtml(teamName)}</span>
-          </div>
-          <button type="button" class="modal-close" id="club-sheet-close" aria-label="Fermer">✕</button>
-        </div>
-        <div class="club-sheet-body" id="club-sheet-body">
-          <div class="club-sheet-loading">Chargement…</div>
-        </div>
-      </div>
-    </div>
-  `);
-
-  const modal = document.getElementById('club-sheet-modal');
-  document.getElementById('club-sheet-close').onclick = closeClubSheet;
-  modal.addEventListener('click', (e) => { if (e.target === modal) closeClubSheet(); });
-  document.addEventListener('keydown', onClubSheetKeydown);
-
-  fillClubSheet(seq, { groupId, teamId, teamName, compCode, competitionId });
-}
-
-async function fillClubSheet(seq, { groupId, teamId, teamName, compCode, competitionId }) {
-  const body = () => document.getElementById('club-sheet-body');
-  try {
-    const rows = await getOfficialStandings(groupId, competitionId);
-    if (seq !== clubSheetSeq) return;
-    const el = body();
-    if (!el) return;
-    if (!Array.isArray(rows) || !rows.length) {
-      el.innerHTML = clubSheetBodyHtml(null, compCode);
-      return;
-    }
-    const row = findStandingRow(rows, teamId, teamName);
-    el.innerHTML = clubSheetBodyHtml(row, compCode);
-  } catch (err) {
-    if (seq !== clubSheetSeq) return;
-    showToast(err.message, 'error');
-    const el = body();
-    if (el) el.innerHTML = clubSheetBodyHtml(null, compCode);
-  }
-}
-
 function teamClickableHtml(name, teamId, m, side) {
   const idAttr = teamId != null && teamId !== '' ? String(Number(teamId)) : '';
   const classes = side === 'away' ? 'team right team-clickable' : 'team team-clickable';
@@ -378,7 +271,7 @@ function bindTeamSheetClicks(el, state) {
   el.querySelectorAll('.team-clickable').forEach((node) => {
     const open = (e) => {
       e.stopPropagation();
-      openClubSheet({
+      openClubPage({
         groupId: state.group.id,
         teamId: node.dataset.teamId,
         teamName: node.dataset.teamName,
@@ -393,6 +286,31 @@ function bindTeamSheetClicks(el, state) {
       open(e);
     });
   });
+  el.querySelectorAll('.match-info-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openMatchPage({ groupId: state.group.id, matchId: Number(btn.dataset.match) });
+    });
+  });
+}
+
+/** Branche les pages Club / Match sur le classement, les pronos et la liste de matchs. */
+function configurePages(state) {
+  configureFootballPages({
+    loadStanding: async (groupId, competitionId, teamId, teamName) => {
+      if (!competitionId) return null;
+      const rows = await getOfficialStandings(groupId, competitionId);
+      return Array.isArray(rows) ? findStandingRow(rows, teamId, teamName) : null;
+    },
+    pronosHtml: pronosPanelHtml,
+    onPredict: (matchId) => focusMatchAfterRender(state, matchId),
+  });
+}
+
+function matchInfoButtonHtml(m) {
+  return `<button type="button" class="match-info-btn" data-match="${m.id}" aria-label="Compos, stats et tête-à-tête : ${escapeHtml(m.home_team_name)} – ${escapeHtml(m.away_team_name)}">
+    <span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span>
+  </button>`;
 }
 
 export async function renderMatches(el, state, hooks = {}) {
@@ -565,6 +483,7 @@ export async function renderMatches(el, state, hooks = {}) {
     });
 
     el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
+    configurePages(state);
     bindTeamSheetClicks(el, state);
     fitTeamNames(el);
 
@@ -608,7 +527,7 @@ function matchCardHtml(m, logoMap, { hero = false } = {}) {
       : `<div class="finished-prono finished-no-prono">Pas de pronostic</div>`;
 
     return `<div class="match-card match-card-locked match-card-finished" ${dataAttrs} data-locked="1">
-    <div class="match-card-meta">${kickoffHtml}${pred ? resultChipHtml(pred) : ''}</div>
+    <div class="match-card-meta">${kickoffHtml}<span class="match-card-meta-end">${pred ? resultChipHtml(pred) : ''}${matchInfoButtonHtml(m)}</span></div>
     <div class="match-top">
       ${teamClickableHtml(m.home_team_name, homeTeamId, m, 'home')}
       <div class="score-mid score-finished">
@@ -650,7 +569,8 @@ function matchCardHtml(m, logoMap, { hero = false } = {}) {
        <p class="hero-when">${kickoffLabel}${countdown ? ` · pronos fermés ${countdown}` : ''}</p>`
     : kickoffHtml;
 
-  return `<div class="match-card${hero ? ' match-card-hero' : ''}${m.isLocked ? ' match-card-locked' : ''}" ${dataAttrs} data-locked="${m.isLocked ? '1' : '0'}">
+  return `<div class="match-card has-info-btn${hero ? ' match-card-hero' : ''}${m.isLocked ? ' match-card-locked' : ''}" ${dataAttrs} data-locked="${m.isLocked ? '1' : '0'}">
+    ${matchInfoButtonHtml(m)}
     ${heroHead}
     <div class="match-top">
       ${teamClickableHtml(m.home_team_name, homeTeamId, m, 'home')}

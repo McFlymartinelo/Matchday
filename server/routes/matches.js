@@ -5,7 +5,7 @@ import { CHAT_REACTIONS } from './chat.js';
 import { filterMatchesByGroupCompetitions } from '../lib/scoring.js';
 import { dedupeMatches } from '../lib/matches.js';
 import { scorePrediction } from '../lib/scoring.js';
-import * as bsd from '../services/bsd.js';
+import * as footballInfo from '../services/footballInfo.js';
 
 const router = Router();
 
@@ -84,7 +84,7 @@ router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, r
 
 router.get('/:groupId/matches/:matchId', authRequired, groupMemberRequired, async (req, res) => {
   const match = await get(
-    `SELECT m.*, c.nom as comp_nom, c.couleur FROM matches m
+    `SELECT m.*, c.nom as comp_nom, c.code as comp_code, c.couleur FROM matches m
      JOIN competitions c ON c.id = m.competition_id WHERE m.id = ?`,
     [req.params.matchId]
   );
@@ -95,14 +95,14 @@ router.get('/:groupId/matches/:matchId', authRequired, groupMemberRequired, asyn
     return res.status(403).json({ error: 'Championnat non suivi par ce groupe' });
   }
 
-  let unavailable = [];
-  let h2h = [];
-  if (match.bsd_event_id) {
-    try {
-      const unavail = await bsd.getUnavailable(match.bsd_event_id);
-      unavailable = unavail.results ?? unavail.unavailable ?? [];
-    } catch { /* BSD indisponible */ }
-  }
+  // Absents et tête-à-tête : servis par /insights/h2h (l'ancien endpoint BSD /unavailable/ répond 404).
+  const unavailable = [];
+  const h2h = [];
+  match.isLocked = isMatchLocked(match);
+  const myPrediction = await get(
+    'SELECT home_score, away_score, points, points_detail FROM predictions WHERE group_id = ? AND user_id = ? AND match_id = ?',
+    [req.groupId, req.user.id, match.id]
+  ) ?? null;
 
   const groupPreds = isMatchLocked(match)
     ? await all(
@@ -113,7 +113,7 @@ router.get('/:groupId/matches/:matchId', authRequired, groupMemberRequired, asyn
     )
     : [];
 
-  res.json({ match, unavailable, h2h, predictions: groupPreds });
+  res.json({ match, unavailable, h2h, predictions: groupPreds, myPrediction });
 });
 
 router.post('/:groupId/predictions', authRequired, groupMemberRequired, async (req, res) => {
@@ -227,6 +227,101 @@ router.post('/:groupId/recalculate', authRequired, groupAdminRequired, async (re
   }
 
   res.json({ ok: true, recalculated: preds.length });
+});
+
+/** Phase d'un match en base (scheduled / live / finished…). */
+function matchPhase(match) {
+  if (['finished', 'FT', 'ended'].includes(match.status)) return 'finished';
+  if (['live', 'inprogress'].includes(match.status)) return 'live';
+  if (new Date(match.kickoff_at) <= new Date()) return 'live';
+  return 'upcoming';
+}
+
+function bsdUnavailable(res) {
+  return res.status(502).json({ error: 'Données football indisponibles pour le moment' });
+}
+
+// Fiche club : effectif, calendrier, résultats, reliés aux matchs du groupe.
+router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (req, res) => {
+  const teamId = parseId(req.params.teamId);
+  if (!teamId) return res.status(400).json({ error: 'Club invalide' });
+
+  let club;
+  try {
+    club = await footballInfo.getClub(teamId);
+  } catch {
+    return bsdUnavailable(res);
+  }
+  if (!club) return res.status(404).json({ error: 'Club introuvable' });
+
+  const eventIds = [...club.upcoming, ...club.results].map(e => e.id).filter(Boolean);
+  const compIds = await getGroupCompetitionIds(req.groupId);
+  const competitions = await all('SELECT id, code, bsd_league_id FROM competitions');
+  const leagueCodes = Object.fromEntries(
+    competitions.filter(c => c.bsd_league_id != null).map(c => [c.bsd_league_id, c.code])
+  );
+
+  const linked = {};
+  if (eventIds.length && compIds.length) {
+    const rows = await all(
+      `SELECT m.id, m.bsd_event_id, m.competition_id, m.kickoff_at, m.status,
+              p.home_score AS pred_home, p.away_score AS pred_away, p.points AS pred_points
+       FROM matches m
+       LEFT JOIN predictions p ON p.match_id = m.id AND p.group_id = ? AND p.user_id = ?
+       WHERE m.bsd_event_id IN (${eventIds.map(() => '?').join(',')})
+         AND m.competition_id IN (${compIds.map(() => '?').join(',')})`,
+      [req.groupId, req.user.id, ...eventIds, ...compIds]
+    );
+    for (const r of rows) {
+      linked[r.bsd_event_id] = {
+        matchId: r.id,
+        locked: isMatchLocked(r),
+        prediction: r.pred_home != null ? { home: r.pred_home, away: r.pred_away, points: r.pred_points } : null,
+      };
+    }
+  }
+
+  const decorate = e => ({ ...e, compCode: leagueCodes[e.leagueId] ?? null, group: linked[e.id] ?? null });
+  res.json({
+    ...club,
+    upcoming: club.upcoming.map(decorate),
+    results: club.results.map(decorate),
+  });
+});
+
+const INSIGHT_KINDS = new Set(['lineups', 'stats', 'h2h']);
+
+// Onglets du match : compositions, statistiques, tête-à-tête.
+router.get('/:groupId/matches/:matchId/insights/:kind', authRequired, groupMemberRequired, async (req, res) => {
+  const matchId = parseId(req.params.matchId);
+  const { kind } = req.params;
+  if (!matchId || !INSIGHT_KINDS.has(kind)) return res.status(400).json({ error: 'Requête invalide' });
+
+  const match = await get('SELECT * FROM matches WHERE id = ?', [matchId]);
+  if (!match) return res.status(404).json({ error: 'Match introuvable' });
+  const compIds = await getGroupCompetitionIds(req.groupId);
+  if (!compIds.includes(match.competition_id)) {
+    return res.status(403).json({ error: 'Championnat non suivi par ce groupe' });
+  }
+  if (!match.bsd_event_id) return res.json({ available: false });
+
+  const phase = matchPhase(match);
+  const teams = { homeTeamId: match.home_bsd_team_id, awayTeamId: match.away_bsd_team_id };
+  try {
+    if (kind === 'lineups') {
+      const lineups = await footballInfo.getLineups(match.bsd_event_id, phase);
+      return res.json({ available: lineups.status !== 'unavailable', phase, ...lineups });
+    }
+    if (kind === 'stats') {
+      if (phase === 'upcoming') return res.json({ available: false, phase });
+      const stats = await footballInfo.getMatchStats(match.bsd_event_id, { phase, ...teams });
+      return res.json({ available: stats.rows.length > 0, phase, ...stats });
+    }
+    const h2h = await footballInfo.getH2h(match.bsd_event_id, teams);
+    return res.json({ available: true, phase, ...h2h });
+  } catch {
+    return bsdUnavailable(res);
+  }
 });
 
 export default router;

@@ -134,6 +134,12 @@ export const matches = {
     api(`/groups/${groupId}/matches/${matchId}/predictions`),
 };
 
+/** Infos football (BSD) : fiche club et onglets du match. */
+export const football = {
+  club: (groupId, teamId) => api(`/groups/${groupId}/teams/${teamId}`),
+  insights: (groupId, matchId, kind) => api(`/groups/${groupId}/matches/${matchId}/insights/${kind}`),
+};
+
 export const standings = {
   general: (groupId, competitionId) => {
     const q = competitionId ? `?competitionId=${competitionId}` : '';
