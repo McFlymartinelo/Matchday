@@ -2236,7 +2236,7 @@ html[data-theme="dark"] .season-seg.miss, html[data-theme="dark"] .season-dot.mi
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
 }
 .avatar-club-comp { font-size: 9px; font-weight: 700; color: var(--ink-soft); text-align: center; }
-.avatar-clubs-empty { text-align: center; padding: 20px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.avatar-clubs-empty { grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
 
 .avatar-crest {
   display: inline-flex; align-items: center; justify-content: center;

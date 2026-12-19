@@ -24,15 +24,40 @@ async function loadLeagueTeams(c) {
     ? standingTeams
     : bsdTeams.map(t => ({ team_id: t.id, team_name: t.name })).filter(t => t.team_id && t.team_name);
 
-  return teams.map(t => ({
+  return teams.map(t => toClub(c, t, shortNames.get(t.team_id) ?? t.team_name.split(' ').pop()));
+}
+
+function toClub(c, t, shortName) {
+  return {
     team_id: t.team_id,
     team_name: t.team_name,
-    short_name: shortNames.get(t.team_id) ?? t.team_name.split(' ').pop(),
+    short_name: shortName,
     competition_id: c.id,
     comp_code: c.code,
     comp_nom: c.nom,
     logo_url: `https://sports.bzzoiro.com/img/team/${t.team_id}/?bg=transparent`,
-  }));
+  };
+}
+
+/**
+ * Repli sans BSD (préprod sans token, panne) : les clubs de la dernière saison
+ * présente dans les matchs en base.
+ */
+async function loadLeagueTeamsFromDb(c) {
+  const rows = await all(
+    `SELECT t.team_id, t.team_name FROM (
+       SELECT home_bsd_team_id AS team_id, home_team_name AS team_name, season
+         FROM matches WHERE competition_id = ?
+       UNION
+       SELECT away_bsd_team_id, away_team_name, season
+         FROM matches WHERE competition_id = ?
+     ) t
+     WHERE t.team_id IS NOT NULL
+       AND t.season = (SELECT MAX(season) FROM matches WHERE competition_id = ?)`,
+    [c.id, c.id, c.id]
+  );
+  // Pas de nom court en base : le dernier mot confondrait les « United ».
+  return rows.map(t => toClub(c, t, t.team_name));
 }
 
 async function buildGroupTeamMap(groupId, cacheKey) {
@@ -45,14 +70,18 @@ async function buildGroupTeamMap(groupId, cacheKey) {
 
   const results = await Promise.allSettled(comps.map(loadLeagueTeams));
 
+  const previous = [...(teamMapCache.get(cacheKey)?.map.values() ?? [])];
   const map = new Map();
   let complete = true;
-  for (const r of results) {
-    if (r.status !== 'fulfilled' || !r.value.length) {
+  for (const [i, r] of results.entries()) {
+    let teams = r.status === 'fulfilled' ? r.value : [];
+    if (!teams.length) {
       complete = false;
-      continue;
+      // L'ancienne liste BSD reste meilleure que le repli sur la base.
+      teams = previous.filter(t => t.competition_id === comps[i].id);
+      if (!teams.length) teams = await loadLeagueTeamsFromDb(comps[i]);
     }
-    for (const team of r.value) map.set(team.team_id, team);
+    for (const team of teams) map.set(team.team_id, team);
   }
 
   if (map.size) {
