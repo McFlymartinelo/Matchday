@@ -581,10 +581,34 @@ function navHtml() {
   return `<nav class="bottom-nav" aria-label="Navigation principale">${items.map(i => {
     const active = state.screen === i.id;
     return `<button type="button" class="nav-item ${active ? 'active' : ''}" data-nav="${i.id}"${active ? ' aria-current="page"' : ''}>
-      <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg></div>${i.label}
+      <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg></div><span class="nav-label">${i.label}</span>
     </button>`;
   }).join('')}</nav>`;
 }
+
+// Barre du bas façon pilule : elle se replie sur l'onglet actif quand on
+// descend, et se redéploie quand on remonte ou que le défilement s'arrête.
+const NAV_COLLAPSE_MIN_Y = 80;   // pas de repli tout en haut de page
+const NAV_SCROLL_DELTA = 8;      // ignore les micro-mouvements
+const NAV_IDLE_MS = 600;         // redéploiement après l'arrêt du défilement
+let navLastY = 0;
+let navIdleTimer = null;
+
+function setNavCollapsed(collapsed) {
+  document.querySelector('.bottom-nav')?.classList.toggle('is-collapsed', collapsed);
+}
+
+function onNavScroll() {
+  const y = window.scrollY;
+  const dy = y - navLastY;
+  if (Math.abs(dy) < NAV_SCROLL_DELTA) return;
+  navLastY = y;
+  setNavCollapsed(dy > 0 && y > NAV_COLLAPSE_MIN_Y);
+  clearTimeout(navIdleTimer);
+  navIdleTimer = setTimeout(() => setNavCollapsed(false), NAV_IDLE_MS);
+}
+
+window.addEventListener('scroll', onNavScroll, { passive: true });
 
 function syncAppTopOffset() {
   const bar = document.querySelector('.app-top');
@@ -605,6 +629,12 @@ async function renderApp() {
 
   document.querySelectorAll('[data-nav]').forEach(btn => {
     btn.onclick = () => {
+      // Barre repliée : le premier appui la redéploie, sans naviguer.
+      const nav = btn.closest('.bottom-nav');
+      if (nav?.classList.contains('is-collapsed')) {
+        nav.classList.remove('is-collapsed');
+        return;
+      }
       resetMatchesUi();
       state.screen = btn.dataset.nav;
       renderApp();

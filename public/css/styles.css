@@ -1378,26 +1378,50 @@ html[data-theme="dark"] .prono-pts.is-scored { color: #4FD1B0; }
 .row .sub-pts { font-size: 10px; color: var(--ink-soft); font-weight: 600; }
 
 /* Bottom nav */
+/* Pilule flottante translucide ; .is-collapsed la réduit à une bulle
+   (l'onglet actif) ancrée à gauche, comme la barre d'Instagram. */
 .bottom-nav {
-  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-  width: calc(100% - 24px); max-width: 406px;
-  display: flex; justify-content: space-between; background: var(--card); border-radius: 14px;
+  --nav-w: min(calc(100% - 24px), 406px);
+  --nav-bubble: 62px;   /* = hauteur de la barre : bulle ronde une fois repliée */
+  position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: calc((100% - var(--nav-w)) / 2);
+  width: var(--nav-w);
+  display: flex; justify-content: space-between; align-items: center;
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-radius: 999px;
   border: 1px solid var(--border-soft);
-  padding: 10px 6px; box-shadow: var(--shadow-soft); z-index: 100;
+  padding: 6px; box-shadow: var(--shadow-soft); z-index: 100;
+  overflow: hidden;
+  transition: width .32s cubic-bezier(.2, .8, .2, 1);
 }
 .nav-item {
-  position: relative; flex: 1; min-width: 0; min-height: 44px;
-  text-align: center; font-size: 10px; font-weight: 600; color: var(--ink-soft);
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 48px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 9px; font-weight: 600; color: var(--ink-soft);
   cursor: pointer; border: none; background: none; font-family: inherit;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden;
+  transition: flex-grow .32s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
 }
 .nav-item.active { color: var(--accent-text); font-weight: 700; }
-.nav-item.active::before {
-  content: ''; position: absolute; top: -8px; left: 50%; width: 22px; height: 3px;
-  margin-left: -11px; border-radius: 0 0 2px 2px; background: var(--accent);
+.nav-item div:first-child {
+  line-height: 1; width: 44px; height: 28px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color .2s ease, width .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1);
 }
-.nav-item div:first-child { margin-bottom: 3px; line-height: 1; min-height: 24px; display: flex; align-items: center; justify-content: center; }
+.nav-item.active div:first-child { background: var(--accent-soft); }
+.nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s ease; }
 .nav-icon { display: block; }
+
+.bottom-nav.is-collapsed { width: var(--nav-bubble); }
+.bottom-nav.is-collapsed .nav-item:not(.active) { flex-grow: 0; opacity: 0; pointer-events: none; }
+.bottom-nav.is-collapsed .nav-item.active div:first-child { width: 46px; height: 46px; }
+.bottom-nav.is-collapsed .nav-label { opacity: 0; height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav, .nav-item, .nav-item div:first-child, .nav-label { transition: none; }
+}
 
 /* Chat */
 .chat-screen {
@@ -2188,9 +2212,6 @@ html[data-theme="dark"] .league-row.relegation {
   border: 2px solid #c9701f;
 }
 
-.bottom-nav { padding: 8px 2px; }
-.nav-item { font-size: 9px; }
-.nav-item div:first-child { font-size: 15px; }
 
 .empty-state {
   text-align: center; padding: 32px 16px; color: var(--ink-soft); font-weight: 600;
