@@ -769,8 +769,10 @@ function duelResultHtml(data) {
 
 export function compPillsHtml(state) {
   if (state.competitions.length <= 1) return '';
+  // Sur l'onglet « Direct » de Matchs, les pastilles filtrent les matchs en cours.
+  const selected = state.screen === 'matches' && state.matchesTab === 'direct' ? state.liveComp : state.activeComp;
   return `<div class="comp-grid">${state.competitions.map(c => {
-    const active = sameCompId(c.id, state.activeComp) ? 'active' : '';
+    const active = selected != null && sameCompId(c.id, selected) ? 'active' : '';
     return `<button class="comp-pill ${active}" data-comp="${c.id}" aria-pressed="${active ? 'true' : 'false'}">
       ${compLogoHtml(c, 'comp-pill-logo')} ${c.nom}
     </button>`;

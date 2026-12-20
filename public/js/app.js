@@ -19,6 +19,8 @@ const state = {
   activeComp: null,
   screen: 'matches',
   matchesTab: 'pronostiquer',
+  /** Filtre championnat de l'onglet « Direct » (null = tous les matchs en cours). */
+  liveComp: null,
   standingsTab: 'general',
   standingsCompId: null,
   duelUserA: null,
@@ -639,10 +641,11 @@ async function renderApp() {
   });
   document.querySelectorAll('[data-comp]').forEach(btn => {
     btn.onclick = () => {
-      // L'onglet « Direct » couvre tous les championnats : en choisir un ramène à ses matchs.
-      if (state.matchesTab === 'direct') {
-        state.matchesTab = 'pronostiquer';
-        setActiveComp(btn.dataset.comp);
+      // Sur « Direct », un championnat filtre les matchs en cours ; le retoucher les montre tous.
+      if (state.screen === 'matches' && state.matchesTab === 'direct') {
+        state.liveComp = state.liveComp != null && sameCompId(state.liveComp, btn.dataset.comp)
+          ? null
+          : compId(btn.dataset.comp);
         renderApp();
         return;
       }

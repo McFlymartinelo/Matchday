@@ -1361,7 +1361,6 @@ html[data-theme="dark"] .fp-pitch { border: 1px solid var(--brand-nuit-3); }
   cursor: pointer; border: none;
 }
 .comp-pill.active { background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.comp-grid.is-all-comps .comp-pill.active { background: var(--brand-nuit-2); color: var(--on-nuit); font-weight: 600; }
 
 /* Cards */
 .section-card {

@@ -1,7 +1,7 @@
 import {
   matches, showToast, teamCrest, formatCountdown, formatKickoffLabel,
   initials, buildTeamLogoMap, normTeamName, findCompetition, escapeHtml, displayTeamName,
-  standings, kickoffClockParts, leagueDotHtml, parseKickoffDate, liveFollows,
+  standings, kickoffClockParts, leagueDotHtml, parseKickoffDate, liveFollows, sameCompId,
 } from './api.js';
 
 const RESULT_LABELS = { exact: 'Score exact', diff: 'Bon écart', winner: 'Bon vainqueur', miss: 'Raté' };
@@ -536,9 +536,15 @@ function matchesTabsHtml(state, totalPending, liveTotal) {
  * Onglet « Direct » : les matchs en cours de tous les championnats du groupe, puis ceux qui
  * viennent de finir ou qui commencent bientôt. Mêmes sections et cartes que les autres onglets.
  */
+/** Matchs affichés par l'onglet « Direct » : en cours, du championnat filtré s'il y en a un. */
+function directTabMatches(state, list) {
+  return list.filter(m => isLiveMatch(m)
+    && (state.liveComp == null || sameCompId(m.competition_id, state.liveComp)));
+}
+
 function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, options) {
   const bySection = {};
-  for (const m of matchList) {
+  for (const m of directTabMatches(state, matchList)) {
     const s = m.season ?? m.saison_active ?? '';
     const key = `${s}|${m.matchday ?? '?'}|${m.competition_id}`;
     (bySection[key] ??= []).push(m);
@@ -546,24 +552,22 @@ function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, option
   const compOrder = new Map(state.competitions.map((c, i) => [Number(c.id), i]));
   const firstKickoff = ms => Math.min(...ms.map(m => parseKickoffDate(m.kickoff_at)?.getTime() ?? Infinity));
   const sections = Object.entries(bySection).sort(([, a], [, b]) => {
-    const liveA = a.some(isLiveMatch) ? 0 : 1;
-    const liveB = b.some(isLiveMatch) ? 0 : 1;
-    if (liveA !== liveB) return liveA - liveB;
-    if (liveA === 0) {
-      const oa = compOrder.get(Number(a[0].competition_id)) ?? 99;
-      const ob = compOrder.get(Number(b[0].competition_id)) ?? 99;
-      if (oa !== ob) return oa - ob;
-    }
+    const oa = compOrder.get(Number(a[0].competition_id)) ?? 99;
+    const ob = compOrder.get(Number(b[0].competition_id)) ?? 99;
+    if (oa !== ob) return oa - ob;
     return firstKickoff(a) - firstKickoff(b);
   });
 
-  // Matchs en cours d'abord dans chaque section, suivis en tête.
+  // Matchs suivis en tête de leur section.
   for (const [, ms] of sections) {
-    ms.sort((a, b) => (isLiveMatch(b) - isLiveMatch(a)) || (Boolean(b.followed) - Boolean(a.followed)));
+    ms.sort((a, b) => Boolean(b.followed) - Boolean(a.followed));
   }
 
-  const emptyHtml = liveTotal === 0
-    ? `<div class="section-card"><div class="empty-state">Aucun match en direct pour l'instant.<br>Les matchs apparaissent ici dès le coup d'envoi, tous championnats confondus.</div></div>`
+  const filterComp = state.liveComp == null ? null : findCompetition(state.competitions, state.liveComp);
+  const emptyHtml = sections.length === 0
+    ? `<div class="section-card"><div class="empty-state">${filterComp
+      ? `Aucun match en direct en ${escapeHtml(filterComp.nom ?? filterComp.code ?? '')} pour l'instant.<br>Touche à nouveau le championnat pour voir tous les matchs en direct.`
+      : `Aucun match en direct pour l'instant.<br>Les matchs apparaissent ici dès le coup d'envoi, tous championnats confondus.`}</div></div>`
     : '';
   const sectionsHtml = sections
     .map(([key, ms]) => matchdaySectionHtml(key, ms, state, logoMap, false))
@@ -574,12 +578,20 @@ function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, option
 }
 
 function bindMatchesView(el, state, hooks, options, { scrollToFirstOpen }) {
-  // Sur « Direct », aucun championnat n'est sélectionné : la pastille active redevient neutre.
-  document.querySelector('.comp-grid')?.classList.toggle('is-all-comps', state.matchesTab === 'direct');
+  // Sur « Direct », les pastilles de championnat filtrent les matchs en cours (aucune = tous).
+  const selectedComp = state.matchesTab === 'direct' ? state.liveComp : state.activeComp;
+  document.querySelectorAll('.comp-grid .comp-pill[data-comp]').forEach(pill => {
+    const on = selectedComp != null && sameCompId(pill.dataset.comp, selectedComp);
+    pill.classList.toggle('active', on);
+    pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
 
   el.querySelectorAll('[data-matches-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
-      state.matchesTab = btn.dataset.matchesTab;
+      const next = btn.dataset.matchesTab;
+      // En arrivant sur « Direct », on montre tous les matchs en cours.
+      if (next === 'direct' && state.matchesTab !== 'direct') state.liveComp = null;
+      state.matchesTab = next;
       renderMatches(el, state, hooks);
     });
   });
@@ -966,15 +978,26 @@ async function refreshLiveScores() {
     stopLiveRefresh();
     return;
   }
-  if (!needsLivePolling(ctx.el)) return;
+  // « Direct » interroge toujours : un match qui commence doit apparaître même si la liste est vide.
+  const isDirect = ctx.state.matchesTab === 'direct';
+  if (!isDirect && !needsLivePolling(ctx.el)) return;
 
   liveRefreshBusy = true;
   try {
     const raw = await matches.list(ctx.state.group.id, matchesListParams(ctx.state));
     if (liveRefreshCtx !== ctx) return;
-    const freshById = new Map(dedupeMatchesForDisplay(raw).map(m => [m.id, m]));
+    const fresh = dedupeMatchesForDisplay(raw);
+    const freshById = new Map(fresh.map(m => [m.id, m]));
     const cards = [...ctx.el.querySelectorAll('.match-card[data-match]')];
     let needsRerender = false;
+
+    if (isDirect) {
+      // Rafraîchir dès que l'ensemble des matchs en cours change (début ou fin de match).
+      const shownIds = cards.map(c => Number(c.dataset.match)).sort((a, b) => a - b).join(',');
+      const liveIds = directTabMatches(ctx.state, fresh).map(m => Number(m.id)).sort((a, b) => a - b).join(',');
+      const liveTotalShown = Number(ctx.el.querySelector('.matches-tab-live .matches-tab-badge')?.textContent ?? 0);
+      if (shownIds !== liveIds || liveTotalShown !== fresh.filter(isLiveMatch).length) needsRerender = true;
+    }
 
     for (const card of cards) {
       const m = freshById.get(Number(card.dataset.match));
