@@ -1,5 +1,6 @@
 import { all, get, run } from '../db/connection.js';
 import * as bsd from './bsd.js';
+import { resolveStaleMatches } from './liveScores.js';
 import { computeMatchdayXi, computeSeasonXiBonus, scorePrediction } from '../lib/scoring.js';
 import { dedupeBsdEvents, dedupeCompetitionMatches } from '../lib/matches.js';
 import { applyVenueOverride, invertPersistedVenueOverrides } from '../lib/matchOverrides.js';
@@ -286,7 +287,7 @@ export async function syncLiveScores() {
     const events = bsd.extractResults(data);
     const rows = await all(
       `SELECT id, bsd_event_id, home_score, away_score, status,
-              live_minute, live_period, home_score_ht, away_score_ht
+              live_minute, live_period, home_score_ht, away_score_ht, kickoff_at
        FROM matches WHERE bsd_event_id IS NOT NULL`
     );
     const existingByEventId = new Map(rows.map(r => [Number(r.bsd_event_id), r]));
@@ -295,11 +296,19 @@ export async function syncLiveScores() {
     let significant = 0;
     let finishedUpdated = 0;
 
-    for (const event of events) {
-      const existing = existingByEventId.get(Number(event?.id));
+    const updates = new Map(
+      events.map(event => [Number(event?.id), normalizeWithOverrides(event, 0)])
+    );
+    // Matchs terminés : ils ont quitté le flux live.
+    for (const [eventId, fields] of await resolveStaleMatches(rows, updates)) {
+      updates.set(eventId, fields);
+    }
+
+    for (const [eventId, norm] of updates) {
+      const existing = existingByEventId.get(eventId);
       if (!existing) continue;
 
-      const next = liveSnapshot(normalizeWithOverrides(event, 0));
+      const next = liveSnapshot(norm);
       if (LIVE_FIELDS.every(field => sameLiveValue(existing[field], next[field]))) continue;
 
       await run(

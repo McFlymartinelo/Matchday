@@ -14,10 +14,17 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dbFile = join(root, process.env.TEST_DB_PATH);
 
 let liveEvents = [];
+let eventDetails = {};
 const server = http.createServer((req, res) => {
   if (req.url?.startsWith('/api/v2/events/live/')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ count: liveEvents.length, events: liveEvents }));
+    return;
+  }
+  const detail = eventDetails[req.url?.match(/^\/api\/v2\/events\/(\d+)\/$/)?.[1]];
+  if (detail) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(detail));
     return;
   }
   res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -135,6 +142,25 @@ describe('snapshot live superposé à la liste des matchs', () => {
     assert.equal(out[0].live_minute, 67);
     assert.equal(out[0].live_period, '2nd_half');
     assert.equal(out[1], other);
+  });
+
+  it('termine un match resté en direct en base et sorti du flux', async () => {
+    liveEvents = [];
+    eventDetails = {
+      990010: {
+        id: 990010, home_team: 'FC Barcelona', away_team: 'Real Sociedad',
+        event_date: '2026-12-19T20:00:00Z', status: 'finished', period: 'FT',
+        home_score: 3, away_score: 0, home_score_ht: 2, away_score_ht: 0,
+      },
+    };
+    liveScores.clearLiveSnapshotCache();
+    const [out] = await liveScores.overlayLiveMatches([{
+      id: 20, bsd_event_id: 990010, status: 'live', live_minute: 91,
+      home_score: 3, away_score: 0, kickoff_at: '2026-12-19T20:00:00Z',
+    }]);
+    assert.equal(out.status, 'finished');
+    assert.equal(out.live_minute, null);
+    assert.equal(out.home_score, 3);
   });
 });
 
@@ -260,5 +286,22 @@ describe('syncLiveScores', () => {
     const updatedLive = await db.get('SELECT * FROM matches WHERE bsd_event_id = ?', [EVENT_LIVE]);
     assert.equal(updatedLive.live_minute, 68);
     assert.equal(updatedLive.home_score, 3);
+  });
+
+  it('enregistre le score final d’un match disparu du flux live', async () => {
+    liveEvents = [];
+    eventDetails = {
+      [EVENT_LIVE]: {
+        id: EVENT_LIVE, home_team: 'Paris SG', away_team: 'Marseille',
+        event_date: '2026-12-19T20:00:00Z', status: 'finished', period: 'FT',
+        home_score: 4, away_score: 1, home_score_ht: 1, away_score_ht: 1,
+      },
+    };
+    liveScores.clearLiveSnapshotCache();
+    assert.equal(await syncLiveScores(), 1);
+    const row = await db.get('SELECT * FROM matches WHERE bsd_event_id = ?', [EVENT_LIVE]);
+    assert.equal(row.status, 'finished');
+    assert.equal(row.home_score, 4);
+    assert.equal(row.live_minute, null);
   });
 });
