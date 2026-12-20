@@ -579,12 +579,11 @@ function navHtml() {
 }
 
 // Barre du bas façon pilule : elle se replie sur l'onglet actif quand on
-// descend, et se redéploie quand on remonte ou que le défilement s'arrête.
+// descend, et ne se redéploie que si on remonte ou qu'on appuie dessus
+// (elle reste repliée quand le défilement s'arrête).
 const NAV_COLLAPSE_MIN_Y = 80;   // pas de repli tout en haut de page
 const NAV_SCROLL_DELTA = 8;      // ignore les micro-mouvements
-const NAV_IDLE_MS = 600;         // redéploiement après l'arrêt du défilement
 let navLastY = 0;
-let navIdleTimer = null;
 
 function setNavCollapsed(collapsed) {
   document.querySelector('.bottom-nav')?.classList.toggle('is-collapsed', collapsed);
@@ -596,8 +595,6 @@ function onNavScroll() {
   if (Math.abs(dy) < NAV_SCROLL_DELTA) return;
   navLastY = y;
   setNavCollapsed(dy > 0 && y > NAV_COLLAPSE_MIN_Y);
-  clearTimeout(navIdleTimer);
-  navIdleTimer = setTimeout(() => setNavCollapsed(false), NAV_IDLE_MS);
 }
 
 window.addEventListener('scroll', onNavScroll, { passive: true });
