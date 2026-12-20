@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette buteurs dans la compo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../public/css/styles.css">
+  <style>
+    /* ---------- Plateau de présentation ---------- */
+    .board {
+      margin: 0; min-height: 100vh; padding: 36px 24px 48px;
+      color: #EEF2F7; font-family: var(--font-text);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(255, 79, 110, .20), transparent 62%),
+        radial-gradient(820px 420px at 96% 4%, rgba(108, 140, 255, .16), transparent 60%),
+        #0B1524;
+    }
+    .board-wrap { max-width: 1320px; margin: 0 auto; }
+    .board-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 30px; }
+    .board-brand { display: flex; align-items: center; gap: 14px; }
+    .board-logo { height: 22px; width: auto; display: block; }
+    .board-tag {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid #2A3850; background: #16233A;
+      font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #94A3B8;
+    }
+    .board-tag i { width: 6px; height: 6px; background: #FF4F6E; transform: skewX(-9deg); }
+    .board-status {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+      background: rgba(22, 35, 58, .75); border: 1px solid #2A3850; font-size: 12px; font-weight: 600; color: #CBD5E1;
+    }
+    .board-status strong { color: #FF4F6E; font-weight: 800; }
+    .board-title {
+      margin: 0 0 10px; max-width: 820px; font-family: var(--font-display); font-stretch: 75%;
+      font-size: clamp(36px, 4.6vw, 58px); font-weight: 800; line-height: .95; text-transform: uppercase; letter-spacing: -.01em;
+    }
+    .board-title span { color: #FF4F6E; }
+    .board-sub { margin: 0 0 34px; max-width: 680px; font-size: 14.5px; line-height: 1.55; color: #94A3B8; }
+    .board-grid { display: grid; grid-template-columns: repeat(3, 410px); gap: 28px; justify-content: center; align-items: start; }
+    .phone-label {
+      display: flex; align-items: center; gap: 8px; margin: 0 0 12px 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #94A3B8;
+    }
+    .theme-swatch { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); }
+    .theme-swatch.is-light { background: #F3F4F6; }
+    .theme-swatch.is-dark { background: #121722; }
+    .phone-frame {
+      padding: 10px; border-radius: 46px;
+      background: linear-gradient(160deg, #27354D 0%, #141E30 45%, #0B1524 100%);
+      box-shadow: 0 34px 70px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .phone-screen {
+      width: 390px; height: 820px; border-radius: 36px; overflow-y: auto; overflow-x: hidden;
+      position: relative; transform: translateZ(0); background: var(--bg); color: var(--ink);
+      scrollbar-width: none; isolation: isolate;
+    }
+    .phone-screen::-webkit-scrollbar { display: none; }
+    .phone-screen .fp-page { max-width: none; height: auto; overflow: visible; animation: none; }
+
+    .theme-dark {
+      color-scheme: dark;
+      --bg: #0a0c14; --card: #121722; --card-soft: #1a2130; --ink: #eef2f7; --ink-soft: #94a3b8; --border-soft: #2a3142;
+      --brand-nuit: #0B1524; --brand-nuit-2: #16233A; --brand-nuit-3: #2A3850; --on-nuit: #EEF2F7; --on-nuit-soft: #94A3B8;
+      --accent: #FF4F6E; --on-accent: #0A0C14; --accent-text: #FF4F6E; --accent-soft: #2B1520;
+      background: var(--bg); color: var(--ink);
+    }
+
+    /* ---------- Notes ---------- */
+    .notes {
+      margin-top: 34px; background: rgba(22, 35, 58, .62); border: 1px solid #24324A;
+      border-radius: 18px; padding: 24px; color: #EEF2F7;
+    }
+    .notes-kicker { margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: #FF4F6E; }
+    .notes-title { margin: 0 0 20px; font-family: var(--font-display); font-stretch: 75%; font-size: 27px; line-height: 1; text-transform: uppercase; font-weight: 800; }
+    .notes-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; }
+    .notes-list li { display: flex; gap: 11px; align-items: flex-start; }
+    .note-num {
+      flex-shrink: 0; width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center;
+      background: #16233A; border: 1px solid #2A3850;
+      font-family: var(--font-display); font-stretch: 75%; font-size: 13px; font-weight: 800; color: #FF4F6E;
+    }
+    .notes-list strong { display: block; font-size: 12.5px; font-weight: 700; color: #F3F6FB; margin-bottom: 3px; }
+    .notes-list p { margin: 0; font-size: 12px; line-height: 1.5; color: #94A3B8; }
+    .notes-list code { font-size: 11px; color: #FF8FA2; }
+    .board-foot { margin-top: 26px; font-size: 11px; color: #64748B; }
+
+    @media (max-width: 1360px) { .board-grid { grid-template-columns: repeat(2, 410px); } .notes-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .board-grid { grid-template-columns: minmax(0, 410px); } .notes-list { grid-template-columns: 1fr; } }
+
+    /* =====================================================================
+       PROPOSITION — ce qui entrerait dans styles.css
+       ===================================================================== */
+
+    /* Ballon en bas à droite de la pastille (le « C » du capitaine reste en haut à droite).
+       Cerclé de bleu nuit pour se détacher sur la pastille corail comme sur la blanche. */
+    .fp-goals {
+      position: absolute; left: calc(100% - 6px); bottom: -3px; z-index: 1;
+      display: inline-flex; align-items: center; gap: 1px;
+      height: 18px; border-radius: 999px;
+      background: var(--brand-nuit); box-shadow: 0 0 0 1.5px var(--brand-nuit);
+    }
+    .fp-goals svg { width: 18px; height: 18px; display: block; }
+    /* Doublé, triplé : « ×2 » collé au ballon. */
+    .fp-goals-count {
+      padding: 0 4px 0 1px; font: 800 11px/18px var(--font-text); color: var(--on-nuit);
+    }
+    /* But contre son camp : ballon corail, compté pour l'adversaire. */
+    .fp-goals.is-own svg .ball-bg { fill: var(--accent); }
+    .fp-goals.is-own svg .ball-mark { fill: var(--brand-nuit); }
+
+    /* Remplaçants : le ballon après le nom, et la minute d'entrée en gris. */
+    .fp-subs li .fp-sub-goals { display: inline-flex; align-items: center; gap: 2px; margin-left: 2px; font-size: 11px; font-weight: 800; }
+    .fp-subs li .fp-sub-goals svg { width: 14px; height: 14px; }
+    .fp-subs li .fp-sub-goals .ball-bg { fill: var(--ink); }
+    .fp-subs li .fp-sub-goals .ball-mark { fill: var(--card); }
+
+    /* Légende discrète sous le résumé, seulement si au moins un but. */
+    .fp-pitch-legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+    .fp-pitch-legend svg { width: 14px; height: 14px; }
+    .fp-pitch-legend .ball-bg { fill: var(--ink); }
+    .fp-pitch-legend .ball-mark { fill: var(--card); }
+
+    /* Passe décisive : chaussure en bas à GAUCHE de la pastille (le but est à droite). */
+    .fp-assists {
+      position: absolute; right: calc(100% - 6px); bottom: -3px; z-index: 1;
+      display: inline-flex; align-items: center; flex-direction: row-reverse;
+      height: 18px; border-radius: 999px; background: var(--brand-nuit); box-shadow: 0 0 0 1.5px var(--brand-nuit);
+    }
+    .fp-assists svg { width: 18px; height: 18px; display: block; }
+    .fp-assists .fp-goals-count { padding: 0 1px 0 4px; }
+
+    /* Note BSD : petite étiquette en haut à gauche, couleur selon la note. */
+    .fp-pnote {
+      position: absolute; right: calc(100% - 4px); top: -7px; z-index: 1;
+      padding: 0 4px; border-radius: 3px; font: 800 10px/15px var(--font-text); color: #fff;
+      box-shadow: 0 0 0 1.5px var(--brand-nuit); font-variant-numeric: tabular-nums;
+    }
+    .fp-pnote.r-top { background: #1F9D55; }
+    .fp-pnote.r-good { background: #3FA96B; }
+    .fp-pnote.r-mid { background: #C98A00; }
+    .fp-pnote.r-low { background: #D9434E; }
+
+    /* Homme du match : anneau blanc + étoile, et la note toujours visible. */
+    .fp-player.is-mvp .fp-player-dot { box-shadow: 0 0 0 2px var(--brand-nuit), 0 0 0 4px #FFD166; }
+    .fp-player.is-mvp .fp-player-name { color: #FFD166; }
+    .fp-mvp-star { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); width: 13px; height: 13px; color: #FFD166; }
+
+    /* Carte au-dessus du terrain */
+    .fp-mvp { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+    .fp-mvp-badge {
+      flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--brand-nuit); color: #FFD166; box-shadow: inset 0 0 0 2px #FFD166;
+    }
+    .fp-mvp-badge svg { width: 22px; height: 22px; }
+    .fp-mvp-main { flex: 1; min-width: 0; }
+    .fp-mvp-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+    .fp-mvp-name { font: 800 20px/1.1 var(--font-display); font-stretch: var(--font-display-stretch); margin: 2px 0; }
+    .fp-mvp-sub { font-size: 12.5px; color: var(--ink-soft); }
+    .fp-mvp-rating {
+      flex: none; font: 900 26px/1 var(--font-display); font-stretch: var(--font-display-stretch);
+      color: #fff; background: #1F9D55; padding: 6px 8px; border-radius: 5px;
+    }
+    .fp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-soft); }
+    .fp-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .fp-legend svg { width: 14px; height: 14px; }
+    .fp-legend .ball-bg { fill: var(--ink); } .fp-legend .ball-mark { fill: var(--card); }
+    .fp-legend .boot { fill: var(--ink); }
+    .fp-legend .star { color: #E0A800; }
+
+    .mock-crest {
+      width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+      font: 800 18px var(--font-display); font-stretch: var(--font-display-stretch); color: #fff;
+    }
+    .mock-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 28px; }
+  </style>
+</head>
+<body class="board">
+  <div class="board-wrap">
+    <header class="board-header">
+      <div class="board-brand">
+        <img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="board-logo">
+        <span class="board-tag"><i></i>Maquette UI</span>
+      </div>
+      <span class="board-status">Buts, passes, homme du match · <strong>BSD player-stats</strong></span>
+    </header>
+
+    <h1 class="board-title">Qui a fait<br><span>le match.</span></h1>
+    <p class="board-sub">
+      Dans l'onglet « Compos » : le ballon du buteur à droite de la pastille, la chaussure du passeur à gauche.
+      L'homme du match (meilleure note BSD) est cerclé de jaune avec une étoile, et une carte le présente au-dessus du terrain.
+      Le 3e écran montre l'option « notes de tous les joueurs ». Joueurs, notes et scores fictifs.
+    </p>
+
+    <div class="board-grid" id="grid"></div>
+
+    <section class="notes">
+      <p class="notes-kicker">Comment ça marcherait</p>
+      <h2 class="notes-title">Ce qui change</h2>
+      <ul class="notes-list">
+        <li><span class="note-num">1</span><div><strong>Une seule source</strong><p>BSD <code>player-stats</code> donne <code>goals</code>, <code>goal_assist</code> et <code>rating</code> par joueur. On les ajoute à la réponse des compos.</p></div></li>
+        <li><span class="note-num">2</span><div><strong>En direct</strong><p>La carte dit « Meilleur joueur pour l'instant » et suit la note en cours ; elle devient « Homme du match » au coup de sifflet final.</p></div></li>
+        <li><span class="note-num">3</span><div><strong>Notes : à choisir</strong><p>Soit seulement l'homme du match (écrans 1 et 2), soit une note sur chaque joueur (écran 3). Plus riche, mais le terrain est plus chargé.</p></div></li>
+      </ul>
+    </section>
+    <p class="board-foot">Maquette — mockups/scorers-lineup.html</p>
+  </div>
+
+<script>
+const BALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ball-bg" cx="8" cy="8" r="7.2" fill="#fff"/><path class="ball-mark" fill="#0B1524" d="M8 4.6l2.6 1.9-1 3.1H6.4l-1-3.1z"/><path class="ball-mark" fill="#0B1524" d="M8 .8a7.2 7.2 0 0 1 3.4.85L10.1 3 8 2.2 5.9 3 4.6 1.65A7.2 7.2 0 0 1 8 .8zM14.9 6.4a7.2 7.2 0 0 1-.6 5.2l-1.4-.6-.2-2.3 1.2-1.9zM1.1 6.4l1 .4 1.2 1.9-.2 2.3-1.4.6a7.2 7.2 0 0 1-.6-5.2zM5.3 14.7l.5-1.7 2.2-.9 2.2.9.5 1.7a7.2 7.2 0 0 1-5.4 0z"/></svg>';
+// Chaussure à crampons, profil vers la droite
+const BOOT = '<svg viewBox="0 0 18 18" aria-hidden="true"><path class="boot" fill="#fff" d="M3.2 4.2h3.6l.4 3.2c1.6.9 3.6 1.4 5.8 1.6 1.4.1 2.2 1 2.2 2.2v.9c0 .5-.4.9-.9.9H3.4c-.5 0-.9-.4-.9-.9V5c0-.4.3-.8.7-.8z"/><path class="boot" fill="#fff" d="M4 13.6h1.3v1.4H4zM7.4 13.6h1.3v1.4H7.4zM10.8 13.6h1.3v1.4h-1.3zM14 13.6h1.3v1.4H14z"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
+
+const ratingCls = r => r >= 8 ? 'r-top' : r >= 7 ? 'r-good' : r >= 6 ? 'r-mid' : 'r-low';
+function badges(p, showRatings) {
+  let h = '';
+  if (p.og) h += `<span class="fp-goals is-own">${BALL}<span class="fp-goals-count">csc</span></span>`;
+  else if (p.g) h += `<span class="fp-goals">${BALL}${p.g > 1 ? `<span class="fp-goals-count">×${p.g}</span>` : ''}</span>`;
+  if (p.a) h += `<span class="fp-assists">${BOOT}${p.a > 1 ? `<span class="fp-goals-count">×${p.a}</span>` : ''}</span>`;
+  if (p.r != null && showRatings) h += `<span class="fp-pnote ${ratingCls(p.r)}">${p.r.toFixed(1)}</span>`;
+  if (p.mvp) h += `<span class="fp-mvp-star">${STAR}</span>`;
+  return h;
+}
+function half(rows, cls, showRatings) {
+  return `<div class="fp-half ${cls}">${rows.map(row => `<div class="fp-line">${row.map(p => `
+    <div class="fp-player${p.mvp ? ' is-mvp' : ''}"><span class="fp-player-dot">${p.n}${p.c ? '<span class="fp-captain">C</span>' : ''}${badges(p, showRatings)}</span>
+    <span class="fp-player-name">${p.name}</span></div>`).join('')}</div>`).join('')}</div>`;
+}
+function subs(list, team) {
+  return `<div class="fp-card fp-subs"><div class="fp-label">Remplaçants ${team}</div><ul>${list.map(p =>
+    `<li><span class="fp-sub-num">${p.n}</span>${p.name}${p.g ? `<span class="fp-sub-goals">${BALL}${p.g > 1 ? '×' + p.g : ''}</span>` : ''}${p.a ? `<span class="fp-sub-goals"><svg viewBox="0 0 18 18" width="14" height="14"><path fill="currentColor" d="M3.2 4.2h3.6l.4 3.2c1.6.9 3.6 1.4 5.8 1.6 1.4.1 2.2 1 2.2 2.2v.9c0 .5-.4.9-.9.9H3.4c-.5 0-.9-.4-.9-.9V5c0-.4.3-.8.7-.8z"/></svg></span>` : ''}</li>`).join('')}</ul></div>`;
+}
+function mvpCard(p, team, live) {
+  const parts = [];
+  if (p.g) parts.push(`${p.g} but${p.g > 1 ? 's' : ''}`);
+  if (p.a) parts.push(`${p.a} passe${p.a > 1 ? 's' : ''} déc.`);
+  return `<div class="fp-card fp-mvp">
+    <span class="fp-mvp-badge">${STAR}</span>
+    <div class="fp-mvp-main">
+      <div class="fp-mvp-kicker">${live ? 'Meilleur joueur pour l’instant' : 'Homme du match'}</div>
+      <div class="fp-mvp-name">${p.full}</div>
+      <div class="fp-mvp-sub">${team}${parts.length ? ' · ' + parts.join(' · ') : ''}</div>
+    </div>
+    <span class="fp-mvp-rating">${p.r.toFixed(1)}</span>
+  </div>`;
+}
+const P = (n, name, extra = {}) => ({ n, name, ...extra });
+
+const home = [
+  [P(1, 'Moreau', { r: 6.8 })],
+  [P(2, 'Diallo', { r: 7.1 }), P(4, 'Laurent', { c: 1, r: 7.0 }), P(5, 'Bakary', { r: 6.6 }), P(3, 'Petit', { r: 7.3 })],
+  [P(8, 'Rousseau', { r: 6.9 }), P(6, 'Ndiaye', { r: 7.2 }), P(10, 'Fabre', { r: 7.6 })],
+  [P(7, 'Mendes', { r: 7.4 }), P(9, 'Girard', { r: 7.5 }), P(11, 'Kanté', { r: 6.4 })],
+];
+const away = [
+  [P(16, 'Vidal', { r: 6.2 })],
+  [P(22, 'Okafor', { r: 6.5 }), P(15, 'Brun', { c: 1, r: 5.8 }), P(4, 'Silva', { r: 6.3 }), P(19, 'Leroy', { r: 6.6 })],
+  [P(14, 'Faure', { r: 6.1 }), P(6, 'Marchand', { r: 6.7 }), P(8, 'Benali', { r: 6.9 }), P(17, 'Costa', { r: 6.0 })],
+  [P(10, 'Dupuis', { r: 7.0 }), P(9, 'Haddad', { r: 7.2 })],
+];
+const clone = rows => rows.map(r => r.map(p => ({ ...p })));
+const find = (rows, name) => rows.flat().find(p => p.name === name);
+const set = (rows, name, v) => Object.assign(find(rows, name), v);
+
+function screen({ title, theme, score, when, live, homeRows, awayRows, homeSubs, awaySubs, mvp, showRatings }) {
+  return `<div>
+    <div class="phone-label"><span class="theme-swatch ${theme === 'dark' ? 'is-dark' : 'is-light'}"></span>${title}</div>
+    <div class="phone-frame"><div class="phone-screen ${theme === 'dark' ? 'theme-dark' : ''}"><div class="fp-page">
+      <header class="fp-hero">
+        <div class="fp-bar"><button type="button" class="fp-icon-btn" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="fp-bar-title">Ligue 1 · J16</span><span class="fp-bar-spacer"></span></div>
+        <div class="fp-match-head">
+          <div class="fp-team"><span class="mock-crest" style="background:#1D3F8F">OL</span><span class="fp-team-name">Lyon</span></div>
+          <div class="fp-match-center"><div class="fp-scoreline">${score[0]}<span class="fp-colon">:</span>${score[1]}</div><div class="fp-when">${live ? `<span class="fp-live">En direct · ${when}</span>` : 'Terminé'}</div></div>
+          <div class="fp-team"><span class="mock-crest" style="background:#2A9BD6">OM</span><span class="fp-team-name">Marseille</span></div>
+        </div>
+      </header>
+      <div class="fp-tabs"><button class="fp-tab">Pronos</button><button class="fp-tab is-active">Compos</button><button class="fp-tab">Stats</button><button class="fp-tab">Tête-à-tête</button></div>
+      <div class="mock-body">
+        <div class="fp-summary"><span class="fp-tag is-done">Compos officielles</span></div>
+        ${mvp ? mvpCard(mvp.p, mvp.team, live) : ''}
+        <div class="fp-legend"><span>${BALL} But</span><span><svg viewBox="0 0 18 18"><path class="boot" d="M3.2 4.2h3.6l.4 3.2c1.6.9 3.6 1.4 5.8 1.6 1.4.1 2.2 1 2.2 2.2v.9c0 .5-.4.9-.9.9H3.4c-.5 0-.9-.4-.9-.9V5c0-.4.3-.8.7-.8z"/></svg> Passe déc.</span><span><span class="star" style="width:14px;height:14px;display:inline-flex">${STAR}</span> Homme du match</span></div>
+        <div class="fp-pitch">
+          <span class="fp-pitch-tag is-top">Marseille · 4-4-2</span>
+          ${half(awayRows, 'is-away', showRatings)}
+          <div class="fp-midline"></div>
+          ${half([...homeRows].reverse(), 'is-home', showRatings)}
+          <span class="fp-pitch-tag is-bottom">Lyon · 4-3-3</span>
+        </div>
+        <div class="fp-grid-2">${subs(homeSubs, 'Lyon')}${subs(awaySubs, 'Marseille')}</div>
+      </div>
+    </div></div></div>
+  </div>`;
+}
+
+const baseSubs = () => [
+  [P(30, 'Garnier'), P(12, 'Aubert'), P(18, 'Lemaire'), P(20, 'Tavares'), P(23, 'Morel')],
+  [P(1, 'Pires'), P(5, 'Gomis'), P(11, 'Rey'), P(20, 'Sanchez'), P(27, 'Blanc')],
+];
+
+// 1. En direct, 67' : 1-1 — Girard (passe de Mendes), Haddad (passe de Dupuis)
+let h1 = clone(home), a1 = clone(away), [hs1, as1] = baseSubs();
+set(h1, 'Girard', { g: 1 }); set(h1, 'Mendes', { a: 1 });
+set(a1, 'Haddad', { g: 1, r: 7.7, mvp: 1 }); set(a1, 'Dupuis', { a: 1 });
+// 2. Terminé 3-1 : doublé Girard (1 passe de Fabre), Tavares (passe de Girard)
+let h2 = clone(home), a2 = clone(away), [hs2, as2] = baseSubs();
+set(h2, 'Girard', { g: 2, a: 1, r: 8.9, mvp: 1 }); set(h2, 'Fabre', { a: 1 });
+set(a2, 'Haddad', { g: 1 }); set(a2, 'Benali', { a: 1 });
+hs2.find(p => p.name === 'Tavares').g = 1;
+// 3. Sombre, notes de tous : 4-1, CSC de Brun
+let h3 = clone(home), a3 = clone(away), [hs3, as3] = baseSubs();
+set(h3, 'Girard', { g: 2, r: 8.6 }); set(h3, 'Fabre', { g: 1, a: 2, r: 8.8, mvp: 1 }); set(h3, 'Mendes', { a: 1, r: 7.8 });
+set(a3, 'Brun', { og: 1, r: 5.2 }); set(a3, 'Dupuis', { g: 1, r: 7.1 }); set(a3, 'Costa', { a: 1 });
+
+document.getElementById('grid').innerHTML = [
+  screen({ title: 'En direct · 67e', theme: 'light', score: [1, 1], when: "67'", live: true, homeRows: h1, awayRows: a1, homeSubs: hs1, awaySubs: as1, mvp: { p: { ...find(a1, 'Haddad'), full: 'Karim Haddad' }, team: 'Marseille' } }),
+  screen({ title: 'Terminé · homme du match seul', theme: 'light', score: [3, 1], homeRows: h2, awayRows: a2, homeSubs: hs2, awaySubs: as2, mvp: { p: { ...find(h2, 'Girard'), full: 'Lucas Girard' }, team: 'Lyon' } }),
+  screen({ title: 'Option · notes de tous (sombre)', theme: 'dark', score: [4, 1], homeRows: h3, awayRows: a3, homeSubs: hs3, awaySubs: as3, showRatings: true, mvp: { p: { ...find(h3, 'Fabre'), full: 'Hugo Fabre' }, team: 'Lyon' } }),
+].join('');
+</script>
+</body>
+</html>

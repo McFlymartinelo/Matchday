@@ -553,12 +553,19 @@ function matchHeroHtml(page) {
   ${tabsHtml([['pronos', 'Pronos'], ['lineups', 'Compos'], ['stats', 'Stats'], ['h2h', 'Tête-à-tête']], page.tab, 'Sections du match')}`;
 }
 
+const LIVE_INSIGHT_MAX_AGE_MS = 60_000;
+
 async function insight(page, kind) {
-  if (!page.tabs[kind]) {
-    page.tabs[kind] = football.insights(page.groupId, page.matchId, kind)
+  // En direct (buts, notes), on relit l'onglet s'il a plus d'une minute.
+  const cached = page.tabs[kind];
+  const stale = cached && matchPhase(page.detail.match) === 'live'
+    && Date.now() - cached.at > LIVE_INSIGHT_MAX_AGE_MS;
+  if (!cached || stale) {
+    const promise = football.insights(page.groupId, page.matchId, kind)
       .catch((err) => { delete page.tabs[kind]; throw err; });
+    page.tabs[kind] = { promise, at: Date.now() };
   }
-  return page.tabs[kind];
+  return page.tabs[kind].promise;
 }
 
 async function matchTabHtml(page) {
@@ -592,6 +599,49 @@ function pronosTabHtml(page) {
   return `${mine}<div class="fp-card fp-pronos">${hooks.pronosHtml(predictions)}</div>`;
 }
 
+const BALL_SVG = '<svg class="fp-ico-ball" viewBox="0 0 16 16" aria-hidden="true"><circle class="ball-bg" cx="8" cy="8" r="7.2"/><path class="ball-mark" d="M8 4.6l2.6 1.9-1 3.1H6.4l-1-3.1zM8 .8a7.2 7.2 0 0 1 3.4.85L10.1 3 8 2.2 5.9 3 4.6 1.65A7.2 7.2 0 0 1 8 .8zM14.9 6.4a7.2 7.2 0 0 1-.6 5.2l-1.4-.6-.2-2.3 1.2-1.9zM1.1 6.4l1 .4 1.2 1.9-.2 2.3-1.4.6a7.2 7.2 0 0 1-.6-5.2zM5.3 14.7l.5-1.7 2.2-.9 2.2.9.5 1.7a7.2 7.2 0 0 1-5.4 0z"/></svg>';
+const BOOT_SVG = '<svg class="fp-ico-boot" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.2 4.2h3.6l.4 3.2c1.6.9 3.6 1.4 5.8 1.6 1.4.1 2.2 1 2.2 2.2v.9c0 .5-.4.9-.9.9H3.4c-.5 0-.9-.4-.9-.9V5c0-.4.3-.8.7-.8zM4 13.6h1.3v1.4H4zM7.4 13.6h1.3v1.4H7.4zM10.8 13.6h1.3v1.4h-1.3zM14 13.6h1.3v1.4H14z"/></svg>';
+const STAR_SVG = '<svg class="fp-ico-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
+
+const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+const formatRating = r => r.toFixed(1).replace('.', ',');
+function ratingClass(r) {
+  if (r >= 8) return 'r-top';
+  if (r >= 7) return 'r-good';
+  if (r >= 6) return 'r-mid';
+  return 'r-low';
+}
+
+/** Ballon (droite), chaussure (gauche), note (haut gauche) et étoile autour de la pastille. */
+function playerStatBadges(p, isMvp) {
+  let html = '';
+  if (p.goals > 0) {
+    html += `<span class="fp-goals">${BALL_SVG}${p.goals > 1 ? `<span class="fp-badge-count">×${p.goals}</span>` : ''}</span>`;
+  }
+  if (p.assists > 0) {
+    html += `<span class="fp-assists">${BOOT_SVG}${p.assists > 1 ? `<span class="fp-badge-count">×${p.assists}</span>` : ''}</span>`;
+  }
+  if (p.rating != null) html += `<span class="fp-pnote ${ratingClass(p.rating)}">${formatRating(p.rating)}</span>`;
+  if (isMvp) html += `<span class="fp-mvp-star">${STAR_SVG}</span>`;
+  return html;
+}
+
+function mvpCardHtml(mvp, m, phase) {
+  const team = mvp.side === 'home' ? m.home_team_name : m.away_team_name;
+  const parts = [displayTeamName(team)];
+  if (mvp.goals > 0) parts.push(plural(mvp.goals, 'but'));
+  if (mvp.assists > 0) parts.push(`${mvp.assists} passe${mvp.assists > 1 ? 's' : ''} déc.`);
+  return `<div class="fp-card fp-mvp is-link"${playerLinkAttrs(mvp)}>
+    <span class="fp-mvp-badge">${STAR_SVG}</span>
+    <div class="fp-mvp-main">
+      <div class="fp-mvp-kicker">${phase === 'live' ? 'Meilleur joueur pour l’instant' : 'Homme du match'}</div>
+      <div class="fp-mvp-name">${escapeHtml(mvp.name)}</div>
+      <div class="fp-mvp-sub">${parts.map(escapeHtml).join(' · ')}</div>
+    </div>
+    <span class="fp-mvp-rating ${ratingClass(mvp.rating)}">${formatRating(mvp.rating)}</span>
+  </div>`;
+}
+
 function lineupsTabHtml(data, m) {
   if (!data?.available) {
     return emptyHtml('Compos pas encore disponibles. Elles arrivent en général une heure avant le coup d’envoi.');
@@ -599,26 +649,43 @@ function lineupsTabHtml(data, m) {
   const badge = data.status === 'confirmed'
     ? '<span class="fp-tag is-done">Compos officielles</span>'
     : '<span class="fp-tag">Compos probables</span>';
+  const mvpId = data.mvp ? Number(data.mvp.id) : null;
+  const everyone = [data.home, data.away].filter(Boolean).flatMap(s => [...s.rows.flat(), ...s.subs]);
+  const hasGoals = everyone.some(p => p.goals > 0);
+  const hasAssists = everyone.some(p => p.assists > 0);
   const half = (side, cls) => {
     const s = data[side];
     if (!s) return `<div class="fp-half ${cls}"></div>`;
     const rows = side === 'home' ? [...s.rows].reverse() : s.rows;
-    return `<div class="fp-half ${cls}">${rows.map(row => `<div class="fp-line">${row.map(p => `
-      <div class="fp-player is-link"${playerLinkAttrs(p)}>
-        <span class="fp-player-dot">${p.number ?? ''}${p.captain ? '<span class="fp-captain" aria-label="Capitaine">C</span>' : ''}</span>
+    return `<div class="fp-half ${cls}">${rows.map(row => `<div class="fp-line">${row.map(p => {
+      const isMvp = mvpId != null && Number(p.id) === mvpId;
+      return `
+      <div class="fp-player is-link${isMvp ? ' is-mvp' : ''}"${playerLinkAttrs(p)}>
+        <span class="fp-player-dot">${p.number ?? ''}${p.captain ? '<span class="fp-captain" aria-label="Capitaine">C</span>' : ''}${playerStatBadges(p, isMvp)}</span>
         <span class="fp-player-name">${escapeHtml(p.name)}</span>
-      </div>`).join('')}</div>`).join('')}</div>`;
+      </div>`;
+    }).join('')}</div>`).join('')}</div>`;
   };
+  const subStats = (p) => `${p.goals > 0 ? `<span class="fp-sub-stat">${BALL_SVG}${p.goals > 1 ? `×${p.goals}` : ''}</span>` : ''}${
+    p.assists > 0 ? `<span class="fp-sub-stat">${BOOT_SVG}${p.assists > 1 ? `×${p.assists}` : ''}</span>` : ''}${
+    p.rating != null ? `<span class="fp-pnote fp-sub-note ${ratingClass(p.rating)}">${formatRating(p.rating)}</span>` : ''}`;
   const subs = (side, name) => {
     const s = data[side];
     if (!s?.subs?.length) return '';
     return `<div class="fp-card fp-subs">
       <div class="fp-label">Remplaçants ${escapeHtml(displayTeamName(name))}</div>
-      <ul>${s.subs.map(p => `<li class="is-link"${playerLinkAttrs(p)}><span class="fp-sub-num">${p.number ?? '–'}</span>${escapeHtml(p.name)}</li>`).join('')}</ul>
+      <ul>${s.subs.map(p => `<li class="is-link"${playerLinkAttrs(p)}><span class="fp-sub-num">${p.number ?? '–'}</span><span class="fp-sub-name">${escapeHtml(p.name)}</span>${subStats(p)}</li>`).join('')}</ul>
     </div>`;
   };
+  const legend = [
+    hasGoals ? `<span>${BALL_SVG}But</span>` : '',
+    hasAssists ? `<span>${BOOT_SVG}Passe déc.</span>` : '',
+    data.mvp ? `<span>${STAR_SVG}${data.phase === 'live' ? 'Meilleur joueur' : 'Homme du match'}</span>` : '',
+  ].join('');
   return `
     <div class="fp-summary">${badge}<span>${data.status === 'confirmed' ? '' : 'Officielles ~1 h avant'}</span></div>
+    ${data.mvp ? mvpCardHtml(data.mvp, m, data.phase) : ''}
+    ${legend ? `<div class="fp-legend">${legend}</div>` : ''}
     <div class="fp-pitch" role="img" aria-label="Compositions des deux équipes">
       <span class="fp-pitch-tag is-top">${escapeHtml(displayTeamName(m.away_team_name))}${data.away?.formation ? ` · ${escapeHtml(data.away.formation)}` : ''}</span>
       ${half('away', 'is-away')}

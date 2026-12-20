@@ -10,6 +10,7 @@ import {
   normalizeLineups,
   normalizeStats,
   summarizePlayerStats,
+  mergeLineupStats,
   normalizeH2h,
   normalizeCoach,
   absentPlayers,
@@ -145,6 +146,36 @@ describe('statistiques', () => {
     assert.deepEqual(top.map(t => t.name), ['Jean Dupont', 'Paul Roux']);
     assert.deepEqual(scorers.home, [{ name: 'Jean Dupont', goals: 2 }]);
     assert.deepEqual(scorers.away, []);
+  });
+
+  it('ajoute buts, passes et notes aux compos et désigne le meilleur joueur', () => {
+    const lineups = normalizeLineups({ lineup_status: 'confirmed', lineups: {
+      home: { formation: null, players: [{ id: 10, name: 'Jean Dupont', short_name: 'J. Dupont', position: 'F' }],
+        substitutes: [{ id: 11, name: 'Marc Petit', position: 'M' }] },
+      away: { formation: null, players: [{ id: 20, name: 'Paul Roux', position: 'G' }], substitutes: [] },
+    } });
+    const merged = mergeLineupStats(lineups, { player_stats: [
+      { player_id: 10, minutes_played: 90, rating: 8.1, goals: 2, goal_assist: 0 },
+      { player_id: 11, minutes_played: 20, rating: 8.4, goals: 0, goal_assist: 1 },
+      { player_id: 20, minutes_played: 90, rating: null, goals: 0 },
+    ] });
+    const jean = merged.home.rows.flat()[0];
+    assert.equal(jean.goals, 2);
+    assert.equal(jean.rating, 8.1);
+    assert.equal(merged.home.subs[0].assists, 1);
+    assert.equal(merged.away.rows[0][0].rating, null);
+    assert.deepEqual(merged.mvp, { id: 11, name: 'Marc Petit', side: 'home', rating: 8.4, goals: 0, assists: 1 });
+  });
+
+  it('garde les buts sans note (petits championnats) et ne désigne alors personne', () => {
+    const lineups = normalizeLineups({ lineup_status: 'confirmed', lineups: {
+      home: { formation: null, players: [{ id: 10, name: 'Jean Dupont', position: 'F' }], substitutes: [] },
+      away: null,
+    } });
+    const merged = mergeLineupStats(lineups, { player_stats: [{ player_id: 10, minutes_played: 0, rating: null, goals: 1 }] });
+    assert.equal(merged.home.rows[0][0].goals, 1);
+    assert.equal(merged.mvp, null);
+    assert.equal(mergeLineupStats(lineups, null).mvp, null);
   });
 });
 

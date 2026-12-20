@@ -1197,7 +1197,73 @@ html[data-theme="dark"] .fp-pitch { border: 1px solid var(--brand-nuit-3); }
 .fp-pitch-tag.is-bottom { bottom: 12px; }
 .fp-subs { padding: 12px 14px; }
 .fp-subs ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; line-height: 1.8; }
-.fp-subs li { display: flex; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-subs li { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-sub-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Compos : buts, passes décisives, notes BSD et homme du match */
+.fp-ico-ball .ball-bg { fill: #fff; }
+.fp-ico-ball .ball-mark { fill: var(--brand-nuit); }
+.fp-ico-boot path { fill: #fff; }
+.fp-ico-star path { fill: currentColor; }
+/* Ballon en bas à droite de la pastille, chaussure en bas à gauche, cerclés de nuit. */
+.fp-goals, .fp-assists {
+  position: absolute; bottom: -3px; z-index: 1; display: inline-flex; align-items: center;
+  height: 18px; border-radius: 999px; background: var(--brand-nuit); box-shadow: 0 0 0 1.5px var(--brand-nuit);
+}
+.fp-goals { left: calc(100% - 6px); }
+.fp-assists { right: calc(100% - 6px); flex-direction: row-reverse; }
+.fp-goals svg, .fp-assists svg { width: 18px; height: 18px; display: block; }
+.fp-badge-count { font: 800 11px/18px var(--font-text); color: var(--on-nuit); padding: 0 4px 0 1px; }
+.fp-assists .fp-badge-count { padding: 0 1px 0 4px; }
+/* Note en haut à gauche ; le « C » du capitaine reste en haut à droite. */
+.fp-pnote {
+  padding: 0 4px; border-radius: 3px; color: #fff;
+  font: 800 10px/15px var(--font-text); font-variant-numeric: tabular-nums;
+}
+.fp-player-dot .fp-pnote { position: absolute; right: calc(100% - 4px); top: -7px; z-index: 1; box-shadow: 0 0 0 1.5px var(--brand-nuit); }
+.fp-pnote.r-top { background: #1F8A4C; }
+.fp-pnote.r-good { background: #3A9A61; }
+.fp-pnote.r-mid { background: #B07A00; }
+.fp-pnote.r-low { background: #C93A45; }
+.fp-player.is-mvp .fp-player-dot { box-shadow: 0 0 0 2px var(--brand-nuit), 0 0 0 4px #FFD166; }
+.fp-player.is-mvp .fp-player-name { color: #FFD166; }
+.fp-mvp-star { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); width: 13px; height: 13px; color: #FFD166; }
+.fp-mvp-star svg { width: 13px; height: 13px; display: block; }
+/* Remplaçants : icônes et note après le nom. */
+.fp-sub-stat { display: inline-flex; align-items: center; gap: 1px; flex: none; font-size: 11px; font-weight: 800; }
+.fp-sub-stat svg { width: 14px; height: 14px; }
+.fp-subs .fp-ico-ball .ball-bg, .fp-legend .fp-ico-ball .ball-bg { fill: var(--ink); }
+.fp-subs .fp-ico-ball .ball-mark, .fp-legend .fp-ico-ball .ball-mark { fill: var(--card); }
+.fp-subs .fp-ico-boot path, .fp-legend .fp-ico-boot path { fill: var(--ink); }
+.fp-sub-note { flex: none; margin-left: auto; }
+/* Carte homme du match */
+.fp-mvp { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.fp-mvp.is-link { cursor: pointer; }
+.fp-mvp.is-link:hover { border-color: var(--ink-soft); }
+.fp-mvp-badge {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand-nuit); color: #FFD166; box-shadow: inset 0 0 0 2px #FFD166;
+}
+.fp-mvp-badge svg { width: 22px; height: 22px; }
+.fp-mvp-main { flex: 1; min-width: 0; }
+.fp-mvp-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.fp-mvp-name {
+  margin: 2px 0; font: 800 20px/1.1 var(--font-display); font-stretch: var(--font-display-stretch);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fp-mvp-sub { font-size: 12.5px; color: var(--ink-soft); }
+.fp-mvp-rating {
+  flex: none; padding: 6px 8px; border-radius: 5px; color: #fff;
+  font: 900 26px/1 var(--font-display); font-stretch: var(--font-display-stretch);
+}
+.fp-mvp-rating.r-top { background: #1F8A4C; }
+.fp-mvp-rating.r-good { background: #3A9A61; }
+.fp-mvp-rating.r-mid { background: #B07A00; }
+.fp-mvp-rating.r-low { background: #C93A45; }
+.fp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-soft); }
+.fp-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.fp-legend svg { width: 14px; height: 14px; }
+.fp-legend .fp-ico-star { color: #D99A00; }
 .fp-sub-num { width: 20px; flex: none; color: var(--ink-soft); text-align: right; }
 
 .fp-scorers {

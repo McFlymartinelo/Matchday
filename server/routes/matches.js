@@ -363,7 +363,7 @@ router.get('/:groupId/matches/:matchId/insights/:kind', authRequired, groupMembe
   const teams = { homeTeamId: match.home_bsd_team_id, awayTeamId: match.away_bsd_team_id };
   try {
     if (kind === 'lineups') {
-      const lineups = await footballInfo.getLineups(match.bsd_event_id, phase);
+      const lineups = await footballInfo.getLineupsWithStats(match.bsd_event_id, phase);
       return res.json({ available: lineups.status !== 'unavailable', phase, ...lineups });
     }
     if (kind === 'stats') {

@@ -184,6 +184,36 @@ export function normalizeLineups(data) {
   };
 }
 
+/**
+ * Ajoute aux joueurs des compos leurs buts, passes décisives et note BSD,
+ * et désigne le meilleur joueur (note la plus haute). Les petits championnats
+ * n'ont souvent ni note ni minutes : on garde alors seulement buts et passes.
+ */
+export function mergeLineupStats(lineups, playerStats) {
+  const list = extractResults(playerStats ?? {});
+  if (!lineups || !list.length) return { ...lineups, mvp: null };
+  const byId = new Map(list.map(s => [Number(s.player_id), s]));
+  let mvp = null;
+  const withStats = (p, side) => {
+    const s = byId.get(Number(p.id));
+    if (!s) return p;
+    const rating = s.rating != null && Number.isFinite(Number(s.rating)) ? Number(s.rating) : null;
+    const player = { ...p, goals: s.goals ?? 0, assists: s.goal_assist ?? 0, rating };
+    if (rating != null && (!mvp || rating > mvp.rating)) {
+      mvp = { id: p.id, name: p.fullName || p.name, side, rating, goals: player.goals, assists: player.assists };
+    }
+    return player;
+  };
+  const side = (s, key) => s && {
+    ...s,
+    rows: s.rows.map(row => row.map(p => withStats(p, key))),
+    subs: s.subs.map(p => withStats(p, key)),
+  };
+  const home = side(lineups.home, 'home');
+  const away = side(lineups.away, 'away');
+  return { ...lineups, home, away, mvp };
+}
+
 const STAT_ROWS = [
   { key: 'ball_possession', label: 'Possession', unit: '%' },
   { key: 'xg', label: 'Buts attendus (xG)', decimals: 2, pick: v => v?.actual },
@@ -379,12 +409,26 @@ export function getLineups(eventId, phase) {
   return cache.get(`lineups:${eventId}`, ttl, async () => normalizeLineups(await bsdGet(`/api/v2/events/${eventId}/lineups/`)));
 }
 
+function getPlayerStats(eventId, phase) {
+  const ttl = phase === 'finished' ? 24 * HOUR : MIN;
+  return cache.get(`player-stats:${eventId}`, ttl, () => bsdGet(`/api/v2/events/${eventId}/player-stats/`));
+}
+
+/** Compos + buts, passes et notes une fois le match commencé (relues chaque minute en direct). */
+export async function getLineupsWithStats(eventId, phase) {
+  const lineups = await getLineups(eventId, phase);
+  if (phase === 'upcoming' || lineups.status === 'unavailable') return { ...lineups, mvp: null };
+  // Sans stats joueurs, on montre quand même les compos.
+  const players = await getPlayerStats(eventId, phase).catch(() => null);
+  return mergeLineupStats(lineups, players);
+}
+
 export async function getMatchStats(eventId, { phase, homeTeamId, awayTeamId }) {
   const ttl = phase === 'finished' ? 24 * HOUR : MIN;
   return cache.get(`stats:${eventId}`, ttl, async () => {
     const [stats, players, lineups] = await Promise.all([
       bsdGet(`/api/v2/events/${eventId}/stats/`),
-      bsdGet(`/api/v2/events/${eventId}/player-stats/`),
+      getPlayerStats(eventId, phase),
       getLineups(eventId, phase),
     ]);
     return {
