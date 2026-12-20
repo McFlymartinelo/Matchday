@@ -134,6 +134,13 @@ export const matches = {
     api(`/groups/${groupId}/matches/${matchId}/predictions`),
 };
 
+/** Matchs suivis en direct (alertes buts, mi-temps, fin). */
+export const liveFollows = {
+  list: () => api('/notifications/follows'),
+  set: (matchId, followed) =>
+    api(`/notifications/follows/${matchId}`, { method: 'PUT', body: JSON.stringify({ followed }) }),
+};
+
 /** Infos football (BSD) : fiche club et onglets du match. */
 export const football = {
   club: (groupId, teamId) => api(`/groups/${groupId}/teams/${teamId}`),

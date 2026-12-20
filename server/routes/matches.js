@@ -8,6 +8,7 @@ import { scorePrediction } from '../lib/scoring.js';
 import * as footballInfo from '../services/footballInfo.js';
 import { overlayLiveMatches, overlayLiveMatch } from '../services/liveScores.js';
 import { getPlayer } from '../services/playerInfo.js';
+import { getFollowedMatchIds } from '../services/liveAlerts.js';
 
 const router = Router();
 
@@ -69,6 +70,7 @@ router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, r
     [req.groupId, req.user.id]
   );
   const predMap = Object.fromEntries(predictions.map(p => [p.match_id, p]));
+  const followed = await getFollowedMatchIds(req.user.id, matches.map(m => m.id));
 
   const openCompIds = new Set(
     matches
@@ -80,6 +82,7 @@ router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, r
     return {
       ...m,
       prediction: predMap[m.id] ?? null,
+      followed: followed.has(Number(m.id)),
       isLocked: isMatchLocked(m),
       calendarClosed: !openCompIds.has(m.competition_id),
     };

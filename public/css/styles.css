@@ -1265,6 +1265,25 @@ html[data-theme="dark"] .fp-pitch { border: 1px solid var(--brand-nuit-3); }
 .match-info-btn:hover .match-info-chip { color: var(--ink); border-color: var(--ink-soft); }
 .match-info-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 6px; }
 
+/* Bouton « Suivre » (alertes en direct) */
+.match-card.has-follow-btn > .follow-btn { position: absolute; top: 2px; left: 2px; }
+.follow-btn {
+  min-width: 44px; height: 36px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.follow-btn:disabled { cursor: progress; }
+.follow-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; white-space: nowrap;
+  font: 600 11px var(--font-text); color: var(--ink-soft); background: var(--card); border: 1px solid var(--border-soft);
+}
+.follow-chip.is-on {
+  font-weight: 800; color: var(--accent-text); background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.follow-btn:hover .follow-chip:not(.is-on) { color: var(--ink); border-color: var(--ink-soft); }
+.follow-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 6px; }
+.match-card.is-followed { border-left: 3px solid var(--accent); padding-left: 12px; }
+
 .group-card {
   border-radius: 12px; border: 2px solid var(--border-soft);
   background: var(--card-soft); overflow: hidden;
@@ -2656,6 +2675,57 @@ html[data-theme="dark"] .rem-switch[aria-checked="true"] { background: var(--acc
 .rem-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rem-what b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rem-actions .btn { margin-top: 0; }
+.rem-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.rem-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  font: 700 12.5px var(--font-text); border: 1px solid var(--border-soft); background: var(--card); color: var(--ink-soft);
+}
+.rem-chip.is-on {
+  background: var(--accent-soft); color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.rem-chip:focus-visible, .rem-unfollow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rem-follow-row .rem-when b { font-size: 17px; }
+.rem-follow-row .rem-when.is-live b { color: var(--accent-text); }
+.rem-unfollow {
+  flex-shrink: 0; min-height: 32px; border: 1px solid var(--border-soft); background: var(--card); color: var(--ink-soft);
+  border-radius: 6px; padding: 0 9px; font: 700 11px var(--font-text); cursor: pointer;
+}
+.rem-unfollow:disabled { opacity: .5; cursor: progress; }
+.rem-hint { margin: -2px 0 10px; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+.rem-teams { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.rem-team {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 2px 0 10px; border-radius: 999px;
+  font: 700 13px var(--font-text); color: var(--ink); background: var(--card-soft); border: 1px solid var(--border-soft);
+}
+.rem-team img, .rem-team-result img { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+.rem-team-remove {
+  width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  color: var(--ink-soft); font-size: 12px; font-weight: 800;
+}
+.rem-team-remove:hover { color: var(--accent-text); }
+.rem-team-add {
+  min-height: 36px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  font: 800 12.5px var(--font-text); color: var(--accent-text); background: var(--accent-soft);
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.rem-team-remove:focus-visible, .rem-team-add:focus-visible, .rem-team-result:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rem-team-picker { margin-bottom: 16px; }
+.rem-team-search {
+  width: 100%; min-height: 42px; padding: 0 12px; border-radius: 10px; margin-bottom: 6px;
+  border: 1px solid var(--border-soft); background: var(--card); color: var(--ink); font: 500 15px var(--font-text);
+}
+.rem-team-search:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.rem-team-results { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.rem-team-result {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; text-align: left;
+  border: 1px solid var(--border-soft); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer;
+  font-family: inherit;
+}
+.rem-team-result span { display: flex; flex-direction: column; min-width: 0; }
+.rem-team-result b { font-size: 14px; }
+.rem-team-result small { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.rem-team-result:hover { border-color: var(--accent); }
 .rem-state { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .rem-state p { font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
 .rem-state ol { padding-left: 20px; font-size: 14px; line-height: 1.55; }

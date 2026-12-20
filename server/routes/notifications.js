@@ -13,7 +13,12 @@ import {
   setNotificationPreferences,
   findUpcomingReminders,
   resolveUserGroupId,
+  normalizeLiveEvents,
 } from '../services/notifications.js';
+import {
+  setMatchFollow, listFollowedMatches, listFollowedTeams, setTeamFollow,
+} from '../services/liveAlerts.js';
+import { get } from '../db/connection.js';
 
 const router = Router();
 
@@ -73,11 +78,53 @@ router.get('/preferences', authRequired, async (req, res) => {
 });
 
 router.put('/preferences', authRequired, async (req, res) => {
-  const { morning, before } = req.body ?? {};
-  if ((morning !== undefined && typeof morning !== 'boolean') || (before !== undefined && typeof before !== 'boolean')) {
+  const { morning, before, liveEvents } = req.body ?? {};
+  const badBool = [morning, before].some(v => v !== undefined && typeof v !== 'boolean');
+  if (badBool || (liveEvents !== undefined && !normalizeLiveEvents(liveEvents))) {
     return res.status(400).json({ error: 'Préférences invalides' });
   }
-  res.json(await setNotificationPreferences(req.user.id, { morning, before }));
+  res.json(await setNotificationPreferences(req.user.id, { morning, before, liveEvents }));
+});
+
+/** Matchs suivis en direct (à venir sur 7 jours ou en cours). */
+router.get('/follows', authRequired, async (req, res) => {
+  res.json(await listFollowedMatches(req.user.id));
+});
+
+/** Suivre (followed: true) ou ne plus suivre (false) un match. */
+router.put('/follows/:matchId', authRequired, async (req, res) => {
+  const matchId = Number(req.params.matchId);
+  const followed = req.body?.followed;
+  if (!Number.isSafeInteger(matchId) || matchId <= 0 || typeof followed !== 'boolean') {
+    return res.status(400).json({ error: 'Requête invalide' });
+  }
+  const match = await get('SELECT id FROM matches WHERE id = ?', [matchId]);
+  if (!match) return res.status(404).json({ error: 'Match introuvable' });
+  await setMatchFollow(req.user.id, matchId, followed);
+  res.json({ matchId, followed });
+});
+
+/** Équipes suivies : tous leurs matchs sont suivis en direct par défaut. */
+router.get('/teams', authRequired, async (req, res) => {
+  res.json(await listFollowedTeams(req.user.id));
+});
+
+router.put('/teams/:teamId', authRequired, async (req, res) => {
+  const teamId = Number(req.params.teamId);
+  const { followed } = req.body ?? {};
+  if (!Number.isSafeInteger(teamId) || teamId <= 0 || typeof followed !== 'boolean') {
+    return res.status(400).json({ error: 'Requête invalide' });
+  }
+  // Le nom vient des matchs en base, pas du client.
+  const team = await get(
+    `SELECT CASE WHEN home_bsd_team_id = ? THEN home_team_name ELSE away_team_name END AS name
+     FROM matches WHERE home_bsd_team_id = ? OR away_bsd_team_id = ?
+     ORDER BY kickoff_at DESC LIMIT 1`,
+    [teamId, teamId, teamId]
+  );
+  if (followed && !team) return res.status(404).json({ error: 'Équipe introuvable' });
+  await setTeamFollow(req.user.id, teamId, team?.name ?? '', followed);
+  res.json(await listFollowedTeams(req.user.id));
 });
 
 /** Prochains rappels prévus pour le joueur dans un groupe. */

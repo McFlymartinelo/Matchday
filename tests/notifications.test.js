@@ -226,8 +226,27 @@ describe('notifications — préférences et textes', () => {
   it('active les deux rappels par défaut et enregistre un choix partiel', async () => {
     await setNotificationPreferences(fixture.user_id, { morning: true, before: true });
     const next = await setNotificationPreferences(fixture.user_id, { morning: false });
-    assert.deepEqual(next, { morning: false, before: true });
-    assert.deepEqual(await getNotificationPreferences(fixture.user_id), { morning: false, before: true });
+    assert.equal(next.morning, false);
+    assert.equal(next.before, true);
+    const stored = await getNotificationPreferences(fixture.user_id);
+    assert.equal(stored.morning, false);
+    assert.equal(stored.before, true);
+  });
+
+  it('alertes en direct : buts, mi-temps et fin par défaut', async () => {
+    await run(
+      'UPDATE users SET notify_live_events = ? WHERE id = ?',
+      ['goal,halftime,end', fixture.user_id]
+    );
+    const prefs = await getNotificationPreferences(fixture.user_id);
+    assert.deepEqual(prefs.liveEvents, ['goal', 'halftime', 'end']);
+
+    const next = await setNotificationPreferences(fixture.user_id, { liveEvents: ['end', 'kickoff'] });
+    assert.deepEqual(next.liveEvents, ['kickoff', 'end']);
+
+    // Une liste invalide est ignorée : la valeur précédente reste.
+    const kept = await setNotificationPreferences(fixture.user_id, { liveEvents: ['carton'] });
+    assert.deepEqual(kept.liveEvents, ['kickoff', 'end']);
   });
 
   it('n\'envoie pas le rappel 1 h quand il est désactivé', async () => {

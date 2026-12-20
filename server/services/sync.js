@@ -1,6 +1,7 @@
 import { all, get, run } from '../db/connection.js';
 import * as bsd from './bsd.js';
 import { resolveStaleMatches } from './liveScores.js';
+import { detectLiveEvents, sendLiveAlerts } from './liveAlerts.js';
 import { computeMatchdayXi, computeSeasonXiBonus, scorePrediction } from '../lib/scoring.js';
 import { dedupeBsdEvents, dedupeCompetitionMatches } from '../lib/matches.js';
 import { applyVenueOverride, invertPersistedVenueOverrides } from '../lib/matchOverrides.js';
@@ -295,6 +296,7 @@ export async function syncLiveScores() {
     let count = 0;
     let significant = 0;
     let finishedUpdated = 0;
+    const liveEvents = new Map();
 
     const updates = new Map(
       events.map(event => [Number(event?.id), normalizeWithOverrides(event, 0)])
@@ -324,6 +326,8 @@ export async function syncLiveScores() {
       if (LIVE_SIGNIFICANT_FIELDS.some(field => !sameLiveValue(existing[field], next[field]))) {
         significant++;
       }
+      const events = detectLiveEvents(existing, next);
+      if (events.length) liveEvents.set(existing.id, events);
       if (FINISHED_STATUSES.has(next.status)) finishedUpdated++;
     }
 
@@ -331,6 +335,11 @@ export async function syncLiveScores() {
       await logSync('live_scores', 'ok', `${count} match(s) mis à jour (${significant} changement(s) de score ou statut)`);
     }
     if (finishedUpdated > 0) await autoRecalculateFinishedMatches();
+    // Après le recalcul : l'alerte de fin peut annoncer les points gagnés.
+    for (const [matchId, events] of liveEvents) {
+      await sendLiveAlerts(matchId, events)
+        .catch(err => console.error(`Alertes live match=${matchId}:`, err.message));
+    }
     return count;
   } catch (err) {
     await logSync('live_scores', 'error', err.message).catch(() => {});

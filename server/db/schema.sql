@@ -211,6 +211,24 @@ CREATE TABLE IF NOT EXISTS notification_log (
   UNIQUE(user_id, match_id, type)
 );
 
+-- Équipes suivies : leurs matchs sont suivis en direct par défaut
+CREATE TABLE IF NOT EXISTS team_follows (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  bsd_team_id INTEGER NOT NULL,
+  team_name TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, bsd_team_id)
+);
+
+-- Choix fait sur un match : followed = 1 (suivi) ou 0 (décoché, même si l'équipe est suivie)
+CREATE TABLE IF NOT EXISTS match_follows (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+  followed INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, match_id)
+);
+
 CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sync_type TEXT NOT NULL,

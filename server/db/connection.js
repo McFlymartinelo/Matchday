@@ -84,6 +84,7 @@ export const MIGRATIONS = [
   { version: 2, name: 'email-otps-nullable-user', up: () => ensureOtpSchema() },
   { version: 3, name: 'user-notification-preferences', up: () => ensureNotificationPreferences() },
   { version: 4, name: 'match-live-fields', up: () => ensureLiveMatchColumns() },
+  { version: 5, name: 'live-alert-preferences', up: () => ensureLiveAlertPreferences() },
 ];
 
 async function applySchemaFile() {
@@ -196,6 +197,10 @@ async function ensureLiveMatchColumns() {
   await addColumnIfMissing('matches', 'live_period', 'TEXT');
   await addColumnIfMissing('matches', 'home_score_ht', 'INTEGER');
   await addColumnIfMissing('matches', 'away_score_ht', 'INTEGER');
+}
+
+async function ensureLiveAlertPreferences() {
+  await addColumnIfMissing('users', 'notify_live_events', "TEXT DEFAULT 'goal,halftime,end'");
 }
 
 async function addColumnIfMissing(table, column, type) {

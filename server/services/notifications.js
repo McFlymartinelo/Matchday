@@ -454,23 +454,44 @@ export async function cleanupTestReminderMatch(bsdEventId = -888001) {
 
 /* ---------- Préférences et prochains rappels ---------- */
 
+export const LIVE_EVENT_TYPES = ['kickoff', 'goal', 'halftime', 'end'];
+const DEFAULT_LIVE_EVENTS = 'goal,halftime,end';
+
+export function parseLiveEventList(raw) {
+  return String(raw ?? DEFAULT_LIVE_EVENTS).split(',').map(s => s.trim()).filter(s => LIVE_EVENT_TYPES.includes(s));
+}
+
 export async function getNotificationPreferences(userId) {
-  const row = await get('SELECT notify_morning, notify_before FROM users WHERE id = ?', [userId]);
+  const row = await get(
+    'SELECT notify_morning, notify_before, notify_live_events FROM users WHERE id = ?',
+    [userId]
+  );
   return {
-    morning: (row?.notify_morning ?? 1) !== 0,
-    before: (row?.notify_before ?? 1) !== 0,
+    morning: Number(row?.notify_morning ?? 1) !== 0,
+    before: Number(row?.notify_before ?? 1) !== 0,
+    liveEvents: parseLiveEventList(row?.notify_live_events),
   };
+}
+
+/** Liste d'événements live valide (sous-ensemble de LIVE_EVENT_TYPES), sinon null. */
+export function normalizeLiveEvents(value) {
+  if (!Array.isArray(value) || !value.every(v => LIVE_EVENT_TYPES.includes(v))) return null;
+  return LIVE_EVENT_TYPES.filter(type => value.includes(type));
 }
 
 export async function setNotificationPreferences(userId, prefs = {}) {
   const current = await getNotificationPreferences(userId);
+  const liveEvents = normalizeLiveEvents(prefs.liveEvents);
   const next = {
     morning: typeof prefs.morning === 'boolean' ? prefs.morning : current.morning,
     before: typeof prefs.before === 'boolean' ? prefs.before : current.before,
+    liveEvents: liveEvents ?? current.liveEvents,
   };
-  await run('UPDATE users SET notify_morning = ?, notify_before = ? WHERE id = ?', [
-    next.morning ? 1 : 0, next.before ? 1 : 0, userId,
-  ]);
+  await run(
+    `UPDATE users SET notify_morning = ?, notify_before = ?, notify_live_events = ?
+     WHERE id = ?`,
+    [next.morning ? 1 : 0, next.before ? 1 : 0, next.liveEvents.join(','), userId]
+  );
   return next;
 }
 

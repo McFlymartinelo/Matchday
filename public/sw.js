@@ -1,4 +1,4 @@
-const CACHE = 'matchday-v25';
+const CACHE = 'matchday-v26';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -71,6 +71,8 @@ async function showMatchdayNotification(data) {
   await self.registration.showNotification(data.title, {
     body: data.body,
     tag: data.tag ?? `matchday-${Date.now()}`,
+    // Alertes en direct : même tag par match, mais chaque but doit sonner.
+    renotify: Boolean(data.renotify && data.tag),
     data: {
       url: path,
       matchId: data.matchId ?? null,

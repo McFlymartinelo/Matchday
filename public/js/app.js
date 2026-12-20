@@ -335,6 +335,8 @@ function attachHeaderEvents() {
         document.querySelectorAll('.reminder-banner').forEach(el => el.remove());
         renderApp();
       },
+      // Suivi modifié depuis la feuille : les cloches des cartes doivent suivre.
+      onFollowChange: () => renderApp(),
     });
   });
 

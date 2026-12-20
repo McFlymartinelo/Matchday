@@ -436,7 +436,78 @@ const notifPrefsApi = {
   get: () => api('/notifications/preferences'),
   save: (body) => api('/notifications/preferences', { method: 'PUT', body: JSON.stringify(body) }),
   upcoming: (groupId) => api(`/notifications/upcoming?groupId=${encodeURIComponent(groupId)}`),
+  follows: () => api('/notifications/follows'),
+  unfollow: (matchId) => api(`/notifications/follows/${matchId}`, { method: 'PUT', body: JSON.stringify({ followed: false }) }),
+  teams: () => api('/notifications/teams'),
+  setTeam: (teamId, followed) => api(`/notifications/teams/${teamId}`, { method: 'PUT', body: JSON.stringify({ followed }) }),
+  clubs: (groupId) => api(`/groups/${groupId}/clubs`),
 };
+
+const LIVE_EVENT_CHIPS = [
+  ['goal', '⚽ Buts'],
+  ['halftime', '⏸ Mi-temps'],
+  ['end', '🏁 Fin + points'],
+  ['kickoff', '🟢 Coup d’envoi'],
+];
+
+const LIVE_STATUSES = new Set(['live', 'inprogress', 'halftime', 'extra_time', 'penalties']);
+
+function teamLogoUrl(teamId) {
+  return `https://sports.bzzoiro.com/img/team/${Number(teamId)}/?bg=transparent`;
+}
+
+/** Logo BSD absent : on retire l'image (pas de onerror en ligne, la CSP l'interdit). */
+function hideBrokenLogos(root) {
+  root?.querySelectorAll('img').forEach((img) => {
+    img.addEventListener('error', () => img.remove(), { once: true });
+  });
+}
+
+function foldText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function followRowHtml(f) {
+  const isLive = LIVE_STATUSES.has(f.status);
+  const when = isLive
+    ? { time: f.liveMinute != null ? `${f.liveMinute}’` : 'Live', day: 'en direct' }
+    : formatReminderWhen(f.kickoffAt);
+  const parts = isLive && f.homeScore != null ? [`${f.homeScore}–${f.awayScore}`] : [f.competition ?? ''];
+  if (f.prono) parts.push(`ton prono ${f.prono}`);
+  if (!f.viaTeam) parts.push('ajouté à la main');
+  return `<div class="rem-upcoming-row rem-follow-row">
+    <span class="rem-when${isLive ? ' is-live' : ''}"><b>${escapeText(when.time)}</b><small>${escapeText(when.day)}</small></span>
+    <span class="rem-what"><b>${escapeText(f.home)} – ${escapeText(f.away)}</b><small>${escapeText(parts.filter(Boolean).join(' · '))}</small></span>
+    <button type="button" class="rem-unfollow" data-unfollow="${f.matchId}">Décocher</button>
+  </div>`;
+}
+
+function liveSectionHtml(prefs, follows, teams) {
+  const events = new Set(prefs.liveEvents ?? ['goal', 'halftime', 'end']);
+  return `<div class="rem-section-label">Mes équipes</div>
+    <p class="rem-hint">Leurs matchs sont suivis en direct. Décoche un match avec « Suivi » sur sa carte, ou coche « Suivre » sur n’importe quel autre.</p>
+    <div class="rem-teams">
+      ${teams.map(t => `<span class="rem-team">
+        <img src="${teamLogoUrl(t.teamId)}" alt="" loading="lazy">${escapeText(t.name)}
+        <button type="button" class="rem-team-remove" data-team-remove="${t.teamId}" aria-label="Ne plus suivre ${escapeText(t.name)}">✕</button>
+      </span>`).join('')}
+      <button type="button" class="rem-team-add" id="rem-team-add" aria-expanded="false">＋ ${teams.length ? 'Ajouter' : 'Choisir mes équipes'}</button>
+    </div>
+    <div class="rem-team-picker" id="rem-team-picker" hidden>
+      <input type="search" class="rem-team-search" id="rem-team-search" placeholder="Chercher une équipe" autocomplete="off" aria-label="Chercher une équipe">
+      <div class="rem-team-results" id="rem-team-results" role="list"></div>
+    </div>
+    <div class="rem-section-label">Alertes pendant le match</div>
+    <div class="rem-chips" role="group" aria-label="Alertes à recevoir pendant un match suivi">
+      ${LIVE_EVENT_CHIPS.map(([key, label]) => `<button type="button" class="rem-chip${events.has(key) ? ' is-on' : ''}" data-live-event="${key}" aria-pressed="${events.has(key)}">${label}</button>`).join('')}
+    </div>
+    <div class="rem-section-label">Matchs suivis${follows.length ? ` · ${follows.length}` : ''}</div>
+    <div class="rem-upcoming">
+      ${follows.length
+        ? follows.map(followRowHtml).join('')
+        : '<div class="rem-empty">Aucun match suivi dans les 7 prochains jours.</div>'}
+    </div>`;
+}
 
 function escapeText(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -527,7 +598,7 @@ export function closeNotificationPanel() {
  * Feuille « Rappels de match » : état sur cet appareil, choix matin / avant-match,
  * prochains rappels prévus. Les détails techniques restent sous « Diagnostic ».
  */
-export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, groupId } = {}) {
+export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFollowChange, groupId } = {}) {
   closeNotificationPanel();
 
   const overlay = document.createElement('div');
@@ -535,7 +606,7 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, groupI
   overlay.className = 'modal-overlay rem-overlay';
   overlay.innerHTML = `<div class="modal-sheet rem-sheet" role="dialog" aria-modal="true" aria-labelledby="rem-title">
     <div class="modal-head">
-      <div class="jn" id="rem-title">Rappels de match</div>
+      <div class="jn" id="rem-title">Notifications</div>
       <button type="button" class="modal-close" id="rem-close" aria-label="Fermer">✕</button>
     </div>
     <div id="rem-body"><div class="rem-loading">Chargement…</div></div>
@@ -550,28 +621,111 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, groupI
 
   const body = overlay.querySelector('#rem-body');
 
+  let clubsPromise = null;
+
+  async function setTeam(teamId, followed) {
+    try {
+      await notifPrefsApi.setTeam(teamId, followed);
+      onFollowChange?.();
+      paint();
+    } catch (err) {
+      showToast(err.message || 'Impossible de modifier tes équipes');
+    }
+  }
+
+  /** « Mes équipes » : retrait d'une équipe, recherche et ajout. */
+  function bindTeamPicker(teams) {
+    body.querySelectorAll('[data-team-remove]').forEach((btn) => {
+      btn.onclick = () => { btn.disabled = true; setTeam(Number(btn.dataset.teamRemove), false); };
+    });
+    const addBtn = body.querySelector('#rem-team-add');
+    const picker = body.querySelector('#rem-team-picker');
+    const search = body.querySelector('#rem-team-search');
+    const results = body.querySelector('#rem-team-results');
+    if (!addBtn || !picker || !search || !results) return;
+    const followedIds = new Set(teams.map(t => t.teamId));
+    hideBrokenLogos(body.querySelector('.rem-teams'));
+
+    const renderResults = (clubs) => {
+      const q = foldText(search.value.trim());
+      const list = clubs
+        .filter(c => !followedIds.has(Number(c.team_id)) && (!q || foldText(c.team_name).includes(q)))
+        .slice(0, 8);
+      results.innerHTML = list.length
+        ? list.map(c => `<button type="button" class="rem-team-result" role="listitem" data-team-add="${Number(c.team_id)}">
+            <img src="${teamLogoUrl(c.team_id)}" alt="" loading="lazy">
+            <span><b>${escapeText(c.team_name)}</b><small>${escapeText(c.comp_nom ?? '')}</small></span>
+          </button>`).join('')
+        : '<div class="rem-empty">Aucune équipe trouvée.</div>';
+      hideBrokenLogos(results);
+      results.querySelectorAll('[data-team-add]').forEach((btn) => {
+        btn.onclick = () => { btn.disabled = true; setTeam(Number(btn.dataset.teamAdd), true); };
+      });
+    };
+
+    addBtn.onclick = async () => {
+      const open = picker.hidden;
+      picker.hidden = !open;
+      addBtn.setAttribute('aria-expanded', String(open));
+      if (!open) return;
+      search.focus();
+      if (!groupId) {
+        results.innerHTML = '<div class="rem-empty">Ouvre un groupe pour choisir tes équipes.</div>';
+        return;
+      }
+      results.innerHTML = '<div class="rem-loading">Chargement…</div>';
+      clubsPromise ??= notifPrefsApi.clubs(groupId).then((rows) => {
+        const seen = new Map();
+        for (const c of rows ?? []) {
+          if (!c?.team_id) continue;
+          const prev = seen.get(Number(c.team_id));
+          // Un club présent en coupe d'Europe s'affiche avec son championnat.
+          if (!prev || (prev.comp_code === 'LDC' && c.comp_code !== 'LDC')) seen.set(Number(c.team_id), c);
+        }
+        return [...seen.values()].sort((a, b) => a.team_name.localeCompare(b.team_name, 'fr'));
+      });
+      try {
+        const clubs = await clubsPromise;
+        renderResults(clubs);
+        search.oninput = () => renderResults(clubs);
+      } catch (err) {
+        clubsPromise = null;
+        results.innerHTML = `<div class="rem-empty">${escapeText(err.message || 'Équipes indisponibles')}</div>`;
+      }
+    };
+  }
+
   async function paint() {
     const status = await getNotificationStatus();
     const kind = inactiveCase(status);
-    let prefs = { morning: true, before: true };
+    let prefs = { morning: true, before: true, liveEvents: ['goal', 'halftime', 'end'] };
     let upcoming = [];
+    let follows = [];
+    let teams = [];
     if (!kind) {
-      try { prefs = await notifPrefsApi.get(); } catch { /* défauts */ }
-      if (groupId) {
-        try { upcoming = await notifPrefsApi.upcoming(groupId); } catch { /* ignore */ }
-      }
+      const [p, u, f, t] = await Promise.all([
+        notifPrefsApi.get().catch(() => null),
+        groupId ? notifPrefsApi.upcoming(groupId).catch(() => []) : [],
+        notifPrefsApi.follows().catch(() => []),
+        notifPrefsApi.teams().catch(() => []),
+      ]);
+      if (p) prefs = p;
+      upcoming = u;
+      follows = f;
+      teams = t;
     }
     if (!document.body.contains(overlay)) return;
 
     const active = !kind && (prefs.morning || prefs.before);
     const pill = kind
-      ? '<span class="rem-pill is-off">Désactivés</span>'
-      : `<span class="rem-pill ${active ? 'is-on' : 'is-off'}">${active ? 'Activés' : 'En pause'}</span>`;
-    overlay.querySelector('.modal-head .jn').innerHTML = `Rappels de match ${pill}`;
+      ? '<span class="rem-pill is-off">Désactivées</span>'
+      : `<span class="rem-pill is-on">Activées</span>`;
+    overlay.querySelector('.modal-head .jn').innerHTML = `Notifications ${pill}`;
 
     body.innerHTML = kind
       ? `${inactiveHtml(kind, status)}${diagnosticHtml(status)}`
-      : `<div class="rem-toggles">
+      : `<div class="rem-section-label">Rappels pour pronostiquer</div>
+        <div class="rem-toggles">
           ${toggleHtml('rem-morning', 'Le matin', 'Les matchs du jour à pronostiquer', prefs.morning)}
           ${toggleHtml('rem-before', '1 h avant le match', 'Seulement si tu n’as pas encore pronostiqué', prefs.before)}
         </div>
@@ -587,6 +741,7 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, groupI
             }).join('')
             : `<div class="rem-empty">${active ? 'Aucun rappel prévu : tout est pronostiqué pour les prochains jours.' : 'Aucun rappel : les deux sont en pause.'}</div>`}
         </div>
+        ${liveSectionHtml(prefs, follows, teams)}
         <div class="rem-actions">
           <button type="button" class="btn btn-secondary" id="notif-test">Envoyer un test</button>
         </div>
@@ -620,6 +775,37 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, groupI
       onDisabled?.();
       paint();
     });
+
+    body.querySelectorAll('[data-live-event]').forEach((chip) => {
+      chip.onclick = async () => {
+        const key = chip.dataset.liveEvent;
+        const current = new Set(prefs.liveEvents ?? []);
+        if (current.has(key)) current.delete(key); else current.add(key);
+        chip.classList.toggle('is-on', current.has(key));
+        chip.setAttribute('aria-pressed', String(current.has(key)));
+        try {
+          prefs = await notifPrefsApi.save({ liveEvents: [...current] });
+        } catch (err) {
+          paint();
+          showToast(err.message || 'Réglage non enregistré');
+        }
+      };
+    });
+    body.querySelectorAll('[data-unfollow]').forEach((btn) => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          await notifPrefsApi.unfollow(Number(btn.dataset.unfollow));
+          onFollowChange?.();
+          paint();
+        } catch (err) {
+          btn.disabled = false;
+          showToast(err.message || 'Impossible de modifier le suivi');
+        }
+      };
+    });
+
+    bindTeamPicker(teams);
 
     for (const key of ['morning', 'before']) {
       const sw = body.querySelector(`#rem-${key}`);

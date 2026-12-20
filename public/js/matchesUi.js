@@ -1,7 +1,7 @@
 import {
   matches, showToast, teamCrest, formatCountdown, formatKickoffLabel,
   initials, buildTeamLogoMap, normTeamName, findCompetition, escapeHtml, displayTeamName,
-  standings, kickoffClockParts, leagueDotHtml, parseKickoffDate,
+  standings, kickoffClockParts, leagueDotHtml, parseKickoffDate, liveFollows,
 } from './api.js';
 
 const RESULT_LABELS = { exact: 'Score exact', diff: 'Bon écart', winner: 'Bon vainqueur', miss: 'Raté' };
@@ -299,6 +299,55 @@ function bindTeamSheetClicks(el, state) {
       openMatchPage({ groupId: state.group.id, matchId: Number(btn.dataset.match) });
     });
   });
+  el.querySelectorAll('.follow-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMatchFollow(btn);
+    });
+  });
+}
+
+const BELL_PATH = '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4" fill="none"/>';
+
+function followChipHtml(on) {
+  return `<span class="follow-chip${on ? ' is-on' : ''}"><svg width="13" height="13" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BELL_PATH}</svg>${on ? 'Suivi' : 'Suivre'}</span>`;
+}
+
+function followButtonHtml(m) {
+  const on = Boolean(m.followed);
+  const teams = `${escapeHtml(m.home_team_name)} – ${escapeHtml(m.away_team_name)}`;
+  return `<button type="button" class="follow-btn" data-match="${m.id}" data-teams="${teams}" aria-pressed="${on}" aria-label="${on ? 'Ne plus suivre' : 'Suivre en direct'} : ${teams}">${followChipHtml(on)}</button>`;
+}
+
+function setFollowButtonState(btn, on) {
+  btn.setAttribute('aria-pressed', String(on));
+  const teams = btn.dataset.teams ?? '';
+  btn.setAttribute('aria-label', `${on ? 'Ne plus suivre' : 'Suivre en direct'} : ${teams}`);
+  btn.innerHTML = followChipHtml(on);
+  btn.closest('.match-card')?.classList.toggle('is-followed', on);
+}
+
+async function toggleMatchFollow(btn) {
+  if (btn.disabled) return;
+  const next = btn.getAttribute('aria-pressed') !== 'true';
+  btn.disabled = true;
+  setFollowButtonState(btn, next);
+  try {
+    await liveFollows.set(Number(btn.dataset.match), next);
+    const pushOff = typeof Notification === 'undefined' || Notification.permission !== 'granted';
+    if (next && pushOff) {
+      showToast('Match suivi. Active les notifications (cloche en haut) pour recevoir les alertes.');
+    } else {
+      showToast(next
+        ? `Tu suis ${btn.dataset.teams} : alertes en direct activées`
+        : `Tu ne suis plus ${btn.dataset.teams}`, 'success');
+    }
+  } catch (err) {
+    setFollowButtonState(btn, !next);
+    showToast(err.message || 'Impossible de modifier le suivi', 'error');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /** Branche les pages Club / Match sur le classement, les pronos et la liste de matchs. */
@@ -577,14 +626,14 @@ function liveMatchCardHtml(m, logoMap, dataAttrs) {
     : '<div class="finished-prono finished-no-prono">Pas de pronostic</div>';
   const htText = liveHtText(m);
 
-  return `<div class="match-card match-card-live${info.isBreak ? ' is-break' : ''}" ${dataAttrs} data-locked="1">
+  return `<div class="match-card match-card-live${info.isBreak ? ' is-break' : ''}${m.followed ? ' is-followed' : ''}" ${dataAttrs} data-locked="1">
     <div class="match-card-meta">
       <div class="live-status">
         <span class="live-pill${info.isBreak ? ' is-break' : ''}" data-live-pill><span class="live-dot"></span><span data-live-pill-text>${info.isBreak ? 'Mi-temps' : 'En direct'}</span></span>
         <span class="live-clock" data-live-clock${info.minuteLabel ? '' : ' hidden'}>${escapeHtml(info.minuteLabel)}</span>
         <span class="live-period" data-live-period${info.period ? '' : ' hidden'}>${escapeHtml(info.period)}</span>
       </div>
-      <span class="match-card-meta-end">${matchInfoButtonHtml(m)}</span>
+      <span class="match-card-meta-end">${followButtonHtml(m)}${matchInfoButtonHtml(m)}</span>
     </div>
     <div class="match-top">
       ${teamClickableHtml(m.home_team_name, homeTeamId, m, 'home')}
@@ -709,7 +758,9 @@ function matchCardHtml(m, logoMap, { hero = false } = {}) {
        <p class="hero-when">${kickoffLabel}${countdown ? ` · pronos fermés ${countdown}` : ''}</p>`
     : kickoffHtml;
 
-  return `<div class="match-card has-info-btn${hero ? ' match-card-hero' : ''}${m.isLocked ? ' match-card-locked' : ''}" ${dataAttrs} data-locked="${m.isLocked ? '1' : '0'}">
+  const canFollow = !m.calendarClosed;
+  return `<div class="match-card has-info-btn${canFollow ? ' has-follow-btn' : ''}${hero ? ' match-card-hero' : ''}${m.isLocked ? ' match-card-locked' : ''}${canFollow && m.followed ? ' is-followed' : ''}" ${dataAttrs} data-locked="${m.isLocked ? '1' : '0'}">
+    ${canFollow ? followButtonHtml(m) : ''}
     ${matchInfoButtonHtml(m)}
     ${heroHead}
     <div class="match-top">
