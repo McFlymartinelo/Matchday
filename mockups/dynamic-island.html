@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette Dynamic Island & Live Updates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --nuit: #0B1524; --nuit-2: #16233A; --nuit-3: #2A3850;
+      --corail: #FF4F6E; --ink: #EEF2F7; --ink-soft: #94A3B8;
+      --display: 'Archivo', system-ui, sans-serif; --text: 'Inter', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 36px 24px 56px;
+      color: var(--ink); font-family: var(--text);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(255, 79, 110, .20), transparent 62%),
+        radial-gradient(820px 420px at 96% 4%, rgba(108, 140, 255, .16), transparent 60%),
+        var(--nuit);
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    .header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+    .header img { height: 22px; }
+    .tag {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid var(--nuit-3); background: var(--nuit-2);
+      font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft);
+    }
+    .tag.warn { color: #FF8FA2; border-color: rgba(255, 79, 110, .4); }
+    h1 {
+      margin: 0 0 10px; max-width: 860px; font-family: var(--display); font-stretch: 75%;
+      font-size: clamp(36px, 4.6vw, 58px); font-weight: 800; line-height: .95; text-transform: uppercase;
+    }
+    h1 span { color: var(--corail); }
+    .sub { margin: 0 0 34px; max-width: 700px; font-size: 14.5px; line-height: 1.55; color: var(--ink-soft); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px; align-items: start; }
+    .label { margin: 0 0 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft); }
+    .caption { margin: 0 0 12px 8px; font-size: 12px; color: #64748B; }
+    .frame {
+      width: fit-content; padding: 9px; border-radius: 44px;
+      background: linear-gradient(160deg, #27354D 0%, #141E30 45%, #0B1524 100%);
+      box-shadow: 0 34px 70px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .screen {
+      width: 290px; height: 610px; border-radius: 35px; overflow: hidden; position: relative;
+      background:
+        radial-gradient(340px 260px at 85% 20%, rgba(255, 79, 110, .5), transparent 65%),
+        radial-gradient(320px 320px at 5% 85%, rgba(76, 110, 255, .45), transparent 70%),
+        linear-gradient(170deg, #1B2A48 0%, #0B1524 70%);
+    }
+    .status { display: flex; justify-content: space-between; padding: 16px 20px 0; font-size: 12px; font-weight: 600; }
+    .home-bar { position: absolute; bottom: 8px; left: 50%; width: 110px; height: 4px; margin-left: -55px; border-radius: 3px; background: #fff; }
+
+    /* écussons fictifs */
+    .crest { display: inline-grid; place-items: center; border-radius: 50%; flex-shrink: 0; font-family: var(--display); font-stretch: 75%; font-weight: 800; }
+    .crest.psg { background: linear-gradient(90deg, #0B2C5F 0 36%, #DA291C 36% 64%, #0B2C5F 64%); color: #fff; }
+    .crest.om { background: #fff; color: #2FAEE0; box-shadow: inset 0 0 0 2px #2FAEE0; }
+    .crest.sm { width: 18px; height: 18px; font-size: 8px; }
+    .crest.md { width: 30px; height: 30px; font-size: 10px; }
+    .crest.lg { width: 40px; height: 40px; font-size: 12px; }
+    .num { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--corail); animation: pulse 1.6s ease-out infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,79,110,.6); } 70% { box-shadow: 0 0 0 5px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+    /* ---------- Dynamic Island ---------- */
+    .island { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #000; color: #fff; z-index: 5; }
+    .island.compact {
+      height: 30px; width: 158px; border-radius: 20px; padding: 0 7px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .island.compact .side { display: flex; align-items: center; gap: 5px; font-size: 14px; }
+    .island.compact .min { font-size: 11px; font-weight: 700; color: var(--corail); }
+    .island.expanded { width: 274px; border-radius: 40px; padding: 14px 16px 14px; }
+    .ex-top { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 700; color: #A7B0C0; letter-spacing: .04em; text-transform: uppercase; }
+    .ex-top .lg-dot { display: inline-block; width: 7px; height: 7px; background: #DAE025; transform: skewX(-9deg); margin-right: 5px; }
+    .ex-top .min { color: var(--corail); display: flex; gap: 5px; align-items: center; }
+    .ex-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 10px 0 8px; }
+    .ex-team { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #D5DCE8; }
+    .ex-score .num { font-size: 40px; line-height: 1; }
+    .ex-score .num span { color: #55607A; margin: 0 4px; }
+    .ex-event { text-align: center; font-size: 11.5px; color: #A7B0C0; }
+    .ex-prono { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: #15171C; border-radius: 14px; padding: 8px 11px; font-size: 11.5px; }
+    .ex-prono b { font-family: var(--display); font-stretch: 75%; font-size: 15px; }
+    .pill { padding: 3px 8px; border-radius: 999px; background: rgba(255, 79, 110, .18); color: #FF8FA2; font-size: 10.5px; font-weight: 700; }
+
+    /* écran d'accueil (fond) */
+    .apps { position: absolute; top: 70px; left: 22px; right: 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 14px; }
+    .apps span { aspect-ratio: 1; border-radius: 14px; background: rgba(255,255,255,.14); }
+    .apps span.md { background: var(--nuit) url(../public/icons/icon-180.png) center/cover; }
+    .dock { position: absolute; bottom: 20px; left: 12px; right: 12px; height: 76px; border-radius: 28px; background: rgba(255,255,255,.12); }
+    .dim::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 4; }
+
+    /* écran verrouillé */
+    .lock-date { text-align: center; margin-top: 40px; font-size: 15px; font-weight: 600; color: #E3E8F2; }
+    .lock-clock { text-align: center; font-family: var(--display); font-stretch: 85%; font-size: 78px; font-weight: 700; line-height: 1; }
+    .activity {
+      position: absolute; left: 10px; right: 10px; bottom: 96px;
+      background: rgba(11, 21, 36, .9); border: 1px solid rgba(255,255,255,.06); border-radius: 24px; padding: 14px;
+    }
+    .act-head { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+    .act-head .brand { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+    .act-head .brand img { width: 18px; height: 18px; border-radius: 5px; }
+    .act-head .min { color: var(--corail); display: flex; align-items: center; gap: 5px; }
+    .act-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 12px 0 4px; }
+    .act-score .num { font-size: 36px; line-height: 1; }
+    .act-score .num span { color: #55607A; margin: 0 4px; }
+    .act-team { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+    .act-team.away { justify-content: flex-end; }
+    .progress { position: relative; height: 4px; border-radius: 2px; background: var(--nuit-3); margin: 12px 0 6px; }
+    .progress i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: 2px; background: var(--corail); }
+    .progress b { position: absolute; top: -3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; border: 2px solid var(--nuit); }
+    .progress .ht { position: absolute; left: 50%; top: -2px; width: 2px; height: 8px; background: var(--ink-soft); }
+    .act-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
+    .act-foot strong { color: var(--ink); font-family: var(--display); font-stretch: 75%; font-size: 15px; }
+    .lock-bottom { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 38px; }
+    .lock-bottom span { width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.35); display: grid; place-items: center; font-size: 17px; }
+
+    /* ---------- Android 16 ---------- */
+    .a-status { display: flex; align-items: center; gap: 8px; padding: 12px 18px 0; font-size: 12px; font-weight: 600; }
+    .a-status .right { margin-left: auto; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border-radius: 999px; background: var(--corail); color: var(--nuit); font-weight: 800; font-size: 11.5px; }
+    .chip .crest { box-shadow: 0 0 0 1.5px var(--nuit); }
+    .a-punch { position: absolute; top: 12px; left: 50%; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: #000; }
+    .shade { position: absolute; inset: 0; background: rgba(12, 16, 26, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 44px 10px 0; }
+    .qs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .qs span { height: 46px; border-radius: 23px; background: rgba(255,255,255,.1); }
+    .qs span:first-child { background: #B9C8FF; }
+    .a-card { background: #EEF1F7; color: #1B1F27; border-radius: 22px; padding: 14px 15px; }
+    .a-head { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #5A6372; }
+    .a-icon { width: 20px; height: 20px; border-radius: 50%; background: var(--nuit); display: grid; place-items: center; }
+    .a-icon img { width: 12px; }
+    .a-head strong { color: #1B1F27; }
+    .a-title { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+    .a-title .num { font-size: 20px; }
+    .a-msg { margin-top: 3px; font-size: 12.5px; color: #424A57; }
+    .a-progress { position: relative; height: 8px; border-radius: 4px; background: #D6DCE7; margin: 14px 0 4px; }
+    .a-progress i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: 4px; background: var(--corail); }
+    .a-progress .goal { position: absolute; top: -5px; font-size: 11px; margin-left: -6px; }
+    .a-progress .ht { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #fff; }
+    .a-ticks { display: flex; justify-content: space-between; font-size: 10px; color: #6B7482; }
+    .a-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .a-actions span { padding: 7px 13px; border-radius: 999px; background: #DDE3EE; font-size: 12px; font-weight: 600; color: #1B2A48; }
+    .a-actions span:first-child { background: var(--nuit); color: #fff; }
+    .a-other { margin-top: 4px; background: rgba(238,241,247,.85); color: #1B1F27; border-radius: 8px 8px 22px 22px; padding: 12px 15px; font-size: 12.5px; }
+
+    .notes { margin-top: 34px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    .note { background: rgba(22, 35, 58, .7); border: 1px solid var(--nuit-3); border-radius: 18px; padding: 18px; }
+    .note .kicker { margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--corail); }
+    .note h3 { margin: 0 0 8px; font-family: var(--display); font-stretch: 75%; font-size: 20px; text-transform: uppercase; font-weight: 800; line-height: 1.05; }
+    .note p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <img src="../public/icons/matchday-logo-dark.svg" alt="Matchday">
+    <span class="tag">Maquette · Live Activity & Live Update</span>
+    <span class="tag warn">App native requise</span>
+  </div>
+  <h1>Le score <span>dans l'île</span>, pour voir</h1>
+  <p class="sub">Ce que donnerait PSG – OM suivi en direct si Matchday devenait une app native : Dynamic Island et écran verrouillé sur iPhone (ActivityKit),
+    puce de barre d'état et notification épinglée sur Android 16 (Live Updates). Ici, contrairement au web-push, c'est nous qui dessinons la mise en page.</p>
+
+  <div class="grid">
+    <!-- 1. Île compacte -->
+    <div>
+      <p class="label">iPhone · île compacte</p>
+      <p class="caption">Visible en permanence pendant le match, dans n'importe quelle app.</p>
+      <div class="frame"><div class="screen">
+        <div class="island compact">
+          <span class="side"><span class="crest psg sm">P</span><span class="num">1</span></span>
+          <span class="side"><span class="min">34'</span><span class="num">0</span><span class="crest om sm">OM</span></span>
+        </div>
+        <div class="status"><span>21:34</span><span>78%</span></div>
+        <div class="apps">
+          <span></span><span></span><span class="md"></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="dock"></div>
+        <div class="home-bar"></div>
+      </div></div>
+    </div>
+
+    <!-- 2. Île déployée -->
+    <div>
+      <p class="label">iPhone · île déployée</p>
+      <p class="caption">Appui long sur l'île, ou automatiquement quelques secondes à chaque but.</p>
+      <div class="frame"><div class="screen dim">
+        <div class="island expanded">
+          <div class="ex-top"><span><span class="lg-dot"></span>Ligue 1 · J17</span><span class="min"><span class="live-dot"></span>34'</span></div>
+          <div class="ex-score">
+            <div class="ex-team"><span class="crest psg lg">PSG</span>PSG</div>
+            <div class="num">1<span>–</span>0</div>
+            <div class="ex-team"><span class="crest om lg">OM</span>OM</div>
+          </div>
+          <div class="ex-event">⚽ Dembélé 34'</div>
+          <div class="ex-prono"><span>Ton prono <b>2–1</b></span><span class="pill">Encore jouable</span></div>
+        </div>
+        <div class="status" style="opacity:0"><span>21:34</span></div>
+        <div class="apps">
+          <span></span><span></span><span class="md"></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="dock"></div>
+        <div class="home-bar"></div>
+      </div></div>
+    </div>
+
+    <!-- 3. Écran verrouillé -->
+    <div>
+      <p class="label">iPhone · écran verrouillé</p>
+      <p class="caption">La Live Activity reste en bas de l'écran jusqu'à la fin du match.</p>
+      <div class="frame"><div class="screen">
+        <div class="island compact" style="width:110px"></div>
+        <div class="status"><span>21:34</span><span>78%</span></div>
+        <div class="lock-date">samedi 20 décembre</div>
+        <div class="lock-clock">21:34</div>
+        <div class="activity">
+          <div class="act-head">
+            <span class="brand"><img src="../public/icons/icon-180.png" alt="">Matchday</span>
+            <span class="min"><span class="live-dot"></span>1ʳᵉ MT · 34'</span>
+          </div>
+          <div class="act-score">
+            <div class="act-team"><span class="crest psg md">PSG</span>PSG</div>
+            <div class="num">1<span>–</span>0</div>
+            <div class="act-team away">OM<span class="crest om md">OM</span></div>
+          </div>
+          <div class="progress"><i></i><span class="ht"></span><b style="left:38%"></b></div>
+          <div class="act-foot"><span>⚽ Dembélé 34'</span><span>Ton prono <strong>2–1</strong> · 3 pts en jeu</span></div>
+        </div>
+        <div class="lock-bottom"><span>🔦</span><span>📷</span></div>
+        <div class="home-bar"></div>
+      </div></div>
+    </div>
+
+    <!-- 4. Android 16 -->
+    <div>
+      <p class="label">Android 16 · Live Update</p>
+      <p class="caption">Puce dans la barre d'état + notification épinglée en tête du volet.</p>
+      <div class="frame"><div class="screen">
+        <div class="shade">
+          <div class="qs"><span></span><span></span><span></span><span></span></div>
+          <div class="a-card">
+            <div class="a-head"><span class="a-icon"><img src="../public/icons/icon-notif.svg" alt=""></span><strong>Matchday</strong> · en direct · 34'</div>
+            <div class="a-title"><span class="crest psg md">PSG</span><span class="num">1 – 0</span><span class="crest om md">OM</span></div>
+            <div class="a-msg">⚽ Dembélé 34' · Ton prono 2–1 encore jouable</div>
+            <div class="a-progress"><i></i><span class="ht"></span><span class="goal" style="left:38%">⚽</span></div>
+            <div class="a-ticks"><span>0'</span><span>MT</span><span>90'</span></div>
+            <div class="a-actions"><span>Voir le match</span><span>Arrêter le suivi</span></div>
+          </div>
+          <div class="a-other"><strong>Matchday</strong> · Lens 2–2 Lille, terminé · +1 pt</div>
+        </div>
+        <div class="a-punch" style="z-index:3"></div>
+        <div class="a-status" style="position:relative;z-index:3">
+          <span>21:34</span>
+          <span class="chip"><span class="crest psg sm">P</span>1–0 · 34'</span>
+          <span class="right">78%</span>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><p class="kicker">iPhone</p><h3>ActivityKit + widget SwiftUI</h3><p>Le serveur démarre l'activité au coup d'envoi (push-to-start, iOS 17.2+) puis la met à jour par push APNs à chaque événement BSD. Durée max ~8 h : largement assez pour un match.</p></div>
+    <div class="note"><p class="kicker">Android</p><h3>Live Updates (Android 16)</h3><p>Notification « promue » avec barre de progression segmentée (ProgressStyle) : les buts deviennent des repères sur la barre. Sur Samsung, elle remonte aussi dans la Now Bar.</p></div>
+    <div class="note"><p class="kicker">Prix d'entrée</p><h3>Une vraie app native</h3><p>Coque Capacitor, extension Swift, module Kotlin, APNs + FCM côté serveur, build iOS sur Mac (ou CI cloud), comptes Apple (99 €/an) et Google Play, validation des stores.</p></div>
+  </div>
+</div>
+</body>
+</html>

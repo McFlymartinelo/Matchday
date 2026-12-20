@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette suivi des matchs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../public/css/styles.css">
+  <style>
+    /* ---------- Plateau de présentation ---------- */
+    .board {
+      margin: 0;
+      min-height: 100vh;
+      padding: 36px 24px 48px;
+      color: #EEF2F7;
+      font-family: var(--font-text);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(255, 79, 110, .20), transparent 62%),
+        radial-gradient(820px 420px at 96% 4%, rgba(108, 140, 255, .16), transparent 60%),
+        #0B1524;
+    }
+    .board-wrap { max-width: 1220px; margin: 0 auto; }
+    .board-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; margin-bottom: 30px;
+    }
+    .board-brand { display: flex; align-items: center; gap: 14px; }
+    .board-logo { height: 22px; width: auto; display: block; }
+    .board-tag {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 10px; border-radius: 6px;
+      border: 1px solid #2A3850; background: #16233A;
+      font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #94A3B8;
+    }
+    .board-tag .live-dot { width: 6px; height: 6px; background: #FF4F6E; animation: livePulse 1.6s ease-out infinite; }
+    .board-status {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border-radius: 999px;
+      background: rgba(22, 35, 58, .75); border: 1px solid #2A3850;
+      font-size: 12px; font-weight: 600; color: #CBD5E1;
+    }
+    .board-status strong { color: #FF4F6E; font-weight: 800; }
+    .board-title {
+      margin: 0 0 10px; max-width: 820px;
+      font-family: var(--font-display); font-stretch: 75%;
+      font-size: clamp(36px, 4.6vw, 58px); font-weight: 800; line-height: .95;
+      text-transform: uppercase; letter-spacing: -.01em;
+    }
+    .board-title span { color: #FF4F6E; }
+    .board-sub {
+      margin: 0 0 34px; max-width: 660px;
+      font-size: 14.5px; line-height: 1.55; color: #94A3B8;
+    }
+    .board-grid {
+      display: grid; grid-template-columns: 410px 410px minmax(0, 1fr);
+      gap: 28px; align-items: start;
+    }
+    .phone-col { min-width: 0; }
+    .phone-label {
+      display: flex; align-items: center; gap: 8px; margin: 0 0 12px 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #94A3B8;
+    }
+    .theme-swatch {
+      width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28);
+    }
+    .theme-swatch.is-light { background: #F3F4F6; }
+    .theme-swatch.is-dark { background: #121722; }
+    .phone-frame {
+      padding: 10px; border-radius: 46px;
+      background: linear-gradient(160deg, #27354D 0%, #141E30 45%, #0B1524 100%);
+      box-shadow: 0 34px 70px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .phone-screen {
+      width: 390px; height: 820px; border-radius: 36px; overflow-y: auto; overflow-x: hidden;
+      position: relative; transform: translateZ(0); background: var(--bg); color: var(--ink);
+      scrollbar-width: none; isolation: isolate;
+    }
+    .phone-screen::-webkit-scrollbar { display: none; }
+
+    /* Thème sombre appliqué au cadre de téléphone (les styles de l'app ciblent html[data-theme]) */
+    .theme-dark {
+      color-scheme: dark;
+      --bg: #0a0c14;
+      --card: #121722;
+      --card-soft: #1a2130;
+      --ink: #eef2f7;
+      --ink-soft: #94a3b8;
+      --border-soft: #2a3142;
+      --brand-nuit: #0B1524;
+      --brand-nuit-2: #16233A;
+      --brand-nuit-3: #2A3850;
+      --on-nuit: #EEF2F7;
+      --on-nuit-soft: #94A3B8;
+      --accent: #FF4F6E;
+      --on-accent: #0A0C14;
+      --accent-text: #FF4F6E;
+      --accent-soft: #2B1520;
+      --shadow-soft: 0 10px 32px -8px rgba(0, 0, 0, .45);
+      background: var(--bg); color: var(--ink);
+    }
+    .theme-dark .section-card { border: 1px solid var(--border-soft); box-shadow: var(--shadow-soft); }
+    .theme-dark .bottom-nav { border: 1px solid var(--border-soft); box-shadow: var(--shadow-soft); }
+    .theme-dark .matches-tab.active { border-color: var(--accent); }
+    .theme-dark .result-chip.is-ok { background: #123A33; color: #4FD1B0; }
+    .theme-dark .result-chip.is-miss { background: #3A1A1A; color: #FF8A80; }
+
+    /* ---------- Maquette : états "en direct" ---------- */
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+      70% { box-shadow: 0 0 0 5px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+      animation: livePulse 1.6s ease-out infinite;
+    }
+    .live-count {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+      background: var(--accent-soft); color: var(--accent-text);
+      border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+      font-size: 11px; font-weight: 800;
+    }
+    .live-count .live-dot { width: 6px; height: 6px; }
+
+    .match-card-live {
+      border-color: color-mix(in srgb, var(--accent) 36%, var(--border-soft));
+      box-shadow: 0 8px 18px -16px color-mix(in srgb, var(--accent) 75%, transparent);
+    }
+    .match-card-live.is-break {
+      border-color: var(--border-soft);
+      box-shadow: none;
+    }
+    .live-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 8px;
+      border-radius: 6px; white-space: nowrap;
+      background: var(--accent-soft); color: var(--accent-text);
+      font-size: 10px; font-weight: 800; letter-spacing: .045em; text-transform: uppercase;
+    }
+    .live-pill.is-break {
+      background: var(--card); color: var(--ink-soft);
+      border: 1px solid var(--border-soft); letter-spacing: .03em;
+    }
+    .live-pill.is-break .live-dot { background: var(--ink-soft); animation: none; opacity: .65; box-shadow: none; }
+    .live-clock {
+      font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+      font-size: 17px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .live-period { font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+    .live-result { color: var(--ink); }
+    .live-result .score-colon { color: var(--accent); }
+    .match-card-live .match-top { min-height: 46px; }
+    .match-card-live .match-info-btn { height: 24px; min-width: 44px; }
+    .match-card-finished .match-kickoff { white-space: nowrap; font-size: 10px; letter-spacing: 0; }
+    .live-progress {
+      height: 3px; border-radius: 99px; background: var(--border-soft);
+      overflow: hidden; margin: 9px 0 0;
+    }
+    .live-progress span {
+      display: block; height: 100%; border-radius: inherit; background: var(--accent);
+    }
+    .match-card-live.is-break .live-progress span { background: var(--ink-soft); opacity: .55; }
+    .live-ht {
+      font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap;
+    }
+    .crest-tile {
+      width: 30px; height: 30px; border-radius: 9px; border-color: transparent;
+      background: var(--crest-bg, var(--card)); color: var(--crest-fg, var(--ink));
+      font-size: 8px; font-weight: 800; letter-spacing: .03em;
+    }
+    html[data-theme="dark"] .crest-img { mix-blend-mode: normal; }
+
+    /* ---------- Panneau de notes ---------- */
+    .notes {
+      background: rgba(22, 35, 58, .62); border: 1px solid #24324A;
+      border-radius: 18px; padding: 22px; color: #EEF2F7;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    }
+    .notes-kicker {
+      margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .11em;
+      text-transform: uppercase; color: #FF4F6E;
+    }
+    .notes-title {
+      margin: 0 0 18px; font-family: var(--font-display); font-stretch: 75%;
+      font-size: 27px; line-height: 1; text-transform: uppercase; font-weight: 800;
+    }
+    .notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 17px; }
+    .notes-list li { display: flex; gap: 11px; align-items: flex-start; }
+    .note-num {
+      flex-shrink: 0; width: 25px; height: 25px; border-radius: 7px;
+      display: grid; place-items: center;
+      background: #16233A; border: 1px solid #2A3850;
+      font-family: var(--font-display); font-stretch: 75%; font-size: 13px; font-weight: 800; color: #FF4F6E;
+    }
+    .notes-list strong { display: block; font-size: 12.5px; font-weight: 700; color: #F3F6FB; margin-bottom: 3px; }
+    .notes-list p { margin: 0; font-size: 12px; line-height: 1.5; color: #94A3B8; }
+    .notes-callout {
+      display: flex; gap: 11px; align-items: flex-start;
+      margin-top: 20px; padding: 13px 14px; border-radius: 12px;
+      background: rgba(255, 79, 110, .10); border: 1px solid rgba(255, 79, 110, .32);
+    }
+    .notes-callout .live-dot { margin-top: 4px; }
+    .notes-callout strong { display: block; font-size: 12px; color: #FF8FA2; margin-bottom: 2px; }
+    .notes-callout p { margin: 0; font-size: 11.5px; line-height: 1.45; color: #CBD5E1; }
+    .board-foot {
+      margin-top: 28px; font-size: 11px; color: #64748B;
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+
+    @media (max-width: 1160px) {
+      .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+      .notes { grid-column: 1 / -1; max-width: 850px; width: 100%; }
+      .notes-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+    }
+    @media (max-width: 880px) {
+      .board { padding: 28px 14px 40px; }
+      .board-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+      .notes-list { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 430px) {
+      .phone-frame { padding: 6px; border-radius: 32px; }
+      .phone-screen { width: calc(100vw - 54px); max-width: 390px; height: 760px; border-radius: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot, .board-tag .live-dot { animation: none; }
+    }
+
+    /* ---------- Maquette : bouton « Suivre » ---------- */
+    .follow-btn {
+      height: 36px; padding: 0 2px; border: 0; background: none; cursor: pointer;
+      display: inline-flex; align-items: center;
+    }
+    .follow-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px;
+      font: 600 11px var(--font-text); color: var(--ink-soft); background: var(--card); border: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+    .follow-chip.is-on {
+      color: var(--accent-text); background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 800;
+    }
+    .follow-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 6px; }
+    .match-card.is-followed { border-left: 3px solid var(--accent); }
+    .follow-count {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; white-space: nowrap;
+      background: var(--accent-soft); color: var(--accent-text);
+      border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+    }
+    .mock-toast {
+      position: absolute; left: 14px; right: 14px; bottom: 92px; z-index: 50;
+      display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 12px;
+      background: var(--brand-nuit, #0B1524); color: #EEF2F7; font-size: 12.5px; line-height: 1.35;
+      box-shadow: 0 14px 30px -12px rgba(0,0,0,.55);
+    }
+    .mock-toast .t-icon { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; background: #FF4F6E; color: #0B1524; }
+    .mock-toast b { font-weight: 800; }
+    .mock-toast .t-undo { margin-left: auto; font-weight: 800; color: #FF8FA2; white-space: nowrap; }
+
+    /* feuille de réglages dans le cadre */
+    .phone-screen .modal-overlay { position: absolute; }
+    .rem-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .rem-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; border: 1px solid var(--border-soft); background: var(--card); color: var(--ink-soft);
+    }
+    .rem-chip.is-on { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .rem-follow-row .rem-when b { font-size: 17px; }
+    .rem-follow-row .rem-when.is-live b { color: var(--accent-text); }
+    .rem-unfollow {
+      flex-shrink: 0; border: 1px solid var(--border-soft); background: var(--card); color: var(--ink-soft);
+      border-radius: 6px; padding: 5px 8px; font: 700 11px var(--font-text); cursor: pointer;
+    }
+    .rem-new { display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 4px; background: var(--accent); color: var(--on-accent, #0B1524); font-size: 9.5px; font-weight: 800; letter-spacing: .06em; vertical-align: 2px; }
+  </style>
+</head>
+<body class="board">
+  <div class="board-wrap">
+    <header class="board-header">
+      <div class="board-brand">
+        <img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="board-logo">
+        <span class="board-tag"><span class="live-dot"></span>Maquette UI</span>
+      </div>
+      <span class="board-status">Alertes en direct · <strong>seulement les matchs suivis</strong></span>
+    </header>
+
+    <h1 class="board-title">Tu choisis tes matchs,<br><span>on te prévient.</span></h1>
+    <p class="board-sub">
+      Une cloche « Suivre » sur chaque carte. Seuls les matchs suivis envoient des alertes en direct
+      (web-push aujourd'hui, Live Activity demain). Par défaut, aucun match n'est suivi : zéro pollution.
+      Maquette statique — données et noms d'exemple.
+    </p>
+
+    <div class="board-grid">
+      <div class="phone-col">
+        <div class="phone-label"><span class="theme-swatch is-light"></span>Liste des matchs</div>
+        <div class="phone-frame">
+          <div class="phone-screen theme-light">
+            <div class="app-shell">
+              <div class="app-top">
+                <div class="header">
+                  <div class="header-left">
+                    <div class="header-brand">
+                      <h1 class="title"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="header-wordmark"></h1>
+                      <button type="button" class="group-tag">Les Rois du Prono</button>
+                    </div>
+                  </div>
+                  <div class="header-right">
+                    <button type="button" class="header-round-btn bell active" aria-label="Rappels de match">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
+                    </button>
+                    <button type="button" class="header-account" aria-label="Compte de Marty">
+                      <span class="user-badge user-badge-header" style="background:#2A3850;color:#EEF2F7">MA</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="comp-grid">
+                  <button type="button" class="comp-pill active"><span class="league-dot" style="--league:#EAF7EF"></span>Ligue 1</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#6C8CFF"></span>Ligue des champions</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#8A64F0"></span>Premier League</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#F0785A"></span>Liga</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#5A9BE8"></span>Serie A</button>
+                </div>
+              </div>
+
+              <div class="matches-tabs">
+                <button type="button" class="matches-tab">À pronostiquer <span class="matches-tab-badge">1</span></button>
+                <button type="button" class="matches-tab active">Tous les matchs</button>
+              </div>
+
+              <div class="section-card matchday-section matchday-open">
+                <div class="section-head">
+                  <div class="jn-wrap">
+                    <p class="jn-kicker"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1 · 2026-2027</p>
+                    <div class="jn">Journée 17</div>
+                  </div>
+                  <div class="follow-count"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4" fill="none"/></svg> 2 suivis</div>
+                </div>
+
+                <!-- En direct, suivi -->
+                <div class="match-card match-card-live is-followed">
+                  <div class="match-card-meta">
+                    <div class="live-status">
+                      <span class="live-pill"><span class="live-dot"></span>En direct</span>
+                      <span class="live-clock">34'</span>
+                    </div>
+                    <span class="match-card-meta-end"><button type="button" class="follow-btn" aria-pressed="true" aria-label="Ne plus suivre ce match"><span class="follow-chip is-on"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4" fill="none"/></svg> Suivi</span></button><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable">
+                      <span class="crest-sm crest-tile" style="--crest-bg:#1D2B5C;--crest-fg:#FFFFFF">PSG</span>
+                      <span class="team-name">Paris SG</span>
+                    </div>
+                    <div class="score-mid"><div class="finished-result live-result">1<span class="score-colon">:</span>0</div></div>
+                    <div class="team right team-clickable">
+                      <span class="team-name">Marseille</span>
+                      <span class="crest-sm crest-tile" style="--crest-bg:#2BA7DF;--crest-fg:#062235">OM</span>
+                    </div>
+                  </div>
+                  <div class="live-progress" aria-hidden="true"><span style="width:38%"></span></div>
+                  <div class="match-card-foot">
+                    <div class="finished-prono">Mon prono <strong>2–1</strong></div>
+                    <span class="live-ht">Dembélé 34'</span>
+                  </div>
+                </div>
+
+                <!-- En direct, pas suivi -->
+                <div class="match-card match-card-live">
+                  <div class="match-card-meta">
+                    <div class="live-status">
+                      <span class="live-pill"><span class="live-dot"></span>En direct</span>
+                      <span class="live-clock">12'</span>
+                    </div>
+                    <span class="match-card-meta-end"><button type="button" class="follow-btn" aria-pressed="false" aria-label="Suivre ce match"><span class="follow-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg> Suivre</span></button><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable">
+                      <span class="crest-sm crest-tile" style="--crest-bg:#D7263D;--crest-fg:#FFFFFF">OL</span>
+                      <span class="team-name">Lyon</span>
+                    </div>
+                    <div class="score-mid"><div class="finished-result live-result">0<span class="score-colon">:</span>0</div></div>
+                    <div class="team right team-clickable">
+                      <span class="team-name">Lille</span>
+                      <span class="crest-sm crest-tile" style="--crest-bg:#C8102E;--crest-fg:#FFFFFF">LIL</span>
+                    </div>
+                  </div>
+                  <div class="live-progress" aria-hidden="true"><span style="width:13%"></span></div>
+                  <div class="match-card-foot">
+                    <div class="finished-prono">Mon prono <strong>1–1</strong></div>
+                    <span class="live-ht">1re mi-temps</span>
+                  </div>
+                </div>
+
+                <!-- À venir, suivi (vient d'être activé) -->
+                <div class="match-card match-card-locked is-followed">
+                  <div class="match-card-meta">
+                    <div class="match-kickoff">Aujourd'hui · 21h00</div>
+                    <span class="match-card-meta-end"><button type="button" class="follow-btn" aria-pressed="true" aria-label="Ne plus suivre ce match"><span class="follow-chip is-on"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4" fill="none"/></svg> Suivi</span></button><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable">
+                      <span class="crest-sm crest-tile" style="--crest-bg:#E8B92E;--crest-fg:#1A1400">RCL</span>
+                      <span class="team-name">Lens</span>
+                    </div>
+                    <div class="score-mid">
+                      <div class="score-pill">2</div><span class="score-colon">:</span><div class="score-pill">0</div>
+                    </div>
+                    <div class="team right team-clickable">
+                      <span class="team-name">Nice</span>
+                      <span class="crest-sm crest-tile" style="--crest-bg:#A6192E;--crest-fg:#FFFFFF">NIC</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- À venir, pas suivi -->
+                <div class="match-card">
+                  <div class="match-card-meta">
+                    <div class="match-kickoff">Demain · 17h00</div>
+                    <span class="match-card-meta-end"><button type="button" class="follow-btn" aria-pressed="false" aria-label="Suivre ce match"><span class="follow-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg> Suivre</span></button><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable">
+                      <span class="crest-sm crest-tile" style="--crest-bg:#C83737;--crest-fg:#FFFFFF">ASM</span>
+                      <span class="team-name">Monaco</span>
+                    </div>
+                    <div class="score-mid">
+                      <div class="score-pill">–</div><span class="score-colon">:</span><div class="score-pill">–</div>
+                    </div>
+                    <div class="team right team-clickable">
+                      <span class="team-name">Rennes</span>
+                      <span class="crest-sm crest-tile" style="--crest-bg:#A61B29;--crest-fg:#FFFFFF">REN</span>
+                    </div>
+                  </div>
+                  <div class="match-bottom open">à toi de jouer</div>
+                </div>
+              </div>
+            </div>
+            <div class="mock-toast" role="status">
+              <span class="t-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4" fill="none"/></svg></span>
+              <span>Tu suis <b>Lens – Nice</b> : buts, mi-temps et fin.</span>
+              <span class="t-undo">Annuler</span>
+            </div>
+            <nav class="bottom-nav" aria-label="Navigation principale">
+              <button type="button" class="nav-item active" aria-current="page">
+                <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/></svg></div>
+                <span class="nav-label">Matchs</span>
+              </button>
+              <button type="button" class="nav-item">
+                <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/></svg></div>
+                <span class="nav-label">Ligues</span>
+              </button>
+              <button type="button" class="nav-item">
+                <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/></svg></div>
+                <span class="nav-label">Classement</span>
+              </button>
+              <button type="button" class="nav-item">
+                <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+                <span class="nav-label">Chat</span>
+              </button>
+              <button type="button" class="nav-item">
+                <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg></div>
+                <span class="nav-label">Mon 11</span>
+              </button>
+              <button type="button" class="nav-item">
+                <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+                <span class="nav-label">Profil</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-col">
+        <div class="phone-label"><span class="theme-swatch is-light"></span>Réglages · cloche en haut à droite</div>
+        <div class="phone-frame">
+          <div class="phone-screen theme-light">
+            <div class="app-shell">
+              <div class="app-top">
+                <div class="header">
+                  <div class="header-left">
+                    <div class="header-brand">
+                      <h1 class="title"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="header-wordmark"></h1>
+                      <button type="button" class="group-tag">Les Rois du Prono</button>
+                    </div>
+                  </div>
+                  <div class="header-right">
+                    <button type="button" class="header-round-btn bell active" aria-label="Rappels de match">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
+                    </button>
+                    <button type="button" class="header-account" aria-label="Compte de Marty">
+                      <span class="user-badge user-badge-header" style="background:#2A3850;color:#EEF2F7">MA</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="comp-grid">
+                  <button type="button" class="comp-pill active"><span class="league-dot" style="--league:#EAF7EF"></span>Ligue 1</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#6C8CFF"></span>Ligue des champions</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#8A64F0"></span>Premier League</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#F0785A"></span>Liga</button>
+                  <button type="button" class="comp-pill"><span class="league-dot" style="--league:#5A9BE8"></span>Serie A</button>
+                </div>
+              </div>
+
+            </div>
+            <div class="modal-overlay rem-overlay">
+              <div class="modal-sheet rem-sheet" role="dialog" aria-modal="true" aria-labelledby="rem-title">
+                <div class="modal-head">
+                  <div class="jn" id="rem-title">Notifications <span class="rem-pill is-on">Activées</span></div>
+                  <button type="button" class="modal-close" aria-label="Fermer">✕</button>
+                </div>
+                <div class="rem-section-label">Rappels pour pronostiquer</div>
+                <div class="rem-toggles">
+                  <div class="rem-toggle-row"><div class="rem-toggle-text"><div class="rem-toggle-label">Le matin</div><div class="rem-toggle-hint">Les matchs du jour à pronostiquer</div></div><button type="button" class="rem-switch" role="switch" aria-checked="true"><span></span></button></div>
+                  <div class="rem-toggle-row"><div class="rem-toggle-text"><div class="rem-toggle-label">1 h avant le match</div><div class="rem-toggle-hint">Seulement si tu n'as pas encore pronostiqué</div></div><button type="button" class="rem-switch" role="switch" aria-checked="true"><span></span></button></div>
+                </div>
+
+                <div class="rem-section-label">Matchs en direct <span class="rem-new">Nouveau</span></div>
+                <div class="rem-toggles">
+                  <div class="rem-toggle-row"><div class="rem-toggle-text"><div class="rem-toggle-label">Suivre tous mes pronos</div><div class="rem-toggle-hint">Sinon, seulement les matchs où tu touches la cloche</div></div><button type="button" class="rem-switch" role="switch" aria-checked="false"><span></span></button></div>
+                </div>
+                <div class="rem-chips" aria-label="Alertes à recevoir">
+                  <span class="rem-chip is-on">⚽ Buts</span>
+                  <span class="rem-chip is-on">⏸ Mi-temps</span>
+                  <span class="rem-chip is-on">🏁 Fin + points</span>
+                  <span class="rem-chip">🟥 Cartons rouges</span>
+                  <span class="rem-chip">🟢 Coup d'envoi</span>
+                </div>
+
+                <div class="rem-section-label">Matchs suivis · 2</div>
+                <div class="rem-upcoming">
+                  <div class="rem-upcoming-row rem-follow-row">
+                    <span class="rem-when is-live"><b>34'</b><small>Live</small></span>
+                    <span class="rem-what"><b>Paris SG – Marseille</b><small>1–0 · ton prono 2–1</small></span>
+                    <button type="button" class="rem-unfollow">Ne plus suivre</button>
+                  </div>
+                  <div class="rem-upcoming-row rem-follow-row">
+                    <span class="rem-when"><b>21:00</b><small>Auj.</small></span>
+                    <span class="rem-what"><b>Lens – Nice</b><small>Ligue 1 · ton prono 2–0</small></span>
+                    <button type="button" class="rem-unfollow">Ne plus suivre</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="notes">
+        <p class="notes-kicker">Le principe</p>
+        <h2 class="notes-title">Zéro alerte<br>non désirée</h2>
+        <ol class="notes-list">
+          <li><span class="note-num">1</span><div><strong>Une cloche par carte</strong><p>À côté de « Infos ». Un tap : « Suivi » passe en corail, la carte prend un liseré, un toast confirme avec « Annuler ».</p></div></li>
+          <li><span class="note-num">2</span><div><strong>Aucun match suivi par défaut</strong><p>Rien n'est envoyé tant que tu n'as pas choisi. Ceux qui veulent tout peuvent activer « Suivre tous mes pronos ».</p></div></li>
+          <li><span class="note-num">3</span><div><strong>Tu choisis quoi recevoir</strong><p>Buts, mi-temps et fin activés d'office ; cartons rouges et coup d'envoi en option.</p></div></li>
+          <li><span class="note-num">4</span><div><strong>Suivable même en cours de match</strong><p>Lyon – Lille a déjà commencé : la cloche reste disponible jusqu'au coup de sifflet final.</p></div></li>
+          <li><span class="note-num">5</span><div><strong>Le même réglage pour la Dynamic Island</strong><p>Si l'app devient native, un match suivi démarre une Live Activity au lieu d'envoyer des notifs.</p></div></li>
+        </ol>
+        <div class="notes-callout">
+          <span class="live-dot"></span>
+          <div><strong>Pas besoin d'avoir pronostiqué</strong><p>On peut suivre n'importe quel match ; le prono s'affiche dans l'alerte seulement s'il existe.</p></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="board-foot">
+      <span>Matchday · maquette statique — aucune modification de l'application</span>
+      <span>Tokens, polices et composants repris de <code>public/css/styles.css</code></span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette notifications de match en direct</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --nuit: #0B1524; --nuit-2: #16233A; --nuit-3: #2A3850;
+      --corail: #FF4F6E; --ink: #EEF2F7; --ink-soft: #94A3B8;
+      --display: 'Archivo', system-ui, sans-serif; --text: 'Inter', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 36px 24px 56px;
+      color: var(--ink); font-family: var(--text);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(255, 79, 110, .20), transparent 62%),
+        radial-gradient(820px 420px at 96% 4%, rgba(108, 140, 255, .16), transparent 60%),
+        var(--nuit);
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    .header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+    .header img { height: 22px; }
+    .tag {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid var(--nuit-3); background: var(--nuit-2);
+      font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft);
+    }
+    h1 {
+      margin: 0 0 10px; max-width: 860px; font-family: var(--display); font-stretch: 75%;
+      font-size: clamp(36px, 4.6vw, 58px); font-weight: 800; line-height: .95; text-transform: uppercase;
+    }
+    h1 span { color: var(--corail); }
+    .sub { margin: 0 0 34px; max-width: 680px; font-size: 14.5px; line-height: 1.55; color: var(--ink-soft); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .label {
+      margin: 0 0 12px 8px; font-size: 11px; font-weight: 700; letter-spacing: .09em;
+      text-transform: uppercase; color: var(--ink-soft);
+    }
+    .frame {
+      padding: 10px; border-radius: 46px;
+      background: linear-gradient(160deg, #27354D 0%, #141E30 45%, #0B1524 100%);
+      box-shadow: 0 34px 70px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .screen {
+      width: 360px; height: 760px; border-radius: 36px; overflow: hidden; position: relative;
+      background:
+        radial-gradient(420px 300px at 80% 18%, rgba(255, 79, 110, .55), transparent 65%),
+        radial-gradient(380px 360px at 10% 85%, rgba(76, 110, 255, .45), transparent 70%),
+        linear-gradient(170deg, #1B2A48 0%, #0B1524 70%);
+    }
+
+    /* ---------- Android ---------- */
+    .a-status { display: flex; justify-content: space-between; padding: 14px 22px 0; font-size: 12.5px; font-weight: 600; }
+    .a-punch { position: absolute; top: 12px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #000; }
+    .a-clock { text-align: center; margin-top: 46px; font-family: var(--text); font-size: 84px; font-weight: 300; line-height: 1; letter-spacing: -2px; }
+    .a-date { text-align: center; margin-top: 8px; font-size: 14px; color: #D5DCE8; }
+    .a-stack { position: absolute; left: 12px; right: 12px; top: 250px; display: grid; gap: 4px; }
+    .a-notif { background: rgba(241, 244, 250, .96); color: #1B1F27; border-radius: 22px; padding: 14px 16px 12px; }
+    .a-notif + .a-notif { border-radius: 8px; }
+    .a-notif:first-child { border-radius: 22px 22px 8px 8px; }
+    .a-notif:last-child { border-radius: 8px 8px 22px 22px; }
+    .a-head { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #5A6372; }
+    .a-icon { width: 20px; height: 20px; border-radius: 50%; background: var(--nuit); display: grid; place-items: center; }
+    .a-icon img { width: 13px; }
+    .a-head strong { color: #1B1F27; font-weight: 600; }
+    .a-head .chev { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: #E1E6EF; display: grid; place-items: center; font-size: 11px; }
+    .a-body { display: flex; gap: 12px; margin-top: 8px; }
+    .a-text { flex: 1; min-width: 0; }
+    .a-title { font-size: 14.5px; font-weight: 700; }
+    .a-msg { margin-top: 3px; font-size: 13px; line-height: 1.4; color: #424A57; }
+    .a-big { width: 44px; height: 44px; border-radius: 10px; background: var(--nuit); display: grid; place-items: center; flex-shrink: 0; }
+    .a-big img { width: 26px; }
+    .a-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .a-actions span { padding: 7px 14px; border-radius: 999px; background: #DDE3EE; font-size: 12.5px; font-weight: 600; color: #1B2A48; }
+    .a-actions span:first-child { background: var(--nuit); color: #fff; }
+    .a-other .a-title { font-size: 13.5px; font-weight: 600; }
+    .a-bottom { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 44px; font-size: 22px; opacity: .85; }
+
+    /* ---------- iPhone ---------- */
+    .i-status { display: flex; justify-content: space-between; padding: 16px 30px 0; font-size: 14px; font-weight: 600; }
+    .i-island { position: absolute; top: 11px; left: 50%; width: 112px; height: 32px; margin-left: -56px; border-radius: 20px; background: #000; }
+    .i-date { text-align: center; margin-top: 44px; font-size: 17px; font-weight: 600; color: #E3E8F2; }
+    .i-clock { text-align: center; font-family: var(--display); font-stretch: 85%; font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
+    .i-stack { position: absolute; left: 10px; right: 10px; bottom: 112px; }
+    .i-notif {
+      position: relative; z-index: 2;
+      background: rgba(235, 238, 246, .78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      color: #111; border-radius: 22px; padding: 12px 14px; display: flex; gap: 11px;
+    }
+    .i-notif img { width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0; }
+    .i-text { flex: 1; min-width: 0; }
+    .i-row { display: flex; justify-content: space-between; font-size: 14px; }
+    .i-row strong { font-weight: 700; }
+    .i-row span { font-size: 12.5px; color: #555E6E; }
+    .i-msg { font-size: 14px; line-height: 1.32; margin-top: 1px; }
+    .i-msg b { font-weight: 700; }
+    .i-behind { margin: -12px 10px 0; height: 22px; border-radius: 0 0 18px 18px; background: rgba(235, 238, 246, .5); position: relative; z-index: 1; }
+    .i-behind + .i-behind { margin: -12px 20px 0; background: rgba(235, 238, 246, .3); z-index: 0; }
+    .i-more { text-align: center; margin-top: 10px; font-size: 12px; font-weight: 600; color: #DDE3EE; }
+    .i-bottom { position: absolute; bottom: 34px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 46px; }
+    .i-bottom span { width: 48px; height: 48px; border-radius: 50%; background: rgba(0,0,0,.35); display: grid; place-items: center; font-size: 19px; }
+    .i-home { position: absolute; bottom: 9px; left: 50%; width: 130px; height: 5px; margin-left: -65px; border-radius: 3px; background: #fff; }
+
+    /* ---------- Fil de la soirée ---------- */
+    .notes { background: rgba(22, 35, 58, .7); border: 1px solid var(--nuit-3); border-radius: 22px; padding: 24px; }
+    .kicker { margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--corail); }
+    .notes h2 { margin: 0 0 18px; font-family: var(--display); font-stretch: 75%; font-size: 27px; line-height: 1; text-transform: uppercase; font-weight: 800; }
+    .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .timeline li { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: start; }
+    .t-min { font-family: var(--display); font-stretch: 75%; font-size: 15px; font-weight: 800; color: var(--corail); padding-top: 9px; text-align: right; }
+    .t-card { background: var(--nuit); border: 1px solid var(--nuit-3); border-radius: 12px; padding: 9px 12px; }
+    .t-card strong { display: block; font-size: 12.5px; font-weight: 700; }
+    .t-card p { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+    .t-card.is-replaced { opacity: .55; }
+    .t-card.is-final { border-color: var(--corail); }
+    .rules { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+    .rules strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
+    .rules p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+    .callout { margin-top: 18px; border-left: 3px solid var(--corail); padding: 10px 12px; background: rgba(255, 79, 110, .08); border-radius: 0 10px 10px 0; }
+    .callout strong { display: block; font-size: 12px; color: #FF8FA2; margin-bottom: 2px; }
+    .callout p { margin: 0; font-size: 11.5px; line-height: 1.45; color: #CBD5E1; }
+
+    @media (max-width: 1180px) { .grid { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <img src="../public/icons/matchday-logo-dark.svg" alt="Matchday">
+    <span class="tag">Maquette · notifications web-push</span>
+  </div>
+  <h1>Le match dans <span>ta poche</span>, sans app native</h1>
+  <p class="sub">Notifications envoyées par le web-push actuel, à partir du flux en direct BSD : coup d'envoi, buts, mi-temps, fin de match.
+    Elles contiennent du texte, une icône et (sur Android) des boutons. Pas de mise en page libre : c'est le système qui dessine.</p>
+
+  <div class="grid">
+    <!-- ANDROID -->
+    <div>
+      <p class="label">Android · écran verrouillé</p>
+      <div class="frame"><div class="screen">
+        <div class="a-punch"></div>
+        <div class="a-status"><span>21:34</span><span>📶 🔋 78%</span></div>
+        <div class="a-clock">21:34</div>
+        <div class="a-date">sam. 20 déc.</div>
+
+        <div class="a-stack">
+          <div class="a-notif">
+            <div class="a-head">
+              <span class="a-icon"><img src="../public/icons/icon-notif.svg" alt=""></span>
+              <strong>Matchday</strong> · maintenant
+              <span class="chev">⌃</span>
+            </div>
+            <div class="a-body">
+              <div class="a-text">
+                <div class="a-title">⚽ BUT ! PSG 1–0 OM · 34'</div>
+                <div class="a-msg">Dembélé ouvre le score. Ton prono 2–1 est toujours jouable.</div>
+              </div>
+              <div class="a-big"><img src="../public/icons/icon-notif.svg" alt=""></div>
+            </div>
+            <div class="a-actions"><span>Voir le match</span><span>Couper ce match</span></div>
+          </div>
+          <div class="a-notif a-other">
+            <div class="a-head">
+              <span class="a-icon"><img src="../public/icons/icon-notif.svg" alt=""></span>
+              <strong>Matchday</strong> · 21:02
+            </div>
+            <div class="a-body"><div class="a-text">
+              <div class="a-title">🟢 Lens 2–2 Lille · terminé</div>
+              <div class="a-msg">Bon résultat : +1 pt. Tu passes 4ᵉ du groupe « Les Ultras du Canap ».</div>
+            </div></div>
+          </div>
+        </div>
+        <div class="a-bottom"><span>📞</span><span>🔒</span><span>📷</span></div>
+      </div></div>
+    </div>
+
+    <!-- IPHONE -->
+    <div>
+      <p class="label">iPhone · PWA ajoutée à l'écran d'accueil</p>
+      <div class="frame"><div class="screen">
+        <div class="i-island"></div>
+        <div class="i-status"><span>21:34</span><span>📶 78%</span></div>
+        <div class="i-date">samedi 20 décembre</div>
+        <div class="i-clock">21:34</div>
+
+        <div class="i-stack">
+          <div class="i-notif">
+            <img src="../public/icons/icon-180.png" alt="">
+            <div class="i-text">
+              <div class="i-row"><strong>⚽ BUT ! PSG 1–0 OM</strong><span>maintenant</span></div>
+              <div class="i-msg">34' Dembélé. Ton prono <b>2–1</b> est toujours jouable.</div>
+            </div>
+          </div>
+          <div class="i-behind"></div>
+          <div class="i-behind"></div>
+          <div class="i-more">2 autres notifications de Matchday</div>
+        </div>
+        <div class="i-bottom"><span>🔦</span><span>📷</span></div>
+        <div class="i-home"></div>
+      </div></div>
+    </div>
+
+    <!-- FIL -->
+    <aside class="notes">
+      <p class="kicker">Une soirée type</p>
+      <h2>Ce qui part<br>pendant PSG – OM</h2>
+      <ol class="timeline">
+        <li><span class="t-min">20:15</span><div class="t-card is-replaced"><strong>⏰ Plus que 30 min pour pronostiquer</strong><p>Le rappel existe déjà (reminders.js).</p></div></li>
+        <li><span class="t-min">0'</span><div class="t-card is-replaced"><strong>🟢 C'est parti : PSG – OM</strong><p>Ton prono : 2–1. Réglé dans les préférences, désactivable.</p></div></li>
+        <li><span class="t-min">34'</span><div class="t-card"><strong>⚽ BUT ! PSG 1–0 OM</strong><p>Dembélé. Ton prono 2–1 est toujours jouable.</p></div></li>
+        <li><span class="t-min">45'</span><div class="t-card is-replaced"><strong>⏸ Mi-temps · PSG 1–0 OM</strong><p>Si ça finit comme ça : +1 pt (bon vainqueur).</p></div></li>
+        <li><span class="t-min">90'</span><div class="t-card is-final"><strong>🏁 Fin · PSG 2–1 OM</strong><p>Score exact ! +3 pts. Tu passes 2ᵉ du groupe.</p></div></li>
+      </ol>
+      <ul class="rules">
+        <li><strong>Une seule notif par match sur Android</strong><p>Même <code>tag</code> pour tout le match : chaque événement remplace le précédent au lieu de s'empiler (les cartes grisées ont été remplacées).</p></li>
+        <li><strong>Seulement les matchs où j'ai un prono</strong><p>Pas de spam sur les 10 matchs de la journée.</p></li>
+        <li><strong>Le prono dans chaque message</strong><p>C'est ce qui rend la notif utile par rapport à une app de scores classique.</p></li>
+      </ul>
+      <div class="callout"><strong>Limite iPhone</strong><p>Fonctionne seulement si Matchday est ajoutée à l'écran d'accueil (iOS 16.4+). Pas de boutons d'action : un tap ouvre le match.</p></div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>
