@@ -629,6 +629,11 @@ async function renderApp() {
         return;
       }
       resetMatchesUi();
+      // Retoucher « Matchs » depuis cette page revient à « À pronostiquer », en haut.
+      if (btn.dataset.nav === 'matches' && state.screen === 'matches') {
+        state.matchesTab = 'pronostiquer';
+        window.scrollTo({ top: 0 });
+      }
       state.screen = btn.dataset.nav;
       renderApp();
     };
