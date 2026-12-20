@@ -112,6 +112,8 @@ body {
   font-family: var(--font-text);
   color: var(--ink);
   min-height: 100vh;
+  /* Un contenu trop large ne doit jamais élargir la page (barre du bas fixe hors écran sur mobile). */
+  overflow-x: clip;
 }
 
 .app-shell {
@@ -2098,11 +2100,21 @@ html[data-theme="dark"] .matches-tab.active {
 .matches-tab-live .matches-tab-badge { background: var(--accent-soft); color: var(--accent-text); }
 .matches-tab-live.active .matches-tab-badge { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 420px) {
-  .matches-tabs { gap: 4px; flex-wrap: nowrap; }
-  .matches-tab { padding: 7px 10px; font-size: 12.5px; }
+  /* Ne jamais déborder de l'écran : la page s'élargirait et la barre du bas sortirait du cadre. */
+  .matches-tabs { gap: 4px; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .matches-tabs::-webkit-scrollbar { display: none; }
+  .matches-tab { padding: 7px 10px; font-size: 12.5px; flex-shrink: 0; }
+  .matches-tab-long { display: none; }
 }
-@media (max-width: 360px) {
-  .matches-tab { padding: 7px 7px; font-size: 12px; }
+
+/* Carte en direct : « Suivre » en icône seule pour laisser la place au statut. */
+.match-card-live .follow-chip { padding: 4px 6px; }
+.match-card-live .follow-chip-text { display: none; }
+.match-card-live .match-card-meta-end { flex-shrink: 0; }
+.match-card-live .live-status { overflow: hidden; }
+.match-card-live .live-period { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 400px) {
+  .match-card-live .live-period { display: none; }
 }
 
 /* Progression des pronos : segments inclinés (maquette v2.0) */

@@ -312,7 +312,7 @@ function bindTeamSheetClicks(el, state) {
 const BELL_PATH = '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4" fill="none"/>';
 
 function followChipHtml(on) {
-  return `<span class="follow-chip${on ? ' is-on' : ''}"><svg width="13" height="13" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BELL_PATH}</svg>${on ? 'Suivi' : 'Suivre'}</span>`;
+  return `<span class="follow-chip${on ? ' is-on' : ''}"><svg width="13" height="13" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BELL_PATH}</svg><span class="follow-chip-text">${on ? 'Suivi' : 'Suivre'}</span></span>`;
 }
 
 function followButtonHtml(m) {
@@ -522,8 +522,8 @@ function matchesTabsHtml(state, totalPending, liveTotal) {
       <button class="matches-tab${tab === 'pronostiquer' ? ' active' : ''}" data-matches-tab="pronostiquer">
         À pronostiquer${totalPending > 0 ? `<span class="matches-tab-badge">${totalPending}</span>` : ''}
       </button>
-      <button class="matches-tab${tab === 'tous' ? ' active' : ''}" data-matches-tab="tous">
-        Tous les matchs
+      <button class="matches-tab${tab === 'tous' ? ' active' : ''}" data-matches-tab="tous" aria-label="Tous les matchs">
+        Tous<span class="matches-tab-long"> les matchs</span>
       </button>
       <button class="matches-tab matches-tab-live${tab === 'direct' ? ' active' : ''}${liveTotal > 0 ? '' : ' is-idle'}" data-matches-tab="direct"
         aria-label="En direct${liveTotal > 0 ? ` : ${liveTotal} match${liveTotal > 1 ? 's' : ''}` : ''}">
