@@ -2067,43 +2067,42 @@ html[data-theme="dark"] .xi-formation-tab.active { background: var(--on-nuit); b
 }
 
 /* Onglets page Matchs */
+/* Pastilles : l'actif est plein en encre « nuit » (clair en thème sombre), le corail reste aux compteurs et au direct. */
 .matches-tabs {
-  display: flex; gap: 6px; padding: 0 16px 12px; flex-wrap: wrap;
+  display: flex; gap: 8px; padding: 0 16px 12px; flex-wrap: wrap;
 }
 .matches-tab {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 16px; border-radius: 8px; border: 1.5px solid transparent;
-  font-family: var(--font-text); font-size: 13px; font-weight: 600;
-  cursor: pointer; background: transparent; color: var(--ink-soft);
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 38px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--border-soft); background: var(--card); color: var(--ink);
+  font-family: var(--font-text); font-size: 13px; font-weight: 600; white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
 }
+.matches-tab:active { transform: scale(0.97); }
+.matches-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .matches-tab.active {
-  background: var(--accent-soft); color: var(--accent-text);
-  border-color: var(--accent);
-}
-html[data-theme="dark"] .matches-tab.active {
-  background: var(--accent-soft); color: var(--accent-text);
-  border-color: #7B50E0;
+  background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 700;
 }
 .matches-tab-badge {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px;
-  font-size: 11px; font-weight: 700;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
   background: var(--accent); color: var(--on-accent);
 }
-.matches-tab.active .matches-tab-badge { background: var(--accent); color: var(--on-accent); }
 
 /* Onglet « Direct » : tous les matchs en cours, tous championnats */
-.matches-tab { white-space: nowrap; }
 .matches-tab-live .live-dot { width: 6px; height: 6px; }
 .matches-tab-live.is-idle .live-dot { background: var(--ink-soft); opacity: .5; animation: none; box-shadow: none; }
-.matches-tab-live .matches-tab-badge { background: var(--accent-soft); color: var(--accent-text); }
-.matches-tab-live.active .matches-tab-badge { background: var(--accent); color: var(--on-accent); }
+/* Des matchs sont en cours : « Direct » se signale par un contour corail tant qu'il n'est pas sélectionné. */
+.matches-tab-live:not(.is-idle):not(.active) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-soft)); color: var(--accent-text);
+}
 @media (max-width: 420px) {
   /* Ne jamais déborder de l'écran : la page s'élargirait et la barre du bas sortirait du cadre. */
-  .matches-tabs { gap: 4px; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .matches-tabs { gap: 6px; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .matches-tabs::-webkit-scrollbar { display: none; }
-  .matches-tab { padding: 7px 10px; font-size: 12.5px; flex-shrink: 0; }
+  .matches-tab { padding: 0 12px; font-size: 12.5px; flex-shrink: 0; }
   .matches-tab-long { display: none; }
 }
 

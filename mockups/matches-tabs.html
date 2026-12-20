@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette onglets de la liste des matchs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand-nuit: #0B1524; --brand-nuit-2: #16233A; --brand-nuit-3: #2A3850;
+      --accent: #FF4F6E; --on-accent: #0B1524; --accent-text: #C8243F; --accent-soft: #FFE4E9;
+      --font-display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+      --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --bg: #F3F4F6; --card: #FFFFFF; --card-soft: #F7F8FA;
+      --ink: #0B1524; --ink-soft: #5D6472; --border-soft: #E3E6EB;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--accent); animation: livePulse 1.6s ease-out infinite; }
+    @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(255,79,110,.55); } 100% { box-shadow: 0 0 0 7px rgba(255,79,110,0); } }
+    button { font-family: var(--font-text); }
+    body.board {
+      margin: 0; min-height: 100vh; padding: 32px 20px 48px;
+      font-family: var(--font-text); color: #EEF2F7; background: #0B1524;
+    }
+    .board-wrap { max-width: 1240px; margin: 0 auto; }
+    .board h1 { font-family: var(--font-display); font-stretch: 75%; font-size: 30px; font-weight: 800; margin: 0 0 6px; }
+    .board > .board-wrap > p { color: #94A3B8; margin: 0 0 28px; font-size: 14px; max-width: 720px; line-height: 1.5; }
+    .variant { margin-bottom: 40px; }
+    .variant-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+    .variant-head h2 { font-family: var(--font-display); font-stretch: 75%; font-size: 22px; font-weight: 800; margin: 0; }
+    .variant-tag { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: #16233A; color: #94A3B8; }
+    .variant-tag.reco { background: #FF4F6E; color: #0B1524; }
+    .variant-note { color: #94A3B8; font-size: 13px; margin: 0 0 14px; line-height: 1.5; max-width: 760px; }
+    .phones { display: flex; gap: 18px; flex-wrap: wrap; }
+    .phone { width: 375px; border-radius: 22px; overflow: hidden; border: 1px solid #2A3850; flex-shrink: 0; }
+    .phone-cap { font-size: 11px; color: #94A3B8; padding: 8px 2px 0; }
+
+    /* Haut de l'écran simplifié (nuit) + feuille claire / sombre */
+    .phone-top { background: var(--brand-nuit); padding: 14px 16px 16px; }
+    .phone-top .brand { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: 20px; color: #fff; }
+    .phone-top .comp-row { display: flex; gap: 8px; margin-top: 12px; }
+    .phone-top .comp { padding: 9px 12px; border-radius: 10px; background: var(--brand-nuit-2); color: #fff; font-size: 13px; font-weight: 700; }
+    .sheet { background: var(--bg); padding: 16px 0 14px; border-radius: 18px 18px 0 0; margin-top: -8px; }
+    .sheet .ghost-card { margin: 12px 16px 0; height: 54px; border-radius: 14px; background: var(--card); border: 1px solid var(--border-soft); }
+
+    .live-dot.idle { background: var(--ink-soft); opacity: .5; animation: none; box-shadow: none; }
+
+    /* ---------- Actuel ---------- */
+    .cur { display: flex; gap: 4px; padding: 0 16px; }
+    .cur-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 8px; border: 1.5px solid transparent; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); background: none; white-space: nowrap; }
+    .cur-tab.active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
+    .cur-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+
+    /* ---------- A. Segment pleine largeur ---------- */
+    .segA { display: grid; grid-template-columns: 1.35fr 1fr 1fr; margin: 0 16px; padding: 4px; gap: 4px; border-radius: 12px; background: var(--card-soft); border: 1px solid var(--border-soft); }
+    .segA-opt { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+    .segA-opt.active { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(11,21,36,.10), 0 2px 8px -4px rgba(11,21,36,.18); }
+    html[data-theme="dark"] .segA-opt.active, .dark .segA-opt.active { background: var(--border-soft); }
+    .segA-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; background: var(--accent); color: var(--on-accent); font-variant-numeric: tabular-nums; }
+    .segA-count.soft { background: var(--accent-soft); color: var(--accent-text); }
+
+    /* ---------- B. Onglets soulignés ---------- */
+    .tabB { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 16px; border-bottom: 1px solid var(--border-soft); }
+    .tabB-opt { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+    .tabB-opt.active { color: var(--ink); font-weight: 800; }
+    .tabB-opt.active::after { content: ""; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+    .tabB-count { font-size: 11px; font-weight: 800; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+
+    /* ---------- C. Puces nuit ---------- */
+    .pillC { display: flex; gap: 8px; padding: 0 16px; }
+    .pillC-opt { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-soft); background: var(--card); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .pillC-opt.active { background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 700; }
+    .pillC-opt.live { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-soft)); color: var(--accent-text); }
+    .pillC-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+  </style>
+</head>
+<body class="board">
+<div class="board-wrap">
+  <h1>Onglets de la liste des matchs</h1>
+  <p>« À pronostiquer », « Tous », « Direct » — trois pistes à 375 px, en clair et en sombre. Exemple : 9 matchs à pronostiquer, 2 matchs en cours (sauf mention « aucun direct »).</p>
+
+  <div id="variants"></div>
+</div>
+
+<script>
+  const dot = (idle) => `<span class="live-dot${idle ? ' idle' : ''}" aria-hidden="true"></span>`;
+  const V = {
+    cur: (a, live) => `<div class="cur">
+      <button class="cur-tab${a===0?' active':''}">À pronostiquer<span class="cur-badge">9</span></button>
+      <button class="cur-tab${a===1?' active':''}">Tous</button>
+      <button class="cur-tab${a===2?' active':''}">${dot(!live)}Direct${live?'<span class="cur-badge">2</span>':''}</button></div>`,
+    A: (a, live) => `<div class="segA" role="tablist">
+      <button class="segA-opt${a===0?' active':''}">À pronostiquer<span class="segA-count">9</span></button>
+      <button class="segA-opt${a===1?' active':''}">Tous</button>
+      <button class="segA-opt${a===2?' active':''}">${dot(!live)}Direct${live?`<span class="segA-count${a===2?'':' soft'}">2</span>`:''}</button></div>`,
+    B: (a, live) => `<div class="tabB" role="tablist">
+      <button class="tabB-opt${a===0?' active':''}">À pronostiquer<span class="tabB-count">9</span></button>
+      <button class="tabB-opt${a===1?' active':''}">Tous</button>
+      <button class="tabB-opt${a===2?' active':''}">${dot(!live)}Direct${live?'<span class="tabB-count">2</span>':''}</button></div>`,
+    C: (a, live) => `<div class="pillC" role="tablist">
+      <button class="pillC-opt${a===0?' active':''}">À pronostiquer<span class="pillC-count">9</span></button>
+      <button class="pillC-opt${a===1?' active':''}">Tous</button>
+      <button class="pillC-opt${a===2?' active':''}${live && a!==2?' live':''}">${dot(!live)}Direct${live?'<span class="pillC-count">2</span>':''}</button></div>`,
+  };
+  const variants = [
+    { key: 'cur', title: 'Actuel', tag: 'référence', note: 'Le contour corail de l’onglet actif concurrence les pastilles corail ; largeurs inégales, alignement à gauche, « Tous les matchs » tronqué sur mobile ; en sombre, le contour devient violet (#7B50E0), hors charte.' },
+    { key: 'A', title: 'A · Segment pleine largeur', tag: 'recommandé', reco: true, note: 'Reprend le composant .seg déjà présent dans l’app, étiré sur toute la largeur : on lit tout de suite « un choix parmi trois ». L’actif devient une carte blanche neutre ; le corail ne sert plus qu’aux compteurs et au point « en direct », donc il signale vraiment quelque chose. Plus de défilement horizontal à 375 px, cibles de 46 px.' },
+    { key: 'B', title: 'B · Onglets soulignés', tag: 'éditorial', note: 'Style appli sport / presse : texte gras + barre corail sous l’actif, filet sous l’ensemble. Le plus léger visuellement et le plus proche du ton « kit éditorial » ; compteurs en simple chiffre corail.' },
+    { key: 'C', title: 'C · Puces nuit', tag: 'contraste fort', note: 'Puces arrondies, actif plein en encre « nuit » (blanc en sombre). « Direct » prend un contour corail quand des matchs sont en cours. Très lisible, mais ne tient pas toujours sur une ligne dès que les libellés s’allongent.' },
+  ];
+  const states = [[0, true, 'À pronostiquer'], [2, true, 'Direct actif'], [1, false, 'Tous · aucun direct']];
+  const phone = (key, a, live, theme, cap) => `<div><div class="phone ${theme}">
+      <div class="phone-top"><div class="brand">Matchday</div><div class="comp-row"><span class="comp">Ligue 1</span><span class="comp">Premier League</span></div></div>
+      <div class="sheet">${V[key](a, live)}<div class="ghost-card"></div></div>
+    </div><div class="phone-cap">${cap} · ${theme === 'dark' ? 'sombre' : 'clair'}</div></div>`;
+
+  document.getElementById('variants').innerHTML = variants.map(v => `
+    <section class="variant">
+      <div class="variant-head"><h2>${v.title}</h2><span class="variant-tag${v.reco?' reco':''}">${v.tag}</span></div>
+      <p class="variant-note">${v.note}</p>
+      <div class="phones">
+        ${states.map(([a, live, cap]) => phone(v.key, a, live, 'light', cap)).join('')}
+        ${phone(v.key, 0, true, 'dark', 'À pronostiquer')}
+      </div>
+    </section>`).join('');
+
+  // Thème sombre local à chaque téléphone : on recopie les variables de html[data-theme="dark"].
+  const darkVars = { '--bg':'#0a0c14','--card':'#121722','--card-soft':'#1a2130','--ink':'#eef2f7','--accent-text':'#FF4F6E','--accent-soft':'#2B1520' };
+  document.querySelectorAll('.phone.dark').forEach(p => {
+    for (const [k, val] of Object.entries(darkVars)) p.style.setProperty(k, val);
+    p.style.setProperty('--ink-soft', '#94A3B8');
+    p.style.setProperty('--border-soft', '#252d3d');
+  });
+</script>
+</body>
+</html>
