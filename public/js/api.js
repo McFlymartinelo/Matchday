@@ -64,11 +64,20 @@ export function escapeHtml(text) {
 // L'événement `error` ne remonte pas : on l'écoute en phase de capture.
 //   data-fallback="next"          → masque l'image, affiche l'élément suivant
 //   data-fallback-text="…"        → remplace l'image par ce texte
+//   data-fallback="photo"         → ajoute `is-missing` au conteneur [data-photo]
 if (typeof document !== 'undefined') {
+  const markMissing = img => img.closest('[data-photo]')?.classList.add('is-missing');
+  // Sans photo, BSD répond 200 avec un PNG transparent de 1×1 : pas d'`error`.
+  document.addEventListener('load', (event) => {
+    const img = event.target;
+    if (img instanceof HTMLImageElement && img.dataset.fallback === 'photo' && img.naturalWidth <= 1) markMissing(img);
+  }, true);
   document.addEventListener('error', (event) => {
     const img = event.target;
     if (!(img instanceof HTMLImageElement)) return;
-    if (img.dataset.fallback === 'next') {
+    if (img.dataset.fallback === 'photo') {
+      markMissing(img);
+    } else if (img.dataset.fallback === 'next') {
       img.classList.add('hidden');
       img.nextElementSibling?.classList.remove('hidden');
     } else if (img.dataset.fallbackText !== undefined) {
@@ -355,6 +364,20 @@ export function teamCrest(name, compCode, teamId = null) {
   }
 
   return `<div class="crest-sm">${letters}</div>`;
+}
+
+/** Portrait BSD détouré (150×150 au plus). Repli : `is-missing` sur le conteneur [data-photo]. */
+export function playerPhotoImg(playerId, { lazy = true } = {}) {
+  const id = Number(playerId);
+  if (!Number.isFinite(id) || id <= 0) return '';
+  return `<img src="https://sports.bzzoiro.com/img/player/${id}/?bg=transparent" alt=""${lazy ? ' loading="lazy"' : ''} data-fallback="photo">`;
+}
+
+/** « Ousmane Dembélé » → « OD » ; « Lucas da Silva » → « LS » ; « Marquinhos » → « M ». */
+export function nameInitials(name) {
+  const words = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  return (words[0][0] + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase();
 }
 
 const PARIS_TZ = 'Europe/Paris';

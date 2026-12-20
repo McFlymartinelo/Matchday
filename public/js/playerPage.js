@@ -2,7 +2,7 @@
  * Contenu de la « Fiche joueur » (maquette v2.0) : saison en cours, derniers
  * matchs, carrière et transferts. Navigation gérée par footballPages.js.
  */
-import { escapeHtml, displayTeamName, leagueDotHtml, parseKickoffDate } from './api.js';
+import { escapeHtml, displayTeamName, leagueDotHtml, parseKickoffDate, playerPhotoImg, teamCrest } from './api.js';
 import { countryNameFr } from './countries.js';
 
 const POSITIONS = { G: 'Gardien', D: 'Défenseur', M: 'Milieu', F: 'Attaquant' };
@@ -47,12 +47,23 @@ function heroHtml(data, backBar) {
     since ? ['Au club depuis', fmtDate(since.date, { month: 'long', year: 'numeric' })] : null,
   ].filter(Boolean);
 
-  return `<header class="fp-hero fpl-hero">
+  const photo = playerPhotoImg(p.id, { lazy: false });
+  const kicker = `<div class="fpl-kicker"><span class="league-dot fpl-mark"></span>${[POSITIONS[p.position], p.number != null ? `n° ${p.number}` : null, photo ? null : p.club?.name].filter(Boolean).map(escapeHtml).join(' · ')}</div>`;
+  // Un mot de plus de 11 lettres (« Kvaratskhelia ») ne tient pas à 46 px.
+  const longName = String(p.name).split(/\s+/).some(w => w.length > 11);
+
+  return `<header class="fp-hero fpl-hero"${photo ? ' data-photo' : ''}>
     ${p.number != null ? `<span class="fpl-shirt" aria-hidden="true">${Number(p.number)}</span>` : ''}
     ${backBar}
     <div class="fpl-id">
-      <div class="fpl-kicker"><span class="league-dot fpl-mark"></span>${[POSITIONS[p.position], p.number != null ? `n° ${p.number}` : null, p.club?.name].filter(Boolean).map(escapeHtml).join(' · ')}</div>
-      <h2 class="fpl-name" id="fp-title">${escapeHtml(p.name)}</h2>
+      ${photo ? `<div class="fpl-top">
+        <div class="fpl-portrait">${photo}</div>
+        <div class="fpl-top-text">
+          ${kicker}
+          ${p.club ? `<div class="fpl-club">${teamCrest(p.club.name, null, p.club.id)}<span>${escapeHtml(p.club.name)}</span></div>` : ''}
+        </div>
+      </div>` : kicker}
+      <h2 class="fpl-name${longName ? ' is-long' : ''}" id="fp-title">${escapeHtml(p.name)}</h2>
       ${facts ? `<div class="fpl-facts">${facts}</div>` : ''}
       ${extra.length ? `<div class="fpl-extra">${extra.map(([label, value]) => `<div><span class="fpl-cap">${label}</span><span class="fpl-num">${escapeHtml(value)}</span></div>`).join('')}</div>` : ''}
     </div>

@@ -4,7 +4,7 @@
  * qui interroge BSD avec un cache serveur.
  */
 import {
-  football, matches, escapeHtml, teamCrest, displayTeamName, leagueDotHtml,
+  football, matches, escapeHtml, teamCrest, playerPhotoImg, nameInitials, displayTeamName, leagueDotHtml,
   formatKickoffLabel, formatCountdown, kickoffClockParts, parseKickoffDate, showToast,
 } from './api.js';
 import { playerPageHtml, bindPlayerPage } from './playerPage.js';
@@ -347,13 +347,20 @@ function playerRowHtml(p) {
   const out = p.availability && p.availability !== 'available';
   const reason = { injured: 'Blessé', suspended: 'Suspendu', doubtful: 'Incertain' }[p.availability] ?? 'Absent';
   const ret = p.returnDate ? ` · ${formatReturn(p.returnDate)}` : '';
+  const photo = playerPhotoImg(p.id);
+  const pill = out ? `<span class="fp-pill-alert" title="${escapeHtml(p.injury ?? '')}">${reason}${ret}</span>` : '';
+  // Avec le portrait, la ligne n'a plus la place d'une pastille à droite : elle passe sous le nom.
   return `<div class="fp-row${p.id ? ' is-link' : ''}"${playerLinkAttrs(p)}>
-    <span class="fp-num">${p.number ?? '–'}</span>
+    ${photo
+      ? `<span class="fp-row-num">${p.number ?? '–'}</span>
+    <span class="fp-face" data-photo data-initials="${escapeHtml(nameInitials(p.fullName ?? p.name))}">${photo}</span>`
+      : `<span class="fp-num">${p.number ?? '–'}</span>`}
     <div class="fp-row-main">
       <div class="fp-row-title">${escapeHtml(p.name)}</div>
       ${meta ? `<div class="fp-row-sub">${meta}</div>` : ''}
+      ${photo ? pill : ''}
     </div>
-    ${out ? `<span class="fp-pill-alert" title="${escapeHtml(p.injury ?? '')}">${reason}${ret}</span>` : ''}
+    ${photo ? '' : pill}
   </div>`;
 }
 
