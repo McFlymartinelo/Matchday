@@ -41,6 +41,10 @@ export function parseScore(value) {
   return Number.isInteger(n) && n >= 0 && n <= MAX_PREDICTED_GOALS ? n : null;
 }
 
+const LIVE_WINDOW_STATUSES = new Set(['live', 'inprogress', 'halftime', 'extra_time', 'penalties']);
+const LIVE_WINDOW_PAST_MS = 4 * 60 * 60 * 1000;
+const LIVE_WINDOW_AHEAD_MS = 24 * 60 * 60 * 1000;
+
 router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, res) => {
   const compIds = await getGroupCompetitionIds(req.groupId);
   if (compIds.length === 0) return res.json([]);
@@ -77,6 +81,18 @@ router.get('/:groupId/matches', authRequired, groupMemberRequired, async (req, r
       .filter(m => new Date(m.kickoff_at) > new Date() && !['finished', 'FT', 'ended'].includes(m.status))
       .map(m => m.competition_id)
   );
+
+  // Onglet « Direct » : matchs en cours + ceux qui se jouent autour de maintenant, tous championnats.
+  if (req.query.window === 'live') {
+    const now = Date.now();
+    matches = matches.filter(m => {
+      if (LIVE_WINDOW_STATUSES.has(m.status)) return true;
+      const kickoff = new Date(m.kickoff_at).getTime();
+      return Number.isFinite(kickoff)
+        && kickoff >= now - LIVE_WINDOW_PAST_MS
+        && kickoff <= now + LIVE_WINDOW_AHEAD_MS;
+    });
+  }
 
   res.json(dedupeMatches(matches.map(m => {
     return {

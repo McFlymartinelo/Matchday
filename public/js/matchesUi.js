@@ -61,6 +61,8 @@ let lockRefreshTimer = null;
 let liveRefreshTimer = null;
 let liveRefreshCtx = null;
 let liveRefreshBusy = false;
+/** Badge « À pronostiquer » du dernier rendu, réaffiché sur l'onglet « Direct ». */
+let lastPendingCount = 0;
 let ui = { setActiveComp: () => {}, renderApp: async () => {} };
 
 const LIVE_REFRESH_MS = 30000;
@@ -385,13 +387,21 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
     const pendingScrollId = state.scrollToMatchId;
     if (pendingScrollId) await ensureMatchVisible(state, pendingScrollId);
 
-    const params = state.activeComp ? { competitionId: state.activeComp } : {};
-    const [rawList, logoMap] = await Promise.all([
-      matches.list(state.group.id, params),
+    const isDirect = state.matchesTab === 'direct';
+    const [rawList, logoMap, rawLive] = await Promise.all([
+      matches.list(state.group.id, matchesListParams(state)),
       // Les matchs ont presque tous leur id BSD : ne pas bloquer l'écran pour les autres.
       buildTeamLogoMap(state.group.id, { maxWaitMs: 1000 }),
+      // Compteur de l'onglet « Direct » : tous championnats confondus.
+      isDirect ? null : matches.list(state.group.id, { window: 'live' }).catch(() => []),
     ]);
     const matchList = dedupeMatchesForDisplay(rawList);
+    const liveTotal = (isDirect ? matchList : dedupeMatchesForDisplay(rawLive ?? [])).filter(isLiveMatch).length;
+
+    if (isDirect) {
+      renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, options);
+      return;
+    }
 
     if (!matchList.length) {
       el.innerHTML = `<div class="section-card"><div class="empty-state">Aucun calendrier disponible pour ce championnat.<br>La sync BSD se fait toutes les 6h.</div></div>`;
@@ -456,14 +466,8 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
     }).length;
     const totalFilled = totalOpen - totalPending;
 
-    const tabsHtml = `<div class="matches-tabs">
-      <button class="matches-tab${state.matchesTab === 'pronostiquer' ? ' active' : ''}" data-matches-tab="pronostiquer">
-        À pronostiquer${totalPending > 0 ? `<span class="matches-tab-badge">${totalPending}</span>` : ''}
-      </button>
-      <button class="matches-tab${state.matchesTab === 'tous' ? ' active' : ''}" data-matches-tab="tous">
-        Tous les matchs
-      </button>
-    </div>`;
+    lastPendingCount = totalPending;
+    const tabsHtml = matchesTabsHtml(state, totalPending, liveTotal);
 
     let bannerHtml = '';
     if (state.matchesTab === 'pronostiquer' && totalOpen > 0) {
@@ -492,79 +496,151 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
         .filter(([, ms]) => ms.length > 0);
     }
 
-    const sectionsHtml = displayedMatchdays.map(([key, ms]) => {
-      const [mdSeason, md] = key.split('|');
-      const sectionComp = state.competitions.find(c => c.id === ms[0].competition_id) ?? ms[0];
-      const openMatches = ms.filter(m => !m.isLocked);
-      const countdown = openMatches.find(m => formatCountdown(m.kickoff_at));
-      const cd = countdown ? formatCountdown(countdown.kickoff_at) : '';
-      const allLocked = openMatches.length === 0;
-      const pendingInSection = openMatches.filter(m => {
-        const h = m.prediction?.home_score ?? '';
-        const a = m.prediction?.away_score ?? '';
-        return h === '' || a === '';
-      }).length;
-      const sectionBadge = state.matchesTab === 'pronostiquer' && pendingInSection > 0
-        ? `<span class="matches-section-badge">${pendingInSection} à faire</span>`
-        : '';
-      const sectionCode = sectionComp.code ?? sectionComp.comp_code;
-      const liveCount = ms.filter(isLiveMatch).length;
-
-      return `<div class="section-card matchday-section ${allLocked && liveCount === 0 ? 'matchday-past' : 'matchday-open'}" data-matchday="${md}" data-season="${escapeHtml(mdSeason)}">
-        <div class="section-head">
-          <div class="jn-wrap">
-            <p class="jn-kicker">${leagueDotHtml(sectionCode)}${escapeHtml(sectionComp.nom ?? sectionCode ?? '')} · ${escapeHtml(mdSeason)}</p>
-            <div class="jn">${escapeHtml(matchdayHeading(sectionCode, md, ms))}</div>
-          </div>
-          ${liveCount > 0
-            ? `<div class="countdown-bubble live-count"><span class="live-dot"></span>${liveCount} en direct</div>`
-            : sectionBadge || (cd ? `<div class="countdown-bubble">${cd}</div>` : allLocked ? `<div class="countdown-bubble locked">${calendarClosed ? 'Fermée' : 'Terminée'}</div>` : '')}
-        </div>
-        ${ms.map(m => matchCardHtml(m, logoMap)).join('')}
-      </div>`;
-    }).join('');
+    const sectionsHtml = displayedMatchdays
+      .map(([key, ms]) => matchdaySectionHtml(key, ms, state, logoMap, calendarClosed))
+      .join('');
 
     const emptyProno = state.matchesTab === 'pronostiquer' && displayedMatchdays.length === 0 && !heroMatch
       ? `<div class="section-card"><div class="empty-state">Aucun match à pronostiquer pour l'instant.</div></div>`
       : '';
 
     el.innerHTML = `${tabsHtml}${closedBanner}${bannerHtml}${heroHtml}${sectionsHtml}${emptyProno}`;
-
-    el.querySelectorAll('[data-matches-tab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.matchesTab = btn.dataset.matchesTab;
-        renderMatches(el, state, hooks);
-      });
-    });
-
-    el.querySelectorAll('.score-pill input').forEach(input => {
-      input.addEventListener('input', e => onScoreInput(e, state));
-      input.addEventListener('change', e => onScoreInput(e, state));
-    });
-
-    el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
-    configurePages(state);
-    bindTeamSheetClicks(el, state);
-    fitTeamNames(el);
-
-    startMatchLockRefresh(state);
-    startLiveRefresh(el, state, hooks);
-
-    if (state.scrollToMatchId) {
-      const id = state.scrollToMatchId;
-      state.scrollToMatchId = null;
-      focusMatchAfterRender(state, id);
-    } else if (!options.background) {
-      const firstOpen = el.querySelector('.matchday-section.matchday-open');
-      if (firstOpen && !heroMatch) {
-        requestAnimationFrame(() => {
-          firstOpen.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-    }
+    bindMatchesView(el, state, hooks, options, { scrollToFirstOpen: !heroMatch });
   } catch (e) {
     el.innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
   }
+}
+
+function matchesListParams(state) {
+  if (state.matchesTab === 'direct') return { window: 'live' };
+  return state.activeComp ? { competitionId: state.activeComp } : {};
+}
+
+function matchesTabsHtml(state, totalPending, liveTotal) {
+  const tab = state.matchesTab;
+  return `<div class="matches-tabs">
+      <button class="matches-tab${tab === 'pronostiquer' ? ' active' : ''}" data-matches-tab="pronostiquer">
+        À pronostiquer${totalPending > 0 ? `<span class="matches-tab-badge">${totalPending}</span>` : ''}
+      </button>
+      <button class="matches-tab${tab === 'tous' ? ' active' : ''}" data-matches-tab="tous">
+        Tous les matchs
+      </button>
+      <button class="matches-tab matches-tab-live${tab === 'direct' ? ' active' : ''}${liveTotal > 0 ? '' : ' is-idle'}" data-matches-tab="direct"
+        aria-label="En direct${liveTotal > 0 ? ` : ${liveTotal} match${liveTotal > 1 ? 's' : ''}` : ''}">
+        <span class="live-dot" aria-hidden="true"></span>Direct${liveTotal > 0 ? `<span class="matches-tab-badge">${liveTotal}</span>` : ''}
+      </button>
+    </div>`;
+}
+
+/**
+ * Onglet « Direct » : les matchs en cours de tous les championnats du groupe, puis ceux qui
+ * viennent de finir ou qui commencent bientôt. Mêmes sections et cartes que les autres onglets.
+ */
+function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, options) {
+  const bySection = {};
+  for (const m of matchList) {
+    const s = m.season ?? m.saison_active ?? '';
+    const key = `${s}|${m.matchday ?? '?'}|${m.competition_id}`;
+    (bySection[key] ??= []).push(m);
+  }
+  const compOrder = new Map(state.competitions.map((c, i) => [Number(c.id), i]));
+  const firstKickoff = ms => Math.min(...ms.map(m => parseKickoffDate(m.kickoff_at)?.getTime() ?? Infinity));
+  const sections = Object.entries(bySection).sort(([, a], [, b]) => {
+    const liveA = a.some(isLiveMatch) ? 0 : 1;
+    const liveB = b.some(isLiveMatch) ? 0 : 1;
+    if (liveA !== liveB) return liveA - liveB;
+    if (liveA === 0) {
+      const oa = compOrder.get(Number(a[0].competition_id)) ?? 99;
+      const ob = compOrder.get(Number(b[0].competition_id)) ?? 99;
+      if (oa !== ob) return oa - ob;
+    }
+    return firstKickoff(a) - firstKickoff(b);
+  });
+
+  // Matchs en cours d'abord dans chaque section, suivis en tête.
+  for (const [, ms] of sections) {
+    ms.sort((a, b) => (isLiveMatch(b) - isLiveMatch(a)) || (Boolean(b.followed) - Boolean(a.followed)));
+  }
+
+  const emptyHtml = liveTotal === 0
+    ? `<div class="section-card"><div class="empty-state">Aucun match en direct pour l'instant.<br>Les matchs apparaissent ici dès le coup d'envoi, tous championnats confondus.</div></div>`
+    : '';
+  const sectionsHtml = sections
+    .map(([key, ms]) => matchdaySectionHtml(key, ms, state, logoMap, false))
+    .join('');
+
+  el.innerHTML = `${matchesTabsHtml(state, lastPendingCount, liveTotal)}${emptyHtml}${sectionsHtml}`;
+  bindMatchesView(el, state, hooks, options, { scrollToFirstOpen: false });
+}
+
+function bindMatchesView(el, state, hooks, options, { scrollToFirstOpen }) {
+  // Sur « Direct », aucun championnat n'est sélectionné : la pastille active redevient neutre.
+  document.querySelector('.comp-grid')?.classList.toggle('is-all-comps', state.matchesTab === 'direct');
+
+  el.querySelectorAll('[data-matches-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.matchesTab = btn.dataset.matchesTab;
+      renderMatches(el, state, hooks);
+    });
+  });
+
+  el.querySelectorAll('.score-pill input').forEach(input => {
+    input.addEventListener('input', e => onScoreInput(e, state));
+    input.addEventListener('change', e => onScoreInput(e, state));
+  });
+
+  el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
+  configurePages(state);
+  bindTeamSheetClicks(el, state);
+  fitTeamNames(el);
+
+  startMatchLockRefresh(state);
+  startLiveRefresh(el, state, hooks);
+
+  if (state.scrollToMatchId) {
+    const id = state.scrollToMatchId;
+    state.scrollToMatchId = null;
+    focusMatchAfterRender(state, id);
+  } else if (!options.background && scrollToFirstOpen) {
+    const firstOpen = el.querySelector('.matchday-section.matchday-open');
+    if (firstOpen) {
+      requestAnimationFrame(() => {
+        firstOpen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+}
+
+function matchdaySectionHtml(key, ms, state, logoMap, calendarClosed) {
+  const [mdSeason, md] = key.split('|');
+  const sectionComp = state.competitions.find(c => c.id === ms[0].competition_id) ?? ms[0];
+  const openMatches = ms.filter(m => !m.isLocked);
+  const countdown = openMatches.find(m => formatCountdown(m.kickoff_at));
+  const cd = countdown ? formatCountdown(countdown.kickoff_at) : '';
+  const allLocked = openMatches.length === 0;
+  const pendingInSection = openMatches.filter(m => {
+    const h = m.prediction?.home_score ?? '';
+    const a = m.prediction?.away_score ?? '';
+    return h === '' || a === '';
+  }).length;
+  const sectionBadge = state.matchesTab === 'pronostiquer' && pendingInSection > 0
+    ? `<span class="matches-section-badge">${pendingInSection} à faire</span>`
+    : '';
+  const sectionCode = sectionComp.code ?? sectionComp.comp_code;
+  const liveCount = ms.filter(isLiveMatch).length;
+
+  return `<div class="section-card matchday-section ${allLocked && liveCount === 0 ? 'matchday-past' : 'matchday-open'}" data-matchday="${md}" data-season="${escapeHtml(mdSeason)}">
+    <div class="section-head">
+      <div class="jn-wrap">
+        <p class="jn-kicker">${leagueDotHtml(sectionCode)}${escapeHtml(sectionComp.nom ?? sectionCode ?? '')} · ${escapeHtml(mdSeason)}</p>
+        <div class="jn">${escapeHtml(matchdayHeading(sectionCode, md, ms))}</div>
+      </div>
+      ${liveCount > 0
+        ? `<div class="countdown-bubble live-count"><span class="live-dot"></span>${liveCount} en direct</div>`
+        : sectionBadge || (cd ? `<div class="countdown-bubble">${cd}</div>` : allLocked ? `<div class="countdown-bubble locked">${calendarClosed ? 'Fermée' : 'Terminée'}</div>` : '')}
+    </div>
+    ${ms.map(m => matchCardHtml(m, logoMap)).join('')}
+  </div>`;
 }
 
 function isFinishedMatch(m) {
@@ -894,8 +970,7 @@ async function refreshLiveScores() {
 
   liveRefreshBusy = true;
   try {
-    const params = ctx.state.activeComp ? { competitionId: ctx.state.activeComp } : {};
-    const raw = await matches.list(ctx.state.group.id, params);
+    const raw = await matches.list(ctx.state.group.id, matchesListParams(ctx.state));
     if (liveRefreshCtx !== ctx) return;
     const freshById = new Map(dedupeMatchesForDisplay(raw).map(m => [m.id, m]));
     const cards = [...ctx.el.querySelectorAll('.match-card[data-match]')];

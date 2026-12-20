@@ -1359,6 +1359,7 @@ html[data-theme="dark"] .fp-pitch { border: 1px solid var(--brand-nuit-3); }
   cursor: pointer; border: none;
 }
 .comp-pill.active { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.comp-grid.is-all-comps .comp-pill.active { background: var(--brand-nuit-2); color: var(--on-nuit); font-weight: 600; }
 
 /* Cards */
 .section-card {
@@ -2089,6 +2090,20 @@ html[data-theme="dark"] .matches-tab.active {
   background: var(--accent); color: var(--on-accent);
 }
 .matches-tab.active .matches-tab-badge { background: var(--accent); color: var(--on-accent); }
+
+/* Onglet « Direct » : tous les matchs en cours, tous championnats */
+.matches-tab { white-space: nowrap; }
+.matches-tab-live .live-dot { width: 6px; height: 6px; }
+.matches-tab-live.is-idle .live-dot { background: var(--ink-soft); opacity: .5; animation: none; box-shadow: none; }
+.matches-tab-live .matches-tab-badge { background: var(--accent-soft); color: var(--accent-text); }
+.matches-tab-live.active .matches-tab-badge { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 420px) {
+  .matches-tabs { gap: 4px; flex-wrap: nowrap; }
+  .matches-tab { padding: 7px 10px; font-size: 12.5px; }
+}
+@media (max-width: 360px) {
+  .matches-tab { padding: 7px 7px; font-size: 12px; }
+}
 
 /* Progression des pronos : segments inclinés (maquette v2.0) */
 .pronos-progress { margin: 0 0 14px; display: flex; flex-direction: column; gap: 8px; }

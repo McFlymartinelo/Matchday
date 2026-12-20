@@ -639,6 +639,13 @@ async function renderApp() {
   });
   document.querySelectorAll('[data-comp]').forEach(btn => {
     btn.onclick = () => {
+      // L'onglet « Direct » couvre tous les championnats : en choisir un ramène à ses matchs.
+      if (state.matchesTab === 'direct') {
+        state.matchesTab = 'pronostiquer';
+        setActiveComp(btn.dataset.comp);
+        renderApp();
+        return;
+      }
       if (state.activeComp != null && sameCompId(state.activeComp, btn.dataset.comp)) {
         state.activeComp = null;
       } else {
