@@ -185,22 +185,49 @@ export function normalizeLineups(data) {
 }
 
 /**
+ * Buts et passes décisives tirés des incidents BSD, disponibles dès le but
+ * (player-stats reste vide tant que le match n'est pas fini). Le passeur est
+ * repéré dans la séquence de l'action, sinon par son nom. Les CSC ne comptent pas.
+ * @returns {{ goals: Map<number, number>, assists: Map<number|string, number> } | null}
+ */
+export function goalsFromIncidents(data) {
+  const goals = (data?.incidents ?? []).filter(i => i?.type === 'goal');
+  if (!goals.length) return null;
+  const add = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
+  const result = { goals: new Map(), assists: new Map() };
+  for (const g of goals) {
+    if (/own/i.test(g.goal_type ?? '')) continue;
+    if (g.player_id != null) add(result.goals, Number(g.player_id));
+    const passer = (g.sequence ?? []).find(step => step?.assist && step.pid != null);
+    if (passer) add(result.assists, Number(passer.pid));
+    else if (g.assist) add(result.assists, String(g.assist));
+  }
+  return result;
+}
+
+/**
  * Ajoute aux joueurs des compos leurs buts, passes décisives et note BSD,
- * et désigne le meilleur joueur (note la plus haute). Les petits championnats
+ * et désigne le meilleur joueur (note la plus haute). Buts et passes viennent
+ * des incidents quand il y en a, sinon de player-stats. Les petits championnats
  * n'ont souvent ni note ni minutes : on garde alors seulement buts et passes.
  */
-export function mergeLineupStats(lineups, playerStats) {
+export function mergeLineupStats(lineups, playerStats, incidents = null) {
   const list = extractResults(playerStats ?? {});
-  if (!lineups || !list.length) return { ...lineups, mvp: null };
+  const fromIncidents = goalsFromIncidents(incidents);
+  if (!lineups || (!list.length && !fromIncidents)) return { ...lineups, mvp: null };
   const byId = new Map(list.map(s => [Number(s.player_id), s]));
   let mvp = null;
   const withStats = (p, side) => {
     const s = byId.get(Number(p.id));
-    if (!s) return p;
-    const rating = s.rating != null && Number.isFinite(Number(s.rating)) ? Number(s.rating) : null;
-    const player = { ...p, goals: s.goals ?? 0, assists: s.goal_assist ?? 0, rating };
+    if (!s && !fromIncidents) return p;
+    const rating = s?.rating != null && Number.isFinite(Number(s.rating)) ? Number(s.rating) : null;
+    const goals = fromIncidents ? (fromIncidents.goals.get(Number(p.id)) ?? 0) : (s.goals ?? 0);
+    const assists = fromIncidents
+      ? (fromIncidents.assists.get(Number(p.id)) ?? fromIncidents.assists.get(String(p.name)) ?? 0)
+      : (s.goal_assist ?? 0);
+    const player = { ...p, goals, assists, rating };
     if (rating != null && (!mvp || rating > mvp.rating)) {
-      mvp = { id: p.id, name: p.fullName || p.name, side, rating, goals: player.goals, assists: player.assists };
+      mvp = { id: p.id, name: p.fullName || p.name, side, rating, goals, assists };
     }
     return player;
   };
@@ -414,13 +441,21 @@ function getPlayerStats(eventId, phase) {
   return cache.get(`player-stats:${eventId}`, ttl, () => bsdGet(`/api/v2/events/${eventId}/player-stats/`));
 }
 
+function getIncidents(eventId, phase) {
+  const ttl = phase === 'finished' ? 24 * HOUR : MIN;
+  return cache.get(`incidents:${eventId}`, ttl, () => bsdGet(`/api/v2/events/${eventId}/incidents/`));
+}
+
 /** Compos + buts, passes et notes une fois le match commencé (relues chaque minute en direct). */
 export async function getLineupsWithStats(eventId, phase) {
   const lineups = await getLineups(eventId, phase);
   if (phase === 'upcoming' || lineups.status === 'unavailable') return { ...lineups, mvp: null };
-  // Sans stats joueurs, on montre quand même les compos.
-  const players = await getPlayerStats(eventId, phase).catch(() => null);
-  return mergeLineupStats(lineups, players);
+  // Sans stats joueurs ni incidents, on montre quand même les compos.
+  const [players, incidents] = await Promise.all([
+    getPlayerStats(eventId, phase).catch(() => null),
+    getIncidents(eventId, phase).catch(() => null),
+  ]);
+  return mergeLineupStats(lineups, players, incidents);
 }
 
 export async function getMatchStats(eventId, { phase, homeTeamId, awayTeamId }) {

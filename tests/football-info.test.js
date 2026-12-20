@@ -11,6 +11,7 @@ import {
   normalizeStats,
   summarizePlayerStats,
   mergeLineupStats,
+  goalsFromIncidents,
   normalizeH2h,
   normalizeCoach,
   absentPlayers,
@@ -165,6 +166,34 @@ describe('statistiques', () => {
     assert.equal(merged.home.subs[0].assists, 1);
     assert.equal(merged.away.rows[0][0].rating, null);
     assert.deepEqual(merged.mvp, { id: 11, name: 'Marc Petit', side: 'home', rating: 8.4, goals: 0, assists: 1 });
+  });
+
+  it('lit buts et passes dans les incidents en direct (player-stats encore vide)', () => {
+    const lineups = normalizeLineups({ lineup_status: 'confirmed', lineups: {
+      home: null,
+      away: { formation: null, players: [
+        { id: 594, name: 'Kylian Mbappé', short_name: 'K. Mbappé', position: 'F' },
+        { id: 597, name: 'Arda Güler', short_name: 'A. Güler', position: 'M' },
+        { id: 592, name: 'Jude Bellingham', short_name: 'J. Bellingham', position: 'M' },
+      ], substitutes: [] },
+    } });
+    const incidents = { incidents: [
+      { type: 'goal', player_id: 594, goal_type: 'penalty' },
+      { type: 'goal', player_id: 594, goal_type: 'regular', assist: 'A. Güler',
+        sequence: [{ event: 'pass', pid: 597, assist: true }, { event: 'goal', pid: 594 }] },
+      { type: 'goal', player_id: 597, goal_type: 'regular', assist: 'J. Bellingham' },
+      { type: 'goal', player_id: 592, goal_type: 'own_goal' },
+      { type: 'card', player_id: 597 },
+    ] };
+    const merged = mergeLineupStats(lineups, { count: 0, player_stats: [] }, incidents);
+    const [mbappe, guler, bellingham] = merged.away.rows.flat();
+    assert.equal(mbappe.goals, 2);
+    assert.equal(guler.goals, 1);
+    assert.equal(guler.assists, 1);
+    assert.equal(bellingham.assists, 1);
+    assert.equal(bellingham.goals, 0);
+    assert.equal(merged.mvp, null);
+    assert.equal(goalsFromIncidents({ incidents: [{ type: 'card' }] }), null);
   });
 
   it('garde les buts sans note (petits championnats) et ne désigne alors personne', () => {
