@@ -114,6 +114,7 @@ function emptyBox(text) {
 }
 
 function recentHtml(matches) {
+  if (matches === undefined) return emptyBox('Chargement…');
   if (!matches) return emptyBox('Derniers matchs indisponibles pour le moment.');
   if (!matches.length) return emptyBox('Aucun match suivi pour ce joueur.');
   const rated = matches.filter(m => m.rating != null);
@@ -155,6 +156,7 @@ function recentHtml(matches) {
 
 function careerHtml(page) {
   const { career, player } = page.data;
+  if (career === undefined) return emptyBox('Chargement…');
   if (!career) return emptyBox('Carrière indisponible pour le moment.');
   if (!career.seasons.length) return emptyBox('Pas encore de saison en club suivie pour ce joueur.');
   const seasons = career.seasons;
@@ -199,20 +201,44 @@ function transfersHtml(moves) {
   </div>`).join('')}</div>`;
 }
 
+function bodyHtml(page) {
+  if (page.tab === 'career') return careerHtml(page);
+  if (page.tab === 'transfers') return transfersHtml(page.data.transfers);
+  return recentHtml(page.data.recent);
+}
+
+/** Saison en cours ; garde sa place pendant le chargement, disparaît s'il n'y a rien. */
+function seasonBlockHtml({ career }) {
+  if (career === undefined) return '<div class="fp-body fpl-top is-loading" id="fpl-season"><div class="fp-state">Chargement de la saison…</div></div>';
+  const season = career?.seasons.at(-1);
+  return season ? `<div class="fp-body fpl-top" id="fpl-season">${seasonHtml(season)}</div>` : '';
+}
+
+/**
+ * Affiche une section arrivée après l'en-tête, sans redessiner le reste de la page.
+ * `career` et `recent` valent `undefined` pendant le chargement, `null` en cas d'échec.
+ */
+export function updatePlayerSection(root, page, part) {
+  if (part === 'career') {
+    const block = root.querySelector('#fpl-season');
+    if (block) block.outerHTML = seasonBlockHtml(page.data);
+  }
+  const body = root.querySelector('#fp-body');
+  if (!body || page.tab !== part) return;
+  body.innerHTML = bodyHtml(page);
+  bindPlayerPage(root, page);
+}
+
 export function playerPageHtml(page, backBar) {
   const { data } = page;
   const tabs = [['recent', 'Derniers matchs'], ['career', 'Carrière'], ['transfers', 'Transferts']];
-  const body = page.tab === 'career' ? careerHtml(page)
-    : page.tab === 'transfers' ? transfersHtml(data.transfers)
-      : recentHtml(data.recent);
-  const season = data.career?.seasons.at(-1);
 
   return `${heroHtml(data, backBar)}
     ${availabilityHtml(data.player)}
-    ${season ? `<div class="fp-body fpl-top">${seasonHtml(season)}</div>` : ''}
+    ${seasonBlockHtml(data)}
     <div class="fp-tabs fpl-tabs" role="tablist" aria-label="Sections du joueur">${tabs.map(([id, text]) =>
       `<button type="button" role="tab" class="fp-tab${id === page.tab ? ' is-active' : ''}" data-fp-tab="${id}" aria-selected="${id === page.tab}">${text}</button>`).join('')}</div>
-    <div class="fp-body" id="fp-body">${body}</div>`;
+    <div class="fp-body" id="fp-body">${bodyHtml(page)}</div>`;
 }
 
 /** Choix de saison : redessine l'onglet sur place, sans remonter en haut de page. */

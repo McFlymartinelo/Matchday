@@ -39,8 +39,25 @@ export function saveCompId(key, id) {
   if (n != null) localStorage.setItem(key, String(n));
 }
 
+/** Fiches déjà lues, gardées peu de temps : les rouvrir ou les précharger ne coûte rien. */
+const footballCache = new Map();
+const FOOTBALL_CACHE_MS = 2 * 60_000;
+
+function cachedApi(path) {
+  const hit = footballCache.get(path);
+  if (hit && hit.expiresAt > Date.now()) return hit.promise;
+  const entry = { promise: api(path), expiresAt: Date.now() + FOOTBALL_CACHE_MS };
+  footballCache.set(path, entry);
+  entry.promise.catch(() => {
+    if (footballCache.get(path) === entry) footballCache.delete(path);
+  });
+  return entry.promise;
+}
+
 export async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers };
+  // Une écriture (prono, changement de compte…) peut périmer les fiches gardées en mémoire.
+  if (options.method && options.method !== 'GET') footballCache.clear();
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -152,8 +169,9 @@ export const liveFollows = {
 
 /** Infos football (BSD) : fiche club et onglets du match. */
 export const football = {
-  club: (groupId, teamId) => api(`/groups/${groupId}/teams/${teamId}`),
-  player: (groupId, playerId) => api(`/groups/${groupId}/players/${playerId}`),
+  club: (groupId, teamId) => cachedApi(`/groups/${groupId}/teams/${teamId}`),
+  /** part : 'profile' | 'career' | 'recent' */
+  player: (groupId, playerId, part) => cachedApi(`/groups/${groupId}/players/${playerId}/${part}`),
   insights: (groupId, matchId, kind) => api(`/groups/${groupId}/matches/${matchId}/insights/${kind}`),
 };
 

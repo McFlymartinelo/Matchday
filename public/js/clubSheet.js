@@ -3,7 +3,7 @@
  * sur un club de la liste des matchs. Un deuxième appui sur le même club, dans la
  * liste ou en haut de la vignette, ouvre la fiche complète.
  */
-import { escapeHtml, normTeamName, teamCrest } from './api.js';
+import { escapeHtml, football, normTeamName, teamCrest } from './api.js';
 import { formStripHtml, ldcZoneFromRow, zoneBucket, ZONE_LEGEND_LDC } from './championships.js';
 import { openClubPage } from './footballPages.js';
 
@@ -140,6 +140,8 @@ function openClubSheet(node, club, loadStanding) {
   modal.querySelector(hasPage ? '.club-sheet-open' : '.modal-close').focus({ preventScroll: true });
 
   fillSheet(session, modal, club, loadStanding);
+  // La fiche complète est souvent l'appui suivant : on la charge d'avance.
+  if (hasPage) football.club(club.groupId, id).catch(() => {});
 }
 
 async function fillSheet(session, modal, club, loadStanding) {

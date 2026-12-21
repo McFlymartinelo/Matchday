@@ -3516,6 +3516,8 @@ html[data-theme="dark"] .fp-face { background: linear-gradient(180deg, #303A4E 0
 .fpl-status strong { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
 .fpl-status-bar { flex: none; width: 12px; height: 28px; background: var(--accent); transform: skewX(-9deg); }
 .fp-body.fpl-top { padding-bottom: 14px; flex: none; }
+/* Hauteur proche du bloc chargé, pour que les onglets bougent peu à l'arrivée de la saison. */
+.fp-body.fpl-top.is-loading { min-height: 220px; justify-content: center; }
 .fpl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 10px; }
 .fpl-tiles > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; font-size: 11px; color: var(--ink-soft); }
 .fpl-tiles > div + div { border-left: 1px solid var(--border-soft); }

@@ -7,7 +7,7 @@ import {
   football, matches, escapeHtml, teamCrest, playerPhotoImg, nameInitials, displayTeamName, leagueDotHtml,
   formatKickoffLabel, formatCountdown, kickoffClockParts, parseKickoffDate, showToast,
 } from './api.js';
-import { playerPageHtml, bindPlayerPage } from './playerPage.js';
+import { playerPageHtml, bindPlayerPage, updatePlayerSection } from './playerPage.js';
 import { countryNameFr } from './countries.js';
 
 const PARIS_TZ = 'Europe/Paris';
@@ -229,10 +229,24 @@ async function renderPlayer(root, page, seq) {
   }
   const shell = (state) => `<header class="fp-hero">${backBarHtml('Fiche joueur')}<h2 class="fp-club-head fp-club-name" id="fp-title">${escapeHtml(page.playerName ?? 'Joueur')}</h2></header><div class="fp-body">${state}</div>`;
   draw(shell(loadingHtml()));
+  // Les trois parties partent ensemble : l'en-tête s'affiche sans attendre les deux plus lentes.
+  const sections = {};
+  const loadSection = async (part) => {
+    try {
+      sections[part] = (await football.player(page.groupId, page.playerId, part))[part];
+    } catch {
+      sections[part] = null;
+    }
+    if (!page.data) return;
+    page.data[part] = sections[part];
+    if (stack.at(-1) === page && overlay()) updatePlayerSection(root, page, part);
+  };
+  loadSection('career');
+  loadSection('recent');
   try {
-    const data = await football.player(page.groupId, page.playerId);
+    const profile = await football.player(page.groupId, page.playerId, 'profile');
     if (!isCurrent(seq)) return;
-    page.data = data;
+    page.data = { ...profile, ...sections };
     renderTop();
   } catch (err) {
     if (!isCurrent(seq)) return;
@@ -273,29 +287,38 @@ async function renderClub(root, page, seq) {
     const standingPromise = page.standing === undefined && page.competitionId
       ? hooks.loadStanding(page.groupId, page.competitionId, page.teamId, page.teamName).catch(() => null)
       : Promise.resolve(page.standing ?? null);
-    const [club, standing] = await Promise.allSettled([football.club(page.groupId, page.teamId), standingPromise]);
-    if (!isCurrent(seq)) return;
-    page.standing = standing.status === 'fulfilled' ? standing.value : null;
-    if (club.status === 'rejected') {
+    // Le classement complète l'en-tête quand il arrive, sans retenir la fiche.
+    standingPromise.then((standing) => {
+      page.standing = standing;
+      if (stack.at(-1) !== page || !overlay()) return;
+      const meta = root.querySelector('[data-fp-club-meta]');
+      if (meta) meta.innerHTML = clubMetaHtml(page);
+    });
+    try {
+      const data = await football.club(page.groupId, page.teamId);
+      if (!isCurrent(seq)) return;
+      page.data = data;
+      renderTop();
+    } catch (err) {
+      if (!isCurrent(seq)) return;
       // Sans BSD : on garde l'en-tête avec le classement, et on explique le reste.
-      root.innerHTML = clubShellHtml(page);
-      bindShell(root, page);
-      root.querySelector('#fp-body').innerHTML = emptyHtml(escapeHtml(club.reason?.message ?? 'Erreur'));
-      return;
+      root.querySelector('#fp-body').innerHTML = emptyHtml(escapeHtml(err?.message ?? 'Erreur'));
     }
-    page.data = club.value;
-    renderTop();
   }
 }
 
-function clubShellHtml(page) {
-  const { data, standing } = page;
-  const name = data?.team?.name || page.teamName || 'Club';
-  const compCode = page.compCode || null;
+function clubMetaHtml({ data, standing }) {
   const metaParts = [];
   if (standing?.position) metaParts.push(`<strong>${Number(standing.position) === 1 ? '1er' : `${standing.position}e`}</strong>`);
   if (standing?.points != null) metaParts.push(`${standing.points} pts`);
   if (data?.team?.coach) metaParts.push(`Entr. ${escapeHtml(data.team.coach)}`);
+  return metaParts.join(' · ') || '&nbsp;';
+}
+
+function clubShellHtml(page) {
+  const { data } = page;
+  const name = data?.team?.name || page.teamName || 'Club';
+  const compCode = page.compCode || null;
   const form = data ? teamResults(data.results, page.teamId).slice(0, 5).reverse() : [];
 
   return `
@@ -305,7 +328,7 @@ function clubShellHtml(page) {
         ${crestHtml(name, compCode, page.teamId, 'lg')}
         <div class="fp-club-id">
           <h2 class="fp-club-name" id="fp-title">${escapeHtml(name)}</h2>
-          <div class="fp-club-meta">${compCode ? leagueDotHtml(compCode) : ''}<span>${metaParts.join(' · ') || '&nbsp;'}</span></div>
+          <div class="fp-club-meta">${compCode ? leagueDotHtml(compCode) : ''}<span data-fp-club-meta>${clubMetaHtml(page)}</span></div>
         </div>
       </div>
       ${form.length ? `<div class="fp-club-form" aria-label="5 derniers matchs">${form.map(r => resultChip(r.letter)).join('')}</div>` : ''}

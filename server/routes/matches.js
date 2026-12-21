@@ -7,7 +7,7 @@ import { dedupeMatches } from '../lib/matches.js';
 import { scorePrediction } from '../lib/scoring.js';
 import * as footballInfo from '../services/footballInfo.js';
 import { overlayLiveMatches, overlayLiveMatch } from '../services/liveScores.js';
-import { getPlayer } from '../services/playerInfo.js';
+import { getPlayerProfile, getPlayerCareer, getPlayerRecent } from '../services/playerInfo.js';
 import { getFollowedMatchIds } from '../services/liveAlerts.js';
 
 const router = Router();
@@ -274,6 +274,13 @@ router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (
   const teamId = parseId(req.params.teamId);
   if (!teamId) return res.status(400).json({ error: 'Club invalide' });
 
+  // Lues pendant l'appel BSD : la base distante coûte un aller-retour par requête.
+  const groupData = Promise.all([
+    getGroupCompetitionIds(req.groupId),
+    all('SELECT id, code, bsd_league_id FROM competitions'),
+  ]);
+  groupData.catch(() => {}); // l'erreur éventuelle est relevée au `await` plus bas
+
   let club;
   try {
     club = await footballInfo.getClub(teamId);
@@ -283,8 +290,7 @@ router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (
   if (!club) return res.status(404).json({ error: 'Club introuvable' });
 
   const eventIds = [...club.upcoming, ...club.results].map(e => e.id).filter(Boolean);
-  const compIds = await getGroupCompetitionIds(req.groupId);
-  const competitions = await all('SELECT id, code, bsd_league_id FROM competitions');
+  const [compIds, competitions] = await groupData;
   const leagueCodes = Object.fromEntries(
     competitions.filter(c => c.bsd_league_id != null).map(c => [c.bsd_league_id, c.code])
   );
@@ -317,29 +323,35 @@ router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (
   });
 });
 
-// Fiche joueur : saison, carrière, derniers matchs et transferts.
-router.get('/:groupId/players/:playerId', authRequired, groupMemberRequired, async (req, res) => {
+const PLAYER_PARTS = {
+  profile: getPlayerProfile,
+  career: getPlayerCareer,
+  recent: getPlayerRecent,
+};
+
+// Fiche joueur en trois parties, pour afficher chacune dès qu'elle est prête :
+// profile (identité, transferts), career (saisons), recent (derniers matchs).
+router.get('/:groupId/players/:playerId/:part', authRequired, groupMemberRequired, async (req, res) => {
   const playerId = parseId(req.params.playerId);
+  const { part } = req.params;
   if (!playerId) return res.status(400).json({ error: 'Joueur invalide' });
+  if (!Object.hasOwn(PLAYER_PARTS, part)) return res.status(400).json({ error: 'Requête invalide' });
 
   let data;
   try {
-    data = await getPlayer(playerId);
+    data = await PLAYER_PARTS[part](playerId);
   } catch (err) {
     return bsdUnavailable(res, err);
   }
   if (!data) return res.status(404).json({ error: 'Joueur introuvable' });
+  if (part === 'profile') return res.json(data);
 
   const competitions = await all('SELECT code, bsd_league_id FROM competitions WHERE bsd_league_id IS NOT NULL');
   const codes = Object.fromEntries(competitions.map(c => [c.bsd_league_id, c.code]));
   const withCode = item => ({ ...item, compCode: codes[item.leagueId] ?? null });
-  res.json({
-    ...data,
-    recent: data.recent?.map(withCode) ?? null,
-    career: data.career && {
-      ...data.career,
-      seasons: data.career.seasons.map(s => ({ ...s, rows: s.rows.map(withCode) })),
-    },
+  if (part === 'recent') return res.json({ recent: data.map(withCode) });
+  return res.json({
+    career: { ...data, seasons: data.seasons.map(s => ({ ...s, rows: s.rows.map(withCode) })) },
   });
 });
 

@@ -400,19 +400,28 @@ export function getSquad(teamId) {
   return cache.get(`squad:${teamId}`, 6 * HOUR, async () => normalizeSquad(await bsdGet(`/api/v2/teams/${teamId}/squad/`)));
 }
 
-export function getClub(teamId, today = new Date()) {
-  return cache.get(`club:${teamId}`, 30 * MIN, async () => {
+/** Matchs de la saison d'une équipe, du plus ancien au plus récent (fiches club et joueur). */
+export function getTeamEvents(teamId, today = new Date()) {
+  return cache.get(`team-events:${teamId}`, 30 * MIN, async () => {
     const to = new Date(today.getTime() + 90 * 24 * HOUR);
-    const [team, squad, events] = await Promise.all([
-      bsdGet(`/api/v2/teams/${teamId}/`),
-      getSquad(teamId),
-      bsdGet('/api/v2/events/', { team_id: teamId, date_from: seasonStart(today), date_to: isoDay(to), limit: 120 }),
-    ]);
-    if (!team) return null;
-    const all = extractResults(events ?? {})
+    const events = await bsdGet('/api/v2/events/', {
+      team_id: teamId, date_from: seasonStart(today), date_to: isoDay(to), limit: 120,
+    });
+    return extractResults(events ?? {})
       .filter(e => !e.replaced_by)
       .map(normalizeClubEvent)
       .sort((a, b) => new Date(a.date) - new Date(b.date));
+  });
+}
+
+export function getClub(teamId, today = new Date()) {
+  return cache.get(`club:${teamId}`, 30 * MIN, async () => {
+    const [team, squad, all] = await Promise.all([
+      bsdGet(`/api/v2/teams/${teamId}/`),
+      getSquad(teamId),
+      getTeamEvents(teamId, today),
+    ]);
+    if (!team) return null;
     const upcoming = all.filter(e => e.phase === 'upcoming' || e.phase === 'live').slice(0, 6);
     const results = all.filter(e => e.phase === 'finished').reverse().slice(0, 10);
     return {

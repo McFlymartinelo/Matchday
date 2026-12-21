@@ -4,7 +4,7 @@
  */
 import { createTtlCache } from '../lib/ttlCache.js';
 import { extractResults } from './bsd.js';
-import { bsdGet, getEventDetail, ageFromBirth, normalizePosition } from './footballInfo.js';
+import { bsdGet, getEventDetail, getTeamEvents, ageFromBirth, normalizePosition } from './footballInfo.js';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -172,13 +172,24 @@ function getTeam(id) {
   return cache.get(`team:${id}`, 24 * HOUR, () => get(`/api/v2/teams/${id}/`));
 }
 
-function getLeague(id) {
-  return cache.get(`league:${id}`, 24 * HOUR, async () => {
-    const [league, seasons] = await Promise.all([
-      get(`/api/v2/leagues/${id}/`),
-      get(`/api/v2/leagues/${id}/seasons/`),
-    ]);
-    return { name: league?.name ?? null, seasons: seasons?.seasons ?? extractResults(seasons ?? {}) };
+/** Noms de toutes les compétitions en un seul appel, partagé par toutes les fiches. */
+function getLeagueNames() {
+  return cache.get('league-names', 24 * HOUR, async () => {
+    const data = await get('/api/v2/leagues/', { limit: 200 });
+    return new Map(extractResults(data ?? {}).map(l => [l.id, l.name]));
+  });
+}
+
+async function getLeagueName(id) {
+  const names = await getLeagueNames().catch(() => new Map());
+  return names.get(id)
+    ?? cache.get(`league-name:${id}`, 24 * HOUR, async () => (await get(`/api/v2/leagues/${id}/`))?.name ?? null);
+}
+
+function getLeagueSeasons(id) {
+  return cache.get(`league-seasons:${id}`, 24 * HOUR, async () => {
+    const data = await get(`/api/v2/leagues/${id}/seasons/`);
+    return data?.seasons ?? extractResults(data ?? {});
   });
 }
 
@@ -187,12 +198,13 @@ async function loadCareer(playerId) {
   const rows = data?.seasons ?? [];
   const leagueIds = [...new Set(rows.map(r => r.league_id))];
   const teamIds = [...new Set(rows.map(r => r.team_id))];
-  const [leagueList, teamList] = await Promise.all([
-    Promise.all(leagueIds.map(getLeague)),
+  const [names, seasonLists, teamList] = await Promise.all([
+    Promise.all(leagueIds.map(getLeagueName)),
+    Promise.all(leagueIds.map(getLeagueSeasons)),
     Promise.all(teamIds.map(getTeam)),
   ]);
-  const seasons = new Map(leagueList.flatMap(l => l.seasons.map(s => [s.id, s])));
-  const leagues = new Map(leagueIds.map((id, i) => [id, leagueList[i].name]));
+  const seasons = new Map(seasonLists.flat().map(s => [s.id, s]));
+  const leagues = new Map(leagueIds.map((id, i) => [id, names[i]]));
   const teams = new Map(teamIds.map((id, i) => [id, teamList[i]]));
   return {
     seasons: buildCareer(rows, seasons, leagues, teams),
@@ -200,14 +212,27 @@ async function loadCareer(playerId) {
   };
 }
 
+/**
+ * Matchs correspondant aux stats d'un joueur. Le calendrier de son équipe les donne
+ * en un appel ; les autres (saison passée, match pas encore fini) sont lus un par un.
+ */
+async function loadPlayedEvents(played) {
+  const byTeam = new Map();
+  for (const s of played) byTeam.set(s.team_id, (byTeam.get(s.team_id) ?? 0) + 1);
+  const teamIds = [...byTeam].filter(([id, n]) => id != null && n > 1).map(([id]) => id);
+  const lists = await Promise.all(teamIds.map(id => limit(() => getTeamEvents(id)).catch(() => [])));
+  const known = new Map(lists.flat().filter(e => e.phase === 'finished').map(e => [e.id, e]));
+  return Promise.all(played.map(s => known.get(s.event_id) ?? limit(() => getEventDetail(s.event_id))));
+}
+
 async function loadRecent(playerId) {
   // Marge : les remplaçants restés sur le banc figurent avec 0 minute.
   const data = await get(`/api/v2/players/${playerId}/stats/`, { limit: 20 });
   const played = extractResults(data ?? {}).filter(s => s.minutes_played > 0).slice(0, RECENT_MATCHES);
-  const events = await Promise.all(played.map(s => limit(() => getEventDetail(s.event_id))));
+  const events = await loadPlayedEvents(played);
   const matches = played.flatMap((s, i) => (events[i] ? [recentMatch(s, events[i])] : []));
   const leagueIds = [...new Set(matches.map(m => m.leagueId).filter(Boolean))];
-  const names = await Promise.all(leagueIds.map(id => getLeague(id).then(l => l.name).catch(() => null)));
+  const names = await Promise.all(leagueIds.map(id => getLeagueName(id).catch(() => null)));
   const byId = new Map(leagueIds.map((id, i) => [id, names[i]]));
   return matches.map(m => ({ ...m, competition: byId.get(m.leagueId) ?? null }));
 }
@@ -218,16 +243,25 @@ const orNull = (promise) => promise.catch((err) => {
   return null;
 });
 
-export function getPlayer(playerId) {
-  const ttl = (v) => (v && (!v.career || !v.recent || !v.transfers) ? MIN : 30 * MIN);
-  return cache.get(`player:${playerId}`, ttl, async () => {
-    const profile = await get(`/api/v2/players/${playerId}/`);
-    if (!profile) return null;
-    const [career, recent, transfers] = await Promise.all([
-      orNull(loadCareer(playerId)),
-      orNull(loadRecent(playerId)),
-      orNull(get(`/api/v2/players/${playerId}/transfers/`).then(d => normalizeTransfers(d?.transfers))),
+/**
+ * Identité et transferts : deux appels rapides, affichés sans attendre le reste.
+ * Ils passent hors file pour ne pas patienter derrière la carrière d'un autre joueur.
+ */
+export function getPlayerProfile(playerId) {
+  const ttl = (v) => (v && !v.transfers ? MIN : 30 * MIN);
+  return cache.get(`profile:${playerId}`, ttl, async () => {
+    const [profile, transfers] = await Promise.all([
+      bsdGet(`/api/v2/players/${playerId}/`),
+      orNull(bsdGet(`/api/v2/players/${playerId}/transfers/`).then(d => normalizeTransfers(d?.transfers))),
     ]);
-    return { player: normalizeProfile(profile), career, recent, transfers };
+    return profile ? { player: normalizeProfile(profile), transfers } : null;
   });
+}
+
+export function getPlayerCareer(playerId) {
+  return cache.get(`career:${playerId}`, 30 * MIN, () => loadCareer(playerId));
+}
+
+export function getPlayerRecent(playerId) {
+  return cache.get(`recent:${playerId}`, 30 * MIN, () => loadRecent(playerId));
 }
