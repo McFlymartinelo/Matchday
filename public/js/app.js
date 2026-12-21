@@ -8,6 +8,8 @@ import { renderSeasonXi } from './seasonXi.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
 import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
+import { startBackNav } from './backNav.js';
+import { footballPagesDepth, goBack as closeTopFootballPage } from './footballPages.js';
 import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
 import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js';
 
@@ -146,7 +148,7 @@ async function handleNotificationDeepLink() {
   const screen = params.get('screen');
   if (!matchId && screen !== 'matches') return;
 
-  history.replaceState({}, '', window.location.pathname);
+  history.replaceState(history.state, '', window.location.pathname);
   await applyPendingNav({
     matchId: matchId ? Number(matchId) : null,
     groupId: params.get('group') ? Number(params.get('group')) : null,
@@ -379,7 +381,7 @@ async function handleInviteDeepLink() {
   const code = (params.get('join') || params.get('invite') || '').trim().toUpperCase();
   if (!code) return;
 
-  history.replaceState({}, '', window.location.pathname);
+  history.replaceState(history.state, '', window.location.pathname);
   try {
     const g = await groups.join({ inviteCode: code });
     state.myGroups = await groups.list();
@@ -695,6 +697,34 @@ function openMatchFromNotif(nav) {
   }
   goToMatch(nav);
 }
+
+/** Ce que le retour du téléphone peut fermer, du fond vers le dessus. */
+function backLayers() {
+  const layers = [];
+  if (state.group && state.screen !== 'matches') {
+    layers.push(() => { resetMatchesUi(); state.screen = 'matches'; renderApp(); });
+  }
+  // Formulaires plein écran « Nouveau groupe » / « Rejoindre un groupe ».
+  if (document.querySelector('#submit-group, #join-submit')) {
+    layers.push(() => (state.group ? renderApp() : renderOnboarding()));
+  }
+  const otpBack = document.getElementById('otp-back');
+  if (otpBack) layers.push(() => otpBack.click());
+  for (let i = 0; i < footballPagesDepth(); i += 1) layers.push(closeTopFootballPage);
+  document.querySelectorAll('.modal-overlay:not(.hidden)').forEach((modal) => {
+    layers.push(() => modal.querySelector('.modal-close, .perso-done')?.click());
+  });
+  if (document.getElementById('account-menu')) layers.push(closeAccountMenu);
+  return layers;
+}
+
+const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+startBackNav({
+  layers: backLayers,
+  // App installée sur Android : le retour depuis l'accueil la ferme, on demande confirmation.
+  confirmExit: !isIos && window.matchMedia('(display-mode: standalone)').matches,
+  onExitAttempt: () => showToast('Encore un retour pour quitter'),
+});
 
 registerPushHandlers({
   onNav: openMatchFromNotif,

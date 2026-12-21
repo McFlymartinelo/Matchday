@@ -66,7 +66,12 @@ export function closeFootballPages() {
   lastFocus = null;
 }
 
-function goBack() {
+/** Nombre de pages empilées (fiche club, match, joueur). */
+export function footballPagesDepth() {
+  return stack.length;
+}
+
+export function goBack() {
   stack.pop();
   if (!stack.length) {
     closeFootballPages();

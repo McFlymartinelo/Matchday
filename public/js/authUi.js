@@ -501,7 +501,7 @@ export async function renderAuthScreen({ setAuthPage, onLoggedIn }) {
     authUi.mode = 'register';
     authUi.joinMode = 'code';
     sessionStorage.setItem('matchday_pending_join', pendingJoin);
-    history.replaceState({}, '', window.location.pathname);
+    history.replaceState(history.state, '', window.location.pathname);
   }
 
   const root = document.getElementById('app');

@@ -42,7 +42,7 @@ export function stashNotificationDeepLinkFromUrl() {
     groupId: params.get('group') ? Number(params.get('group')) : null,
     competitionId: params.get('comp') ? Number(params.get('comp')) : null,
   }));
-  history.replaceState({}, '', window.location.pathname);
+  history.replaceState(history.state, '', window.location.pathname);
 }
 
 export function stashPendingNav(payload) {
