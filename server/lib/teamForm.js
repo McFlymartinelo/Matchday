@@ -63,6 +63,7 @@ export function formEntry(match, side, shortNames = new Map(), codeFn = shortTea
   const opponent = isHome ? match.away_team_name : match.home_team_name;
   const oppId = isHome ? match.away_bsd_team_id : match.home_bsd_team_id;
   return {
+    match_id: match.id ?? null,
     matchday: match.matchday ?? null,
     venue: isHome ? 'D' : 'E',
     opponent,

@@ -183,7 +183,7 @@ function decorateStandingZones(rows, compCode) {
 
 async function loadFinishedMatches(compId, season) {
   return all(
-    `SELECT matchday, kickoff_at, home_team_name, away_team_name, home_score, away_score,
+    `SELECT id, matchday, kickoff_at, home_team_name, away_team_name, home_score, away_score,
             home_bsd_team_id, away_bsd_team_id
      FROM matches
      WHERE competition_id = ? AND season = ?

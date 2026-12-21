@@ -80,6 +80,14 @@ describe('lastFiveForm', () => {
 });
 
 describe('attachFormToStandings', () => {
+  it("transmet l'id du match pour ouvrir sa page", () => {
+    const rows = attachFormToStandings(
+      [{ position: 1, team_id: 85, team_name: 'Paris SG' }],
+      [{ ...psgHome, id: 42 }],
+    );
+    assert.equal(rows[0].form[0].match_id, 42);
+  });
+
   it('attache la forme à chaque club', () => {
     const rows = attachFormToStandings(
       [{ position: 1, team_id: 85, team_name: 'Paris SG', points: 13 }],

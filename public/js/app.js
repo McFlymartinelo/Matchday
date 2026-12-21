@@ -6,7 +6,7 @@ import { renderProfile } from './profile.js';
 import { renderChampionships } from './championships.js';
 import { renderSeasonXi } from './seasonXi.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
-import { renderMatches, resetMatchesUi } from './matchesUi.js';
+import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
 import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
 import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js';
@@ -672,7 +672,14 @@ async function renderApp() {
   const content = document.getElementById('screen-content');
   switch (state.screen) {
     case 'matches': await renderMatches(content, state, { setActiveComp, renderApp }); break;
-    case 'championships': await renderChampionships(content, state); break;
+    case 'championships':
+      // Les pages Match et Club s'ouvrent aussi d'ici : pronostiquer ramène à la liste des matchs.
+      configurePages(state, (matchId) => {
+        state.matchesTab = 'tous';
+        goToMatch({ matchId });
+      });
+      await renderChampionships(content, state);
+      break;
     case 'standings': await renderStandingsScreen(content, state); break;
     case 'chat': await renderChatScreen(content, state); break;
     case 'seasonxi': await renderSeasonXi(content, state); break;

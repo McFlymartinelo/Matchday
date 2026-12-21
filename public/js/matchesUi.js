@@ -361,13 +361,16 @@ async function loadStanding({ groupId, competitionId, teamId, teamName }) {
   return Array.isArray(rows) ? findStandingRow(rows, teamId, teamName) : null;
 }
 
-/** Branche les pages Club / Match sur le classement, les pronos et la liste de matchs. */
-function configurePages(state) {
+/**
+ * Branche les pages Club / Match sur le classement, les pronos et la liste de matchs.
+ * Hors de l'écran Matchs, `onPredict` doit d'abord y ramener.
+ */
+export function configurePages(state, onPredict = (matchId) => focusMatchAfterRender(state, matchId)) {
   configureFootballPages({
     loadStanding: (groupId, competitionId, teamId, teamName) =>
       loadStanding({ groupId, competitionId, teamId, teamName }),
     pronosHtml: pronosPanelHtml,
-    onPredict: (matchId) => focusMatchAfterRender(state, matchId),
+    onPredict,
   });
 }
 

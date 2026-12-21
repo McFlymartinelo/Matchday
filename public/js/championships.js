@@ -1,4 +1,5 @@
 import { standings, teamCrest, leagueDotHtml, compLogoHtml, showToast, buildTeamLogoMap, normTeamName, compId, sameCompId, escapeHtml } from './api.js';
+import { openMatchPage } from './footballPages.js';
 
 const ZONE_LEGEND = [
   { id: 'cl', label: 'LDC' },
@@ -38,13 +39,16 @@ export function ldcZoneFromRow(row) {
   return zoneBucket(row.zone_key, row.zone_label);
 }
 
-export function formStripHtml(form, { hidden = true, longVenue = false } = {}) {
+export function formStripHtml(form, { hidden = true, longVenue = false, openable = false } = {}) {
   if (!form?.length) return '';
   const hiddenAttr = hidden ? ' hidden' : '';
   return `<div class="league-form"${hiddenAttr} style="--form-n:${form.length}">${form.map((m) => {
     const title = `${m.venue === 'D' ? 'Domicile' : 'Extérieur'} · ${escapeHtml(m.opponent)} ${m.gf}-${m.ga}`;
     const oppId = m.opponent_id ? ` data-opp-id="${Number(m.opponent_id)}"` : '';
-    return `<div class="league-form-cell"${oppId} data-opp-key="${escapeHtml(normTeamName(m.opponent))}" title="${title}">
+    const open = openable && m.match_id
+      ? ` data-open-match="${Number(m.match_id)}" role="button" tabindex="0" aria-label="Ouvrir le match : ${title}"`
+      : '';
+    return `<div class="league-form-cell"${open}${oppId} data-opp-key="${escapeHtml(normTeamName(m.opponent))}" title="${title}">
       <span class="league-form-dot ${m.result}">${m.result}</span>
       <span class="league-form-score">${m.gf}-${m.ga}</span>
       <span class="league-form-opp">${longVenue ? (m.venue === 'D' ? 'Dom.' : 'Ext.') : m.venue} ${escapeHtml(m.opp)}</span>
@@ -81,6 +85,18 @@ function bindFormOpponentHover(card) {
     };
     cell.addEventListener('pointerenter', () => highlight(true));
     cell.addEventListener('pointerleave', () => highlight(false));
+  });
+}
+
+function bindFormMatchLinks(root, groupId) {
+  root.querySelectorAll('[data-open-match]').forEach((cell) => {
+    const open = () => openMatchPage({ groupId, matchId: Number(cell.dataset.openMatch) });
+    cell.addEventListener('click', open);
+    cell.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      open();
+    });
   });
 }
 
@@ -165,7 +181,7 @@ function renderLeagueTable(comp, rows, logoMap) {
         <span class="league-stat ${gd > 0 ? 'positive' : gd < 0 ? 'negative' : ''}">${gdStr}</span>
         <span class="league-pts">${r.points ?? 0}</span>
       </div>
-      ${formStripHtml(r.form)}
+      ${formStripHtml(r.form, { openable: true })}
       </div>`;
     }).join('')}
     ${legend.length ? `<div class="league-legend">${legend.map(z =>
@@ -202,6 +218,7 @@ export async function renderChampionships(el, state) {
       ${(filtered.length ? filtered : data).map(d => renderLeagueTable(d.competition, d.rows, logoMap)).join('')}
     `;
     bindLeagueFormToggles(el);
+    bindFormMatchLinks(el, state.group.id);
   } catch (err) {
     el.innerHTML = `<div class="section-card"><div class="empty-state">${escapeHtml(err.message)}</div></div>`;
     showToast(err.message);
