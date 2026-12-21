@@ -1848,6 +1848,8 @@ html[data-theme="dark"] .prono-pts.is-scored { color: #4FD1B0; }
 
 .bottom-nav.is-collapsed { width: var(--nav-bubble); }
 .bottom-nav.is-collapsed .nav-item:not(.active) { flex-grow: 0; opacity: 0; pointer-events: none; }
+/* Sans libellé, le gap décalerait la pastille vers le haut. */
+.bottom-nav.is-collapsed .nav-item { gap: 0; }
 .bottom-nav.is-collapsed .nav-item.active div:first-child { width: 46px; height: 46px; }
 .bottom-nav.is-collapsed .nav-label { opacity: 0; height: 0; }
 
