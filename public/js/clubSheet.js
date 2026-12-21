@@ -37,23 +37,35 @@ function zoneOf(row, compCode) {
   return { id, label: ZONE_LABELS[id] ?? '' };
 }
 
-function sheetBodyHtml(row, compCode) {
-  if (!row) return '<div class="club-sheet-state">Classement pas encore disponible.</div>';
+/** Place, points et zone : affichés dans l'en-tête coloré. */
+function sheetRankHtml(row, compCode) {
+  if (!row) return '';
   const zone = zoneOf(row, compCode);
+  const points = Number(row.points ?? 0);
+  return `${row.position ? `<b class="club-sheet-pos${zone.id ? ` zone-${zone.id}` : ''}"><span>${rankLabel(row.position)}</span></b>` : ''}<b class="club-sheet-pts">${points} <small>pt${points > 1 ? 's' : ''}</small></b>
+    ${zone.label ? `<span class="club-sheet-zone zone-${zone.id}">${zone.label}</span>` : ''}`;
+}
+
+/** Barre proportionnelle victoires / nuls / défaites (les chiffres sont juste en dessous). */
+function recordBarHtml(row) {
+  const parts = [['is-win', row.won], ['is-draw', row.drawn], ['is-loss', row.lost]].filter(([, n]) => Number(n) > 0);
+  if (!parts.length) return '';
+  return `<div class="club-sheet-bar" aria-hidden="true">${parts.map(([cls, n]) =>
+    `<span class="${cls}" style="flex-grow:${Number(n)}"></span>`).join('')}</div>`;
+}
+
+function sheetBodyHtml(row) {
+  if (!row) return '<div class="club-sheet-state">Classement pas encore disponible.</div>';
   const diff = (row.goals_for ?? 0) - (row.goals_against ?? 0);
   const stats = [
-    ['J', 'Joués', row.played], ['V', 'Victoires', row.won], ['N', 'Nuls', row.drawn], ['D', 'Défaites', row.lost],
+    ['J', 'Joués', row.played], ['V', 'Victoires', row.won, 'is-win'], ['N', 'Nuls', row.drawn], ['D', 'Défaites', row.lost, 'is-loss'],
     ['BP', 'Buts pour', row.goals_for], ['BC', 'Buts contre', row.goals_against],
-    ['Diff.', 'Différence de buts', diff > 0 ? `+${diff}` : diff],
+    ['Diff.', 'Différence de buts', diff > 0 ? `+${diff}` : diff, diff > 0 ? 'is-win' : diff < 0 ? 'is-loss' : ''],
   ];
-  const points = Number(row.points ?? 0);
   return `
-    <div class="club-sheet-rank">
-      ${row.position ? `<b>${rankLabel(row.position)}</b>` : ''}<b>${points} pt${points > 1 ? 's' : ''}</b>
-      ${zone.label ? `<span class="club-sheet-zone zone-${zone.id}">${zone.label}</span>` : ''}
-    </div>
-    <dl class="club-sheet-stats">${stats.map(([short, full, value]) =>
-      `<div><dt><abbr title="${full}">${short}</abbr></dt><dd>${value ?? 0}</dd></div>`).join('')}</dl>
+    ${recordBarHtml(row)}
+    <dl class="club-sheet-stats">${stats.map(([short, full, value, tone]) =>
+      `<div${tone ? ` class="${tone}"` : ''}><dt><abbr title="${full}">${short}</abbr></dt><dd>${value ?? 0}</dd></div>`).join('')}</dl>
     <p class="club-sheet-form-title">5 derniers matchs</p>
     ${formStripHtml(row.form, { hidden: false, longVenue: true }) || '<div class="club-sheet-state">Aucun match récent.</div>'}`;
 }
@@ -91,18 +103,23 @@ function openClubSheet(node, club, loadStanding) {
 
   const id = Number(club.teamId);
   const hasPage = id > 0;
+  const crest = teamCrest(club.teamName, club.compCode, hasPage ? id : null);
   document.body.insertAdjacentHTML('beforeend', `
     <div class="modal-overlay club-sheet-overlay" id="club-sheet-modal">
       <div class="modal-sheet club-sheet" role="dialog" aria-modal="true" aria-labelledby="club-sheet-name">
+        <div class="club-sheet-hero">
+        ${hasPage ? `<span class="club-sheet-glow" aria-hidden="true">${crest}</span>` : ''}
         <div class="club-sheet-head">
           <button type="button" class="club-sheet-open"${hasPage ? '' : ' disabled'}>
-            <span class="fp-crest fp-crest-md">${teamCrest(club.teamName, club.compCode, hasPage ? id : null)}</span>
+            <span class="fp-crest fp-crest-md">${crest}</span>
             <span class="club-sheet-id">
               <span class="club-sheet-name" id="club-sheet-name">${escapeHtml(club.teamName)}</span>
               ${hasPage ? '<span class="club-sheet-cta">Voir la fiche complète ›</span>' : ''}
             </span>
           </button>
           <button type="button" class="modal-close" aria-label="Fermer">✕</button>
+        </div>
+        <div class="club-sheet-rank"></div>
         </div>
         <div class="club-sheet-body"><div class="club-sheet-state">Chargement…</div></div>
       </div>
@@ -127,12 +144,16 @@ function openClubSheet(node, club, loadStanding) {
 
 async function fillSheet(session, modal, club, loadStanding) {
   let html;
+  let rank = '';
   try {
-    html = sheetBodyHtml(await loadStanding(club), club.compCode);
+    const row = await loadStanding(club);
+    rank = sheetRankHtml(row, club.compCode);
+    html = sheetBodyHtml(row);
   } catch {
     html = '<div class="club-sheet-state">Classement indisponible pour le moment.</div>';
   }
   if (current !== session) return;
+  modal.querySelector('.club-sheet-rank').innerHTML = rank;
   modal.querySelector('.club-sheet-body').innerHTML = html;
   revealClub(session.node, modal);
 }
