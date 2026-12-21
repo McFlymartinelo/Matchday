@@ -1000,6 +1000,57 @@ html[data-theme="dark"] .seg-option.active { background: var(--border-soft); }
 .modal-actions { display: flex; flex-direction: column; gap: 8px; }
 .modal-actions .btn { margin-top: 0; }
 
+/* ---------- Vignette club (clubSheet.js) ---------- */
+.club-sheet-overlay {
+  background: rgba(11, 21, 36, .28);
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.club-sheet { max-height: 80vh; overflow-y: auto; }
+.club-sheet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.club-sheet-head .modal-close { width: 40px; height: 40px; flex-shrink: 0; }
+.club-sheet-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+  padding: 8px; margin: -8px 0 -8px -8px; border: 0; border-radius: 12px;
+  background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.club-sheet-open:disabled { cursor: default; }
+.club-sheet-open:enabled:hover { background: var(--card-soft); }
+.club-sheet-open:focus-visible { outline: 2px solid var(--accent); }
+.club-sheet-id { flex: 1; min-width: 0; }
+.club-sheet-name {
+  display: block; overflow-wrap: anywhere; font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+  font-size: 21px; font-weight: 800; line-height: 1.15;
+}
+.club-sheet-cta { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-text); }
+.club-sheet-body { min-height: 180px; }
+.club-sheet-state { padding: 20px 8px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.club-sheet-rank { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.club-sheet-rank b {
+  font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+  font-size: 30px; font-weight: 800; line-height: 1;
+}
+.club-sheet-zone {
+  margin-left: auto; padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  background: var(--card-soft); color: var(--ink);
+}
+.club-sheet-zone.zone-cl { background: var(--ldc-bg); color: var(--ldc); }
+.club-sheet-zone.zone-rel { background: var(--accent-soft); color: var(--accent-text); }
+.club-sheet-stats {
+  display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: 10px 0;
+  border-block: 1px solid var(--border-soft); text-align: center;
+}
+.club-sheet-stats > div { display: flex; flex-direction: column-reverse; }
+.club-sheet-stats dd { margin: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.club-sheet-stats dt, .club-sheet-form-title { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+.club-sheet-stats abbr { text-decoration: none; }
+.club-sheet-form-title { margin: 12px 0 6px; }
+.club-sheet .league-form { margin: 0; padding: 0; }
+.club-sheet .league-form-cell { cursor: default; }
+.club-sheet .league-form-dot { width: 24px; height: 24px; font-size: 11px; }
+.club-sheet .league-form-score { font-size: 12px; line-height: 16px; }
+.club-sheet .league-form-opp { font-size: 11px; line-height: 14px; }
+@media (prefers-reduced-motion: reduce) { .club-sheet { animation: none; } }
+
 /* ---------- Pages Club & Match (footballPages.js) ---------- */
 body.fp-open { overflow: hidden; }
 .fp-overlay {
@@ -1506,6 +1557,7 @@ html[data-theme="dark"] .fp-pitch { border: 1px solid var(--brand-nuit-3); }
   background: color-mix(in srgb, var(--ink) 6%, transparent);
   outline: none;
 }
+.team.team-clickable.is-open { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
 .crest-sm {
   width: 26px; height: 26px; border-radius: 9px;
   display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0;

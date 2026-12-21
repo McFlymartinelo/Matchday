@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette vignette club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../public/css/styles.css">
+  <style>
+    /* ---------- Plateau de présentation ---------- */
+    .board { margin: 0; min-height: 100vh; padding: 32px 24px; color: #EEF2F7; background: #0B1524; font-family: var(--font-text); box-sizing: border-box; }
+    .board-wrap { max-width: 900px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 48px; justify-content: center; align-items: flex-start; }
+    .board-side { flex: 1 1 300px; max-width: 400px; padding-top: 24px; }
+    .board-title { margin: 0 0 24px; font-family: var(--font-display); font-stretch: 75%; font-size: 44px; font-weight: 800; line-height: 1; }
+    .steps { list-style: none; margin: 0 0 28px; padding: 0; }
+    .steps li { padding: 14px 0 14px 16px; border-left: 3px solid #2A3850; color: #94A3B8; font-size: 14px; line-height: 1.5; }
+    .steps li strong { display: block; color: #CBD5E1; font-size: 15px; }
+    .steps li.is-on { border-color: #FF4F6E; }
+    .steps li.is-on strong { color: #FFFFFF; }
+    .board-btn { padding: 11px 16px; border-radius: 10px; border: 1px solid #2A3850; background: #16233A; color: #EEF2F7; font: 600 13px var(--font-text); cursor: pointer; }
+    .board-note { margin-top: 20px; font-size: 12.5px; line-height: 1.5; color: #94A3B8; }
+    .phone-frame { padding: 10px; border-radius: 46px; background: #1B2940; }
+    .phone-screen { width: 390px; height: 780px; max-width: calc(100vw - 40px); border-radius: 36px; overflow: hidden; position: relative; transform: translateZ(0); background: var(--bg); color: var(--ink); }
+    .phone-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; }
+    .phone-screen .fp-overlay { animation: sheetUp .25s ease; }
+    .skeleton { height: 12px; border-radius: 6px; background: var(--border-soft); }
+
+    /* ---------- Vignette club (à reprendre dans l'app) ---------- */
+    .team.team-clickable.is-open { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+    .club-overlay { background: rgba(11, 21, 36, .28); }
+    .club-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .club-open {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; margin: -8px 0 -8px -8px;
+      border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+    }
+    .club-open:hover, .club-open:focus-visible { background: var(--card-soft); }
+    .club-open:focus-visible { outline: 2px solid var(--accent); }
+    .club-open-id { flex: 1; min-width: 0; }
+    .club-open-name { display: block; font-family: var(--font-display); font-stretch: 75%; font-size: 21px; font-weight: 800; line-height: 1.15; }
+    .club-open-cta { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent-text); }
+    .club-sheet .modal-close { width: 40px; height: 40px; flex-shrink: 0; }
+    .club-rank { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; }
+    .club-rank b { font-family: var(--font-display); font-stretch: 75%; font-size: 30px; font-weight: 800; line-height: 1; }
+    .club-zone { margin-left: auto; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px; background: var(--ldc-bg); color: var(--ldc); }
+    .club-stats { display: grid; grid-template-columns: repeat(7, 1fr); padding: 10px 0; border-block: 1px solid var(--border-soft); text-align: center; }
+    .club-stats b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .club-stats span, .club-form-title { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+    .club-form-title { margin: 12px 0 6px; }
+    .club-sheet .league-form { margin: 0; padding: 0; }
+    .club-sheet .league-form-dot { width: 24px; height: 24px; font-size: 11px; }
+    .club-sheet .league-form-score { font-size: 12px; line-height: 16px; }
+    .club-sheet .league-form-opp { font-size: 11px; line-height: 14px; }
+    @media (prefers-reduced-motion: reduce) { .phone-screen * { animation: none !important; } }
+  </style>
+</head>
+<body class="board">
+  <div class="board-wrap">
+    <div class="phone-frame">
+      <div class="phone-screen" id="screen">
+        <div class="phone-scroll"><div class="app-shell">
+          <div class="app-top"><div class="header">
+            <div class="header-left"><div class="header-brand"><h1 class="title"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="header-wordmark"></h1></div></div>
+          </div></div>
+          <div class="section-card matchday-section matchday-open">
+            <div class="section-head"><div class="jn-wrap">
+              <p class="jn-kicker"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1 · 2026-2027</p>
+              <div class="jn">Journée 15</div>
+            </div></div>
+            <div id="cards"></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <aside class="board-side">
+      <h1 class="board-title">Un appui&nbsp;: la vignette. Un deuxième&nbsp;: la fiche.</h1>
+      <ol class="steps">
+        <li data-step="list"><strong>Touche un club dans un match</strong>La vignette s’ouvre en bas, la liste reste visible.</li>
+        <li data-step="sheet"><strong>Retouche le même club</strong>Dans la liste ou en haut de la vignette : la fiche complète s’ouvre.</li>
+        <li data-step="page"><strong>Appuie sur retour</strong>Tu reviens directement à la liste des matchs.</li>
+      </ol>
+      <button type="button" class="board-btn" id="theme">Voir en thème sombre</button>
+      <p class="board-note">Toucher un autre club change la vignette. Toucher ailleurs ou la croix la ferme. Les classements viennent de ta base locale ; les affiches et les 5 derniers matchs sont des exemples.</p>
+    </aside>
+  </div>
+
+  <script>
+    const CLUBS = {
+      114: { name: 'Paris Saint-Germain', short: 'Paris SG', code: 'PSG', pos: 1, pts: 35, s: [14, 11, 2, 1, 31, 12], zone: 'Ligue des champions', form: ['V 2-0 D NIC', 'V 3-1 E LEN', 'N 1-1 D LIL', 'V 1-0 E REN', 'V 4-1 D NAN'] },
+      98: { name: 'Olympique de Marseille', short: 'Marseille', code: 'OM', pos: 2, pts: 27, s: [14, 9, 0, 5, 29, 18], zone: 'Ligue des champions', form: ['V 2-1 D REN', 'D 0-1 E NIC', 'V 3-0 D LEN', 'V 2-0 E NAN', 'D 1-2 E LIL'] },
+      108: { name: 'Paris FC', short: 'Paris FC', code: 'PFC', pos: 3, pts: 24, s: [14, 7, 3, 4, 21, 13], zone: 'Ligue des champions', form: ['N 0-0 E LIL', 'V 2-0 D NAN', 'V 1-0 E LEN', 'N 1-1 D NIC', 'V 3-1 D REN'] },
+      100: { name: 'Olympique Lyonnais', short: 'Lyon', code: 'OL', pos: 4, pts: 23, s: [14, 7, 2, 5, 20, 15], zone: 'Qualif. Ligue des champions', form: ['V 1-0 D LEN', 'D 0-2 E REN', 'V 2-1 D NIC', 'N 1-1 E NAN', 'V 2-0 D LIL'] },
+    };
+    const screen = document.getElementById('screen');
+    let openId = null;
+
+    const crest = (id) => `<span class="crest-wrap"><img src="https://sports.bzzoiro.com/img/team/${id}/?bg=transparent" alt="" class="crest-img" onerror="this.hidden=true;this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><span class="crest-sm crest-fallback hidden">${CLUBS[id].code}</span></span>`;
+    const team = (id, away) => {
+      const name = `<span class="team-name">${CLUBS[id].short}</span>`;
+      return `<div class="team ${away ? 'right ' : ''}team-clickable" role="button" tabindex="0" data-club="${id}">${away ? name + crest(id) : crest(id) + name}</div>`;
+    };
+    const card = (h, a, when) => `<div class="match-card">
+      <div class="match-card-meta">${when}</div>
+      <div class="match-top">${team(h)}<div class="score-mid"><div class="score-pill">–</div><span class="score-colon">:</span><div class="score-pill">–</div></div>${team(a, true)}</div>
+      <div class="match-bottom open">à toi de jouer</div></div>`;
+    document.getElementById('cards').innerHTML = card(114, 98, 'Dim. 20h45') + card(108, 100, 'Sam. 21h00');
+
+    function step(name) {
+      document.querySelectorAll('[data-step]').forEach((li) => li.classList.toggle('is-on', li.dataset.step === name));
+    }
+    function reset() {
+      screen.querySelectorAll('.modal-overlay, .fp-overlay').forEach((n) => n.remove());
+      screen.querySelectorAll('.is-open').forEach((n) => n.classList.remove('is-open'));
+      openId = null;
+      step('list');
+    }
+    // Premier appui : vignette. Deuxième appui sur le même club : fiche complète.
+    function tapClub(id) {
+      if (openId === id) openPage(id); else openSheet(id);
+    }
+    function openSheet(id) {
+      reset();
+      openId = id;
+      const c = CLUBS[id];
+      const [j, v, n, d, bp, bc] = c.s;
+      const stats = [['J', j], ['V', v], ['N', n], ['D', d], ['BP', bp], ['BC', bc], ['Diff.', `+${bp - bc}`]];
+      screen.querySelector(`[data-club="${id}"]`).classList.add('is-open');
+      screen.insertAdjacentHTML('beforeend', `<div class="modal-overlay club-overlay">
+        <div class="modal-sheet club-sheet" role="dialog" aria-modal="true" aria-labelledby="club-name">
+          <div class="club-head">
+            <button type="button" class="club-open">
+              <span class="fp-crest fp-crest-md">${crest(id)}</span>
+              <span class="club-open-id"><span class="club-open-name" id="club-name">${c.name}</span><span class="club-open-cta">Voir la fiche complète ›</span></span>
+            </button>
+            <button type="button" class="modal-close" aria-label="Fermer">✕</button>
+          </div>
+          <div class="club-rank"><b>${c.pos === 1 ? '1er' : c.pos + 'e'}</b><b>${c.pts} pts</b><span class="club-zone">${c.zone}</span></div>
+          <div class="club-stats">${stats.map(([l, x]) => `<div><b>${x}</b><span>${l}</span></div>`).join('')}</div>
+          <div class="club-form-title">5 derniers matchs</div>
+          <div class="league-form" style="--form-n:5">${c.form.map((f) => { const [r, sc, ve, op] = f.split(' '); return `<div class="league-form-cell"><span class="league-form-dot ${r}">${r}</span><span class="league-form-score">${sc}</span><span class="league-form-opp">${ve === 'D' ? 'Dom.' : 'Ext.'} ${op}</span></div>`; }).join('')}</div>
+        </div></div>`);
+      const overlay = screen.querySelector('.modal-overlay');
+      overlay.querySelector('.club-open').onclick = () => tapClub(id);
+      overlay.querySelector('.modal-close').onclick = reset;
+      overlay.onclick = (e) => {
+        if (e.target !== overlay) return;
+        // Les clubs de la liste restent touchables à travers le voile.
+        const under = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest('[data-club]')).find(Boolean);
+        if (under) tapClub(Number(under.dataset.club)); else reset();
+      };
+      step('sheet');
+    }
+    function openPage(id) {
+      reset();
+      const c = CLUBS[id];
+      const row = '<div class="fp-row"><span class="fp-num">–</span><div class="fp-row-main"><div class="skeleton" style="width:55%"></div><div class="skeleton" style="width:32%;margin-top:7px"></div></div></div>';
+      screen.insertAdjacentHTML('beforeend', `<div class="fp-overlay" role="dialog" aria-modal="true" aria-label="Fiche club"><div class="fp-page">
+        <header class="fp-hero">
+          <div class="fp-bar"><button type="button" class="fp-icon-btn" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="fp-bar-title">Fiche club</span><span class="fp-bar-spacer"></span></div>
+          <div class="fp-club-head"><span class="fp-crest fp-crest-lg">${crest(id)}</span><div class="fp-club-id"><h2 class="fp-club-name">${c.name}</h2><div class="fp-club-meta"><span><strong>${c.pos === 1 ? '1er' : c.pos + 'e'}</strong> · ${c.pts} pts</span></div></div></div>
+          <div class="fp-club-form">${c.form.map((f) => `<span class="fp-chip ${{ V: 'is-win', N: 'is-draw', D: 'is-loss' }[f[0]]}">${f[0]}</span>`).join('')}</div>
+        </header>
+        <div class="fp-tabs"><button type="button" class="fp-tab is-active">Effectif</button><button type="button" class="fp-tab">Calendrier</button><button type="button" class="fp-tab">Résultats</button></div>
+        <div class="fp-body"><p class="fp-row-sub">Fiche actuelle, inchangée (contenu simplifié ici).</p><div class="fp-card fp-list">${row.repeat(6)}</div></div>
+      </div></div>`);
+      screen.querySelector('.fp-icon-btn').onclick = reset;
+      step('page');
+    }
+
+    screen.querySelectorAll('[data-club]').forEach((n) => {
+      const go = () => tapClub(Number(n.dataset.club));
+      n.addEventListener('click', go);
+      n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') reset(); });
+    document.getElementById('theme').onclick = (e) => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      e.target.textContent = dark ? 'Voir en thème clair' : 'Voir en thème sombre';
+    };
+    step('list');
+  </script>
+</body>
+</html>

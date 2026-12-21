@@ -38,7 +38,7 @@ export function ldcZoneFromRow(row) {
   return zoneBucket(row.zone_key, row.zone_label);
 }
 
-export function formStripHtml(form, { hidden = true } = {}) {
+export function formStripHtml(form, { hidden = true, longVenue = false } = {}) {
   if (!form?.length) return '';
   const hiddenAttr = hidden ? ' hidden' : '';
   return `<div class="league-form"${hiddenAttr} style="--form-n:${form.length}">${form.map((m) => {
@@ -47,7 +47,7 @@ export function formStripHtml(form, { hidden = true } = {}) {
     return `<div class="league-form-cell"${oppId} data-opp-key="${escapeHtml(normTeamName(m.opponent))}" title="${title}">
       <span class="league-form-dot ${m.result}">${m.result}</span>
       <span class="league-form-score">${m.gf}-${m.ga}</span>
-      <span class="league-form-opp">${m.venue} ${escapeHtml(m.opp)}</span>
+      <span class="league-form-opp">${longVenue ? (m.venue === 'D' ? 'Dom.' : 'Ext.') : m.venue} ${escapeHtml(m.opp)}</span>
     </div>`;
   }).join('')}</div>`;
 }

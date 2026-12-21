@@ -52,7 +52,8 @@ function progressHtml(filled, open) {
   </div>`;
 }
 import { renderAvatarHtml } from './avatars.js';
-import { configureFootballPages, openClubPage, openMatchPage, closeFootballPages } from './footballPages.js';
+import { configureFootballPages, openMatchPage, closeFootballPages } from './footballPages.js';
+import { tapClub, closeClubSheet } from './clubSheet.js';
 
 const pendingPredictions = new Map();
 const standingsCache = new Map();
@@ -73,6 +74,7 @@ const LOCKED_STATUSES = new Set([...LIVE_STATUSES, ...FINISHED_STATUSES]);
 export function resetMatchesUi() {
   pendingPredictions.clear();
   standingsCache.clear();
+  closeClubSheet();
   closeFootballPages();
   stopMatchLockRefresh();
   stopLiveRefresh();
@@ -280,13 +282,13 @@ function bindTeamSheetClicks(el, state) {
   el.querySelectorAll('.team-clickable').forEach((node) => {
     const open = (e) => {
       e.stopPropagation();
-      openClubPage({
+      tapClub(node, {
         groupId: state.group.id,
         teamId: node.dataset.teamId,
         teamName: node.dataset.teamName,
         compCode: node.dataset.compCode,
         competitionId: node.dataset.competitionId,
-      });
+      }, loadStanding);
     };
     node.addEventListener('click', open);
     node.addEventListener('keydown', (e) => {
@@ -352,14 +354,18 @@ async function toggleMatchFollow(btn) {
   }
 }
 
+/** Ligne de classement officiel d'un club, ou null s'il n'y figure pas. */
+async function loadStanding({ groupId, competitionId, teamId, teamName }) {
+  if (!competitionId) return null;
+  const rows = await getOfficialStandings(groupId, competitionId);
+  return Array.isArray(rows) ? findStandingRow(rows, teamId, teamName) : null;
+}
+
 /** Branche les pages Club / Match sur le classement, les pronos et la liste de matchs. */
 function configurePages(state) {
   configureFootballPages({
-    loadStanding: async (groupId, competitionId, teamId, teamName) => {
-      if (!competitionId) return null;
-      const rows = await getOfficialStandings(groupId, competitionId);
-      return Array.isArray(rows) ? findStandingRow(rows, teamId, teamName) : null;
-    },
+    loadStanding: (groupId, competitionId, teamId, teamName) =>
+      loadStanding({ groupId, competitionId, teamId, teamName }),
     pronosHtml: pronosPanelHtml,
     onPredict: (matchId) => focusMatchAfterRender(state, matchId),
   });
@@ -378,6 +384,7 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
   };
   pendingPredictions.clear();
   standingsCache.clear();
+  closeClubSheet();
   for (const timer of autoSaveTimers.values()) clearTimeout(timer);
   autoSaveTimers.clear();
   stopMatchLockRefresh();
@@ -946,7 +953,7 @@ function needsLivePolling(el) {
 
 function canRerenderMatches(el) {
   if (pendingPredictions.size > 0 || autoSaveTimers.size > 0) return false;
-  if (el.querySelector('.pronos-panel')) return false;
+  if (el.querySelector('.pronos-panel, .team-clickable.is-open')) return false;
   const active = document.activeElement;
   if (active && el.contains(active) && active.matches?.('input, textarea, select')) return false;
   return ![...el.querySelectorAll('.score-pill input')].some(input => {
