@@ -1,4 +1,4 @@
-const CACHE = 'matchday-v26';
+const CACHE = 'matchday-v27';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -29,6 +29,13 @@ self.addEventListener('fetch', (e) => {
         return res;
       }).catch(() => caches.match('/index.html'))
     );
+    return;
+  }
+
+  // Cloudflare remplace notre « no-cache » par 4 h de cache navigateur : sans ça, un
+  // déploiement mélange ancien style et nouveau code. On revalide toujours (304 si inchangé).
+  if (/\.(js|css)$/.test(url.pathname)) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }));
     return;
   }
 

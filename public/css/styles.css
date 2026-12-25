@@ -3584,12 +3584,13 @@ html[data-theme="dark"] .fp-face { background: linear-gradient(180deg, #303A4E 0
 .fpl-seasons button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ==================== Tablette ====================
-   À partir de 700 px de large ET 500 px de haut : un téléphone couché garde sa mise en page.
-   Mêmes seuils dans js/layout.js. */
+   Fenêtre d'au moins 600 px sur un écran dont les deux côtés font au moins 580 px : un
+   téléphone couché garde sa mise en page, et ni la barre du navigateur ni le clavier ne
+   font basculer une tablette. Mêmes seuils dans js/layout.js. */
 /* Éléments réservés à la tablette */
 .rank-aside, .league-half + .league-half > .league-table-head { display: none; }
 
-@media (min-width: 700px) and (min-height: 500px) {
+@media (min-width: 600px) and (min-device-width: 580px) and (min-device-height: 580px) {
   :root { --rail-w: 84px; --gutter: 20px; }
 
   .app-shell:has(> .app-top) { max-width: none; padding: 0 var(--gutter) 28px calc(var(--rail-w) + var(--gutter)); }
@@ -3614,7 +3615,7 @@ html[data-theme="dark"] .fp-face { background: linear-gradient(180deg, #303A4E 0
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   html[data-theme="dark"] .bottom-nav { border: 0; border-right: 1px solid var(--border-soft); box-shadow: none; }
-  .nav-item, .bottom-nav.is-collapsed .nav-item:not(.active) { flex: 0 0 68px; width: 100%; gap: 5px; font-size: 11px; opacity: 1; pointer-events: auto; }
+  .nav-item, .bottom-nav.is-collapsed .nav-item:not(.active) { flex: 0 1 68px; min-height: 44px; width: 100%; gap: 5px; font-size: 11px; opacity: 1; pointer-events: auto; }
   .nav-item div:first-child { width: 56px; height: 34px; }
 
   /* Matchs */
@@ -3721,8 +3722,50 @@ html[data-theme="dark"] .fp-face { background: linear-gradient(180deg, #303A4E 0
   .screen-profile > .champions-card { grid-column: 2; grid-row: 2 / span 3; }
 }
 
+/* Petite largeur (600 à 779 px) : tablette dont l'affichage est réglé en grand */
+@media (min-width: 600px) and (max-width: 779.98px) and (min-device-width: 580px) and (min-device-height: 580px) {
+  :root { --rail-w: 72px; --gutter: 12px; }
+  .nav-item, .bottom-nav.is-collapsed .nav-item:not(.active) { font-size: 10px; }
+
+  .matchday-section { gap: 8px; }
+  .matchday-section > .match-card { padding: 10px; }
+  .matchday-section .match-kickoff { font-size: 11px; }
+  /* Suivre et Infos en icône seule : la date a besoin de la place */
+  .matchday-section .follow-chip-text { display: none; }
+  .matchday-section .match-info-chip { font-size: 0; gap: 0; }
+  /* Écussons sur les bords, à hauteur du score ; les noms passent dessous */
+  .matchday-section .match-top { align-items: flex-start; }
+  .matchday-section .team, .matchday-section .team.right { align-items: flex-start; font-size: 12.5px; gap: 4px; }
+  .matchday-section .team.right { align-items: flex-end; }
+  .matchday-section .crest-wrap { height: 46px; display: flex; align-items: center; }
+  .matchday-section .team-name { width: 108px; text-align: left; }
+  .matchday-section .team.right .team-name { text-align: right; }
+  .matchday-section .score-mid { align-self: flex-start; min-height: 46px; min-width: 0; }
+  .matchday-section .score-pill { width: 40px; height: 46px; }
+
+  .league-table-card { padding: 12px; }
+  .league-table-head, .league-row { grid-template-columns: 26px minmax(0, 1fr) 24px 34px 32px; gap: 6px; padding: 8px 6px; }
+  .league-table-head span:nth-child(2), .league-team { padding-right: 104px; }
+  .league-table-head span:nth-child(2)::after { right: 28px; }
+  .league-form, .league-form[hidden] { gap: 3px; right: 120px; }
+  .league-form-dot { width: 17px; height: 17px; font-size: 9px; }
+
+  .tab { padding: 10px 6px; font-size: 13px; }
+  #standings-body.has-aside { grid-template-columns: minmax(0, 1fr) 186px; gap: 0 12px; }
+  .rank-aside { padding: 14px 12px; }
+  .rank-aside .stats-chart-hint { display: none; }
+
+  /* Pas la place pour deux colonnes : terrain, puis sélection */
+  .screen-seasonxi { grid-template-columns: minmax(0, 1fr); }
+  .screen-seasonxi > .section-card, .screen-seasonxi > .section-card:first-child { grid-column: 1; grid-row: auto; }
+  .pitch-line { min-height: 560px; }
+
+  .screen-profile { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 12px; }
+  .screen-profile > .champions-card { grid-column: 1; grid-row: auto; }
+}
+
 /* Tablette couchée */
-@media (min-width: 1100px) and (min-height: 500px) {
+@media (min-width: 1100px) and (min-device-width: 580px) and (min-device-height: 580px) {
   .screen-matches:has(> .next-kickoff) { display: grid; grid-template-columns: 400px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 24px; align-items: start; }
   .screen-matches:has(> .next-kickoff) > .matches-tabs { grid-area: 1 / 1 / 2 / 3; }
   .screen-matches:has(> .next-kickoff) > .pronos-progress { grid-area: 2 / 1; }
