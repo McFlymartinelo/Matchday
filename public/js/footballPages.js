@@ -47,6 +47,8 @@ function ensureOverlay() {
       <div class="fp-page" id="fp-page"></div>
     </div>`);
   el = overlay();
+  // Sur tablette, la fiche laisse voir la liste : toucher à côté la ferme.
+  el.addEventListener('click', (e) => { if (e.target === el) closeFootballPages(); });
   document.body.classList.add('fp-open');
   document.addEventListener('keydown', onKeydown);
   return el;

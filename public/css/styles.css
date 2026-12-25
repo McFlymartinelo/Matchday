@@ -3582,3 +3582,168 @@ html[data-theme="dark"] .fp-face { background: linear-gradient(180deg, #303A4E 0
 .fp-subs li.is-link:hover { text-decoration: underline; }
 .fp-player.is-link:focus-visible, .fp-subs li.is-link:focus-visible, .fp-row.is-link:focus-visible,
 .fpl-seasons button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ==================== Tablette ====================
+   À partir de 700 px de large ET 500 px de haut : un téléphone couché garde sa mise en page.
+   Mêmes seuils dans js/layout.js. */
+/* Éléments réservés à la tablette */
+.rank-aside, .league-half + .league-half > .league-table-head { display: none; }
+
+@media (min-width: 700px) and (min-height: 500px) {
+  :root { --rail-w: 84px; --gutter: 20px; }
+
+  .app-shell:has(> .app-top) { max-width: none; padding: 0 var(--gutter) 28px calc(var(--rail-w) + var(--gutter)); }
+
+  #screen-content { max-width: 1240px; margin: 0 auto; }
+  #screen-content > .empty-state { grid-column: 1 / -1; }
+
+  /* Barre du haut : une seule ligne, pleine largeur */
+  .app-top { margin: 0 calc(var(--gutter) * -1) 20px calc((var(--rail-w) + var(--gutter)) * -1); padding: max(12px, env(safe-area-inset-top, 0px)) var(--gutter) 12px; }
+  .header-brand { flex-direction: row; align-items: center; gap: 22px; }
+  .header-wordmark { height: 24px; }
+  .group-tag { margin: 0; min-height: 44px; font-size: 15px; }
+  .app-top .comp-grid { gap: 8px; }
+  .comp-pill { min-height: 44px; font-size: 13px; }
+
+  /* Navigation : rail à gauche, centré à hauteur des pouces, jamais replié */
+  .bottom-nav, .bottom-nav.is-collapsed {
+    top: var(--app-sticky-offset, 68px); bottom: 0; left: 0; width: var(--rail-w);
+    flex-direction: column; justify-content: center; gap: 6px; padding: 12px 6px;
+    border-radius: 0; border: 0; border-right: 1px solid var(--border-soft);
+    background: var(--card); box-shadow: none; z-index: 40;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html[data-theme="dark"] .bottom-nav { border: 0; border-right: 1px solid var(--border-soft); box-shadow: none; }
+  .nav-item, .bottom-nav.is-collapsed .nav-item:not(.active) { flex: 0 0 68px; width: 100%; gap: 5px; font-size: 11px; opacity: 1; pointer-events: auto; }
+  .nav-item div:first-child { width: 56px; height: 34px; }
+
+  /* Matchs */
+  .matches-tabs { padding: 0 0 18px; }
+  .matches-tab { min-height: 44px; padding: 0 18px; font-size: 14px; }
+  .pronos-progress-title, .section-head .jn, .rank-title { font-size: 26px; }
+  .next-kickoff { padding: 16px 24px; gap: 4px; }
+  .hero-clock { font-size: 64px; }
+  .hero-when { font-size: 14px; margin-bottom: 6px; }
+  .match-card-hero .team, .match-card-hero .team.right { font-size: 17px; gap: 12px; }
+  .match-card-hero .team .crest-img, .match-card-hero .team .crest-sm { width: 56px; height: 56px; }
+  .match-card-hero .score-pill { width: 64px; height: 76px; font-size: 46px; }
+  .match-card-hero .score-pill input { font-size: 46px; }
+  .matchday-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; background: none !important; border: 0 !important; box-shadow: none !important; padding: 8px 0 0; }
+  .matchday-section:has(.pronos-open) { align-items: start; }
+  .matchday-section > .section-head { grid-column: 1 / -1; margin: 0 0 4px; }
+  .matchday-section > .match-card { margin: 0; background: var(--card); padding: 12px 14px 14px; }
+  .matchday-section > .match-card:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .matchday-section .match-kickoff { font-size: 12px; margin-bottom: 8px; }
+  /* Écusson au-dessus du nom : les noms longs tiennent sans être coupés */
+  .matchday-section .team, .matchday-section .team.right { flex-direction: column; justify-content: flex-start; text-align: center; gap: 6px; font-size: 13.5px; }
+  .matchday-section .team.right { flex-direction: column-reverse; justify-content: flex-end; }
+  .matchday-section .team .crest-img { width: 32px; height: 32px; }
+  .matchday-section .score-pill { width: 44px; height: 50px; }
+
+  /* Détail d'un match : panneau à droite, la liste reste visible */
+  .fp-overlay { justify-content: flex-end; background: rgba(11, 21, 36, .5); }
+  .fp-page { max-width: 460px; box-shadow: -24px 0 60px -20px rgba(0, 0, 0, .5); }
+
+  /* Ligues : tableau large, forme des 5 derniers matchs toujours visible */
+  .league-intro { display: none; }
+  .league-table-card { padding: 18px; }
+  .league-table-head, .league-row { grid-template-columns: 30px minmax(0, 1fr) 40px 48px 48px; gap: 8px; padding: 8px; }
+  .league-table-head { font-size: 11px; }
+  .league-row { min-height: 42px; margin: 0; border-radius: 8px; }
+  .league-row-block { position: relative; margin-bottom: 3px; }
+  .league-table-head span:nth-child(2), .league-team { padding-right: 150px; }
+  .league-table-head span:nth-child(2) { position: relative; }
+  .league-table-head span:nth-child(2)::after { content: 'Forme'; position: absolute; right: 48px; }
+  .league-team { gap: 10px; }
+  .league-team-name { font-size: 14px; }
+  .league-team .crest-wrap .crest-img { width: 26px; height: 26px; }
+  .league-stat { font-size: 14px; }
+  .league-pts { font-size: 18px; }
+  .league-form, .league-form[hidden] {
+    display: flex; gap: 5px; position: absolute; right: 184px; top: 50%; transform: translateY(-50%);
+    margin: 0; padding: 0; background: none;
+  }
+  .league-form-cell, .league-form-cell[data-open-match] { padding: 10px 0; border: 0; background: none; }
+  .league-row.is-open { outline: 0; }
+  .league-form-score, .league-form-opp { display: none; }
+  .league-form-dot { width: 20px; height: 20px; font-size: 10px; }
+  .league-form-dot.N { background: var(--ink-soft); color: var(--card); }
+
+  /* Classement */
+  .tab { min-height: 44px; font-size: 14px; }
+  .position-hero { flex-direction: row; align-items: center; gap: 28px; padding: 22px 24px; }
+  .position-hero-top { flex: 0 0 170px; flex-direction: column; align-items: flex-start; gap: 18px; }
+  .position-hero-rank { font-size: 92px; }
+  .position-hero-pts { text-align: left; }
+  .position-curve { flex: 1; min-width: 0; height: auto; }
+  .rank-row { padding: 13px 16px; }
+  .rank-name { font-size: 16px; }
+  .rank-pts strong { font-size: 30px; }
+  #standings-body.has-aside { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 0 16px; align-items: start; }
+  #standings-body.has-aside > * { grid-column: 1; }
+  #standings-body.has-aside > .position-hero { grid-column: 1 / -1; }
+  #standings-body.has-aside > .rank-aside { grid-column: 2; grid-row: 2 / span 3; margin: 0; }
+  .rank-aside { display: block; }
+  .rank-aside .stats-bars { display: flex; flex-direction: column; align-items: stretch; gap: 14px; height: auto; }
+  .rank-aside .stats-bar-col { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; width: 100%; max-width: none; }
+  .rank-aside .stats-bar-label { order: 1; margin: 0; text-align: left; font-size: 13px; }
+  .rank-aside .stats-bar-value { order: 2; margin: 0; font-size: 12px; white-space: nowrap; }
+  .rank-aside .stats-bar-track { order: 3; grid-column: 1 / -1; width: 100%; max-width: none; height: 8px; border-radius: 3px; overflow: hidden; display: block; }
+  .rank-aside .stats-bar-fill { height: 100% !important; width: var(--w); border-radius: 3px; }
+
+  /* Chat : occupe toute la hauteur */
+  .chat-screen { height: calc(100dvh - var(--app-sticky-offset, 68px) - 48px); }
+  .chat-msgs { max-height: none; padding: 20px; }
+  .chat-msg { max-width: 68%; }
+  .chat-bubble { font-size: 15.5px; }
+  .chat-compose { padding: 14px 16px; }
+  .chat-compose input { font-size: 16px; min-height: 48px; }
+
+  /* Fenêtres centrées plutôt que collées en bas */
+  .modal-overlay:not(.club-sheet-overlay) { align-items: center; }
+  .modal-sheet:not(.club-sheet) { max-width: 480px; }
+
+  /* Mon 11 : terrain et sélection côte à côte */
+  .screen-seasonxi { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 16px; align-items: start; }
+  .screen-seasonxi .section-card { margin: 0; }
+  .xi-formation-tab { min-height: 44px; }
+  .screen-seasonxi > .section-card { grid-column: 2; }
+  .screen-seasonxi > .section-card:first-child { grid-column: 1; grid-row: 1 / span 9; }
+  .pitch-line { min-height: 660px; }
+  .player-token, .pitch-slot-box { width: 54px; height: 54px; font-size: 22px; }
+  .player-slot, .pitch-slot.empty { width: 84px; transform: translate(-50%, -27px); }
+  .player-slot-name { font-size: 13px; }
+
+  /* Profil : cartes sur deux colonnes */
+  .screen-profile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; gap: 16px; align-items: start; }
+  .screen-profile > * { margin: 0; grid-column: 1; }
+  .screen-profile > .profile-hero { grid-column: 1 / -1; padding: 24px; }
+  .screen-profile > .champions-card { grid-column: 2; grid-row: 2 / span 3; }
+}
+
+/* Tablette couchée */
+@media (min-width: 1100px) and (min-height: 500px) {
+  .screen-matches:has(> .next-kickoff) { display: grid; grid-template-columns: 400px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 24px; align-items: start; }
+  .screen-matches:has(> .next-kickoff) > .matches-tabs { grid-area: 1 / 1 / 2 / 3; }
+  .screen-matches:has(> .next-kickoff) > .pronos-progress { grid-area: 2 / 1; }
+  .screen-matches:has(> .next-kickoff) > .next-kickoff { grid-column: 1; grid-row: 3 / span 20; }
+  .screen-matches:has(> .next-kickoff) > .matchday-section { grid-column: 2; padding: 0; }
+  .screen-matches:has(> .next-kickoff) > .next-kickoff + .matchday-section { grid-row: 2 / span 2; }
+
+  .league-cols { columns: 2; column-gap: 28px; }
+  .league-cols .league-half { break-inside: avoid; }
+  .league-half + .league-half > .league-table-head { display: grid; }
+
+  #standings-body.has-aside { grid-template-columns: 380px minmax(0, 1fr) 270px; grid-template-rows: auto auto 1fr; }
+  #standings-body.has-aside > * { grid-column: 2; }
+  #standings-body.has-aside > .position-hero { grid-column: 1; grid-row: 1 / span 3; flex-direction: column; align-items: stretch; }
+  #standings-body.has-aside > .position-hero .position-hero-top { flex: none; flex-direction: row; align-items: flex-end; }
+  #standings-body.has-aside > .rank-aside { grid-column: 3; grid-row: 1 / span 3; }
+
+  .chat-screen { max-width: 860px; margin: 0 auto; }
+  .screen-seasonxi { grid-template-columns: minmax(0, 1fr) 400px; }
+  .pitch-line { min-height: 560px; }
+  .screen-profile { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; }
+  .screen-profile > .champions-card { grid-row: 2 / span 2; }
+  .screen-profile > .settings-card { grid-column: 3; grid-row: 2 / span 2; }
+}

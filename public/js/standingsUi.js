@@ -1,6 +1,7 @@
 import { standings, specialBets, groups, leagueDotHtml, compLogoHtml, compId, sameCompId, findCompetition, loadSavedCompId, saveCompId, escapeHtml, normTeamName } from './api.js';
 import { renderAvatarHtml, clubCrestLetters } from './avatars.js';
 import { mountRankingChart } from './rankingChart.js';
+import { isTablet } from './layout.js';
 
 const ARROW_UP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 const ARROW_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -168,7 +169,7 @@ function avgChartHtml(members) {
       const h = Math.round((m.avgPerMatch / max) * 100);
       return `<div class="stats-bar-col">
         <div class="stats-bar-value">${m.avgPerMatch} pt/match</div>
-        <div class="stats-bar-track"><div class="stats-bar-fill" style="height:${h}%"></div></div>
+        <div class="stats-bar-track"><div class="stats-bar-fill" style="height:${h}%;--w:${h}%"></div></div>
         <div class="stats-bar-label">${escapeHtml(m.displayName.split(' ')[0])}</div>
       </div>`;
     }).join('')}</div>
@@ -564,14 +565,20 @@ export async function renderStandingsScreen(el, state) {
 
   try {
     if (state.standingsTab === 'general') {
-      const [rows, history] = await Promise.all([
+      const [rows, history, stats] = await Promise.all([
         standings.general(state.group.id),
         standings.history(state.group.id).catch(() => null),
+        // La moyenne par match s'affiche à côté du classement, sur tablette seulement.
+        isTablet() ? standings.analytics(state.group.id).catch(() => null) : null,
       ]);
+      const aside = stats?.members?.length
+        ? `<div class="section-card rank-aside">${avgChartHtml(stats.members)}</div>`
+        : '';
+      body.classList.toggle('has-aside', Boolean(aside));
       body.innerHTML = `${positionHeroHtml(rows, history, state.user.id)}
         <div class="rank-head"><h2 class="rank-title">Classement général</h2></div>
         <p class="rank-note">Pronos terminés + Mon 11 + vainqueurs (fin de saison), toutes ligues</p>
-        ${standingsBlockHtml(rows, state.user.id, { deltas: rankDeltas(history) })}`;
+        ${standingsBlockHtml(rows, state.user.id, { deltas: rankDeltas(history) })}${aside}`;
     } else if (state.standingsTab === 'byComp') {
       await renderByCompTab(body, state);
     } else if (state.standingsTab === 'stats') {

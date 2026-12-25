@@ -267,7 +267,7 @@ export async function renderProfile(el, state, renderApp) {
       </div>
     </div>` : ''}
 
-    <div class="section-card">
+    <div class="section-card champions-card">
       <div class="section-head"><div class="jn">Vainqueurs de saison</div><span class="champion-bets-bonus">+5 pts</span></div>
       <p class="profile-desc" id="champion-bets-desc"></p>
       <div id="champion-bets" class="champion-bets"></div>

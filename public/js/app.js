@@ -9,6 +9,7 @@ import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
 import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
 import { startBackNav } from './backNav.js';
+import { isTablet } from './layout.js';
 import { footballPagesDepth, goBack as closeTopFootballPage } from './footballPages.js';
 import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
 import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js';
@@ -600,7 +601,8 @@ function onNavScroll() {
   const dy = y - navLastY;
   if (Math.abs(dy) < NAV_SCROLL_DELTA) return;
   navLastY = y;
-  setNavCollapsed(dy > 0 && y > NAV_COLLAPSE_MIN_Y);
+  // Sur tablette, la barre est un rail à gauche : elle ne se replie jamais.
+  setNavCollapsed(!isTablet() && dy > 0 && y > NAV_COLLAPSE_MIN_Y);
 }
 
 window.addEventListener('scroll', onNavScroll, { passive: true });
@@ -619,7 +621,7 @@ async function renderApp() {
       ${headerHtml()}
       ${state.screen === 'matches' || state.screen === 'championships' ? compPillsHtml(state) : ''}
     </div>
-    <div id="screen-content"></div>
+    <div id="screen-content" class="screen-${state.screen}"></div>
   </div>${navHtml()}`;
   syncAppTopOffset();
 
@@ -627,7 +629,7 @@ async function renderApp() {
     btn.onclick = () => {
       // Barre repliée : le premier appui la redéploie, sans naviguer.
       const nav = btn.closest('.bottom-nav');
-      if (nav?.classList.contains('is-collapsed')) {
+      if (nav?.classList.contains('is-collapsed') && !isTablet()) {
         nav.classList.remove('is-collapsed');
         return;
       }

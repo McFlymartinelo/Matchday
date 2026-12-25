@@ -144,15 +144,20 @@ function renderLeagueTable(comp, rows, logoMap) {
   const legendSrc = isLdc ? ZONE_LEGEND_LDC : ZONE_LEGEND;
   const legend = legendSrc.filter(z => presentZones.has(z.id));
 
+  // Deux moitiés à la suite sur téléphone, côte à côte sur tablette couchée.
+  const middle = Math.ceil(rows.length / 2);
+  const halves = [rows.slice(0, middle), rows.slice(middle)].filter(half => half.length);
+
   return `<div class="section-card league-table-card">
     <div class="section-head">
       <div class="jn">${leagueDotHtml(comp.code)}${compLogoHtml(comp, 'comp-head-logo')} ${comp.nom}</div>
       <div class="countdown-bubble">${rows.length} équipes</div>
     </div>
+    <div class="league-cols">${halves.map(half => `<div class="league-half">
     <div class="league-table-head">
       <span>#</span><span>Club</span><span>J</span><span>Diff</span><span>Pts</span>
     </div>
-    ${rows.map(r => {
+    ${half.map(r => {
       const gd = (r.goals_for ?? 0) - (r.goals_against ?? 0);
       const gdStr = gd > 0 ? `+${gd}` : String(gd);
       const zone = isLdc ? ldcZoneFromRow(r) : zoneBucket(r.zone_key, r.zone_label);
@@ -184,6 +189,7 @@ function renderLeagueTable(comp, rows, logoMap) {
       ${formStripHtml(r.form, { openable: true })}
       </div>`;
     }).join('')}
+    </div>`).join('')}</div>
     ${legend.length ? `<div class="league-legend">${legend.map(z =>
       `<span><span class="legend-dot zone-${z.id}"></span> ${z.label}</span>`
     ).join('')}</div>` : ''}
@@ -209,7 +215,7 @@ export async function renderChampionships(el, state) {
     }
 
     el.innerHTML = `
-      <div class="section-card" style="padding-bottom:12px">
+      <div class="section-card league-intro" style="padding-bottom:12px">
         <div class="section-head" style="margin-bottom:0">
           <div class="jn">Classements officiels</div>
         </div>
