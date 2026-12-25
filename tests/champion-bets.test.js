@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { migrate, run, get } from '../server/db/connection.js';
 import { scoreChampionBetsForCompetition, resolveCompetitionWinner } from '../server/lib/championBets.js';
 import { isCompetitionSeasonFinished, isCompetitionSeasonStarted } from '../server/lib/season.js';
+import { createFixtureDb } from './helpers/fixtureDb.js';
+
+await createFixtureDb('test-champion-bets');
 
 const TEST_EVENT_UPCOMING = -777001;
 const TEST_EVENT_LIVE = -777002;

@@ -14,6 +14,9 @@ import {
   buildReminderPayload,
   buildMorningReminderPayload,
 } from '../server/services/notifications.js';
+import { createFixtureDb } from './helpers/fixtureDb.js';
+
+await createFixtureDb('test-notifications');
 
 describe('notifications — rappel pronostic 1h', () => {
   before(async () => {
