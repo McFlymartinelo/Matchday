@@ -13,7 +13,7 @@
     "migrate": "node server/db/migrate.js",
     "seed": "node server/db/seed.js",
     "setup": "npm run migrate && npm run seed",
-    "test": "node --test tests/**/*.js",
+    "test": "node --test tests/*.test.js",
     "test:notifications": "node scripts/test-notification-reminder.js",
     "admin:promote": "node scripts/promote-admin.js",
     "admin:delete": "node scripts/promote-admin.js --delete",
