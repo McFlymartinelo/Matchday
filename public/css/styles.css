@@ -1355,6 +1355,9 @@ html[data-theme="dark"] .fp-pitch { border: 1px solid var(--brand-nuit-3); }
 .fp-mvp-rating.r-good { background: #3A9A61; }
 .fp-mvp-rating.r-mid { background: #B07A00; }
 .fp-mvp-rating.r-low { background: #C93A45; }
+/* Contre son camp : ballon rouge, sur le terrain comme dans les listes. */
+.fp-page .fp-ico-ball.is-own .ball-bg { fill: #E5484D; }
+.fp-page .fp-ico-ball.is-own .ball-mark { fill: #fff; }
 .fp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-soft); }
 .fp-legend > span { display: inline-flex; align-items: center; gap: 4px; }
 .fp-legend svg { width: 14px; height: 14px; }

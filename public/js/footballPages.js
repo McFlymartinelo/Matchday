@@ -740,12 +740,16 @@ function ratingClass(r) {
   return 'r-low';
 }
 
-/** Ballon (droite), chaussure (gauche), note (haut gauche) et étoile autour de la pastille. */
+const OWN_BALL_SVG = BALL_SVG.replace('fp-ico-ball', 'fp-ico-ball is-own');
+const goalIcons = (p, countHtml) => [[p.goals, BALL_SVG], [p.ownGoals, OWN_BALL_SVG]]
+  .filter(([count]) => count > 0)
+  .map(([count, icon]) => `${icon}${count > 1 ? countHtml(count) : ''}`).join('');
+
+/** Ballon (droite, rouge pour un CSC), chaussure (gauche), note (haut gauche) et étoile autour de la pastille. */
 function playerStatBadges(p, isMvp) {
   let html = '';
-  if (p.goals > 0) {
-    html += `<span class="fp-goals">${BALL_SVG}${p.goals > 1 ? `<span class="fp-badge-count">×${p.goals}</span>` : ''}</span>`;
-  }
+  const balls = goalIcons(p, count => `<span class="fp-badge-count">×${count}</span>`);
+  if (balls) html += `<span class="fp-goals">${balls}</span>`;
   if (p.assists > 0) {
     html += `<span class="fp-assists">${BOOT_SVG}${p.assists > 1 ? `<span class="fp-badge-count">×${p.assists}</span>` : ''}</span>`;
   }
@@ -780,6 +784,7 @@ function lineupsTabHtml(data, m) {
   const mvpId = data.mvp ? Number(data.mvp.id) : null;
   const everyone = [data.home, data.away].filter(Boolean).flatMap(s => [...s.rows.flat(), ...s.subs]);
   const hasGoals = everyone.some(p => p.goals > 0);
+  const hasOwnGoals = everyone.some(p => p.ownGoals > 0);
   const hasAssists = everyone.some(p => p.assists > 0);
   const half = (side, cls) => {
     const s = data[side];
@@ -794,7 +799,7 @@ function lineupsTabHtml(data, m) {
       </div>`;
     }).join('')}</div>`).join('')}</div>`;
   };
-  const subStats = (p) => `${p.goals > 0 ? `<span class="fp-sub-stat">${BALL_SVG}${p.goals > 1 ? `×${p.goals}` : ''}</span>` : ''}${
+  const subStats = (p) => `${p.goals > 0 || p.ownGoals > 0 ? `<span class="fp-sub-stat">${goalIcons(p, count => `×${count}`)}</span>` : ''}${
     p.assists > 0 ? `<span class="fp-sub-stat">${BOOT_SVG}${p.assists > 1 ? `×${p.assists}` : ''}</span>` : ''}${
     p.rating != null ? `<span class="fp-pnote fp-sub-note ${ratingClass(p.rating)}">${formatRating(p.rating)}</span>` : ''}`;
   const subs = (side, name) => {
@@ -807,6 +812,7 @@ function lineupsTabHtml(data, m) {
   };
   const legend = [
     hasGoals ? `<span>${BALL_SVG}But</span>` : '',
+    hasOwnGoals ? `<span>${OWN_BALL_SVG}Contre son camp</span>` : '',
     hasAssists ? `<span>${BOOT_SVG}Passe déc.</span>` : '',
     data.mvp ? `<span>${STAR_SVG}${data.phase === 'live' ? 'Meilleur joueur' : 'Homme du match'}</span>` : '',
   ].join('');
@@ -826,7 +832,7 @@ function lineupsTabHtml(data, m) {
 
 function statsTabHtml(data, m) {
   if (!data?.available) return emptyHtml('Statistiques pas encore disponibles.');
-  const scorer = list => list.map(s => `${escapeHtml(s.name)}${s.goals > 1 ? ` ×${s.goals}` : ''}`).join(', ');
+  const scorer = list => list.map(s => `${escapeHtml(s.name)}${s.own ? ' (csc)' : ''}${s.goals > 1 ? ` ×${s.goals}` : ''}`).join(', ');
   const hasScorers = data.scorers?.home?.length || data.scorers?.away?.length;
   const rows = data.rows.map((r) => {
     const max = Math.max(r.home, r.away) || 1;

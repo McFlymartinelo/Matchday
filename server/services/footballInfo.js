@@ -187,16 +187,19 @@ export function normalizeLineups(data) {
 /**
  * Buts et passes décisives tirés des incidents BSD, disponibles dès le but
  * (player-stats reste vide tant que le match n'est pas fini). Le passeur est
- * repéré dans la séquence de l'action, sinon par son nom. Les CSC ne comptent pas.
- * @returns {{ goals: Map<number, number>, assists: Map<number|string, number> } | null}
+ * repéré dans la séquence de l'action, sinon par son nom. Les CSC sont comptés à part.
+ * @returns {{ goals: Map<number, number>, ownGoals: Map<number, number>, assists: Map<number|string, number> } | null}
  */
 export function goalsFromIncidents(data) {
   const goals = (data?.incidents ?? []).filter(i => i?.type === 'goal');
   if (!goals.length) return null;
   const add = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
-  const result = { goals: new Map(), assists: new Map() };
+  const result = { goals: new Map(), ownGoals: new Map(), assists: new Map() };
   for (const g of goals) {
-    if (/own/i.test(g.goal_type ?? '')) continue;
+    if (/own/i.test(g.goal_type ?? '')) {
+      if (g.player_id != null) add(result.ownGoals, Number(g.player_id));
+      continue;
+    }
     if (g.player_id != null) add(result.goals, Number(g.player_id));
     const passer = (g.sequence ?? []).find(step => step?.assist && step.pid != null);
     if (passer) add(result.assists, Number(passer.pid));
@@ -225,7 +228,8 @@ export function mergeLineupStats(lineups, playerStats, incidents = null) {
     const assists = fromIncidents
       ? (fromIncidents.assists.get(Number(p.id)) ?? fromIncidents.assists.get(String(p.name)) ?? 0)
       : (s.goal_assist ?? 0);
-    const player = { ...p, goals, assists, rating };
+    const ownGoals = fromIncidents?.ownGoals.get(Number(p.id)) ?? 0;
+    const player = { ...p, goals, assists, rating, ...(ownGoals ? { ownGoals } : {}) };
     if (rating != null && (!mvp || rating > mvp.rating)) {
       mvp = { id: p.id, name: p.fullName || p.name, side, rating, goals, assists };
     }
@@ -279,7 +283,7 @@ export function normalizeStats(data) {
 }
 
 /** Meilleures notes et buteurs, avec les noms tirés des compositions. */
-export function summarizePlayerStats(data, lineups, { homeTeamId, awayTeamId } = {}, limit = 3) {
+export function summarizePlayerStats(data, lineups, { homeTeamId, awayTeamId, incidents = null } = {}, limit = 3) {
   const list = extractResults(data ?? {});
   const names = new Map();
   for (const side of [lineups?.home, lineups?.away]) {
@@ -312,6 +316,11 @@ export function summarizePlayerStats(data, lineups, { homeTeamId, awayTeamId } =
   const scorers = { home: [], away: [] };
   for (const s of named) {
     if (s.goals > 0 && s.side) scorers[s.side].push({ name: s.name, goals: s.goals });
+  }
+  // Un CSC s'affiche du côté de l'équipe qui en profite, à l'opposé du joueur.
+  for (const [playerId, count] of goalsFromIncidents(incidents)?.ownGoals ?? []) {
+    const player = named.find(s => Number(s.playerId) === playerId);
+    if (player?.side) scorers[player.side === 'home' ? 'away' : 'home'].push({ name: player.name, goals: count, own: true });
   }
   return { top, scorers };
 }
@@ -475,14 +484,15 @@ export async function getLineupsWithStats(eventId, phase) {
 export async function getMatchStats(eventId, { phase, homeTeamId, awayTeamId }) {
   const ttl = phase === 'finished' ? 24 * HOUR : MIN;
   return cache.get(`stats:${eventId}`, ttl, async () => {
-    const [stats, players, lineups] = await Promise.all([
+    const [stats, players, lineups, incidents] = await Promise.all([
       bsdGet(`/api/v2/events/${eventId}/stats/`),
       getPlayerStats(eventId, phase),
       getLineups(eventId, phase),
+      getIncidents(eventId, phase).catch(() => null),
     ]);
     return {
       rows: normalizeStats(stats),
-      ...summarizePlayerStats(players, lineups, { homeTeamId, awayTeamId }),
+      ...summarizePlayerStats(players, lineups, { homeTeamId, awayTeamId, incidents }),
     };
   });
 }

@@ -192,8 +192,20 @@ describe('statistiques', () => {
     assert.equal(guler.assists, 1);
     assert.equal(bellingham.assists, 1);
     assert.equal(bellingham.goals, 0);
+    assert.equal(bellingham.ownGoals, 1);
+    assert.equal(mbappe.ownGoals, undefined);
     assert.equal(merged.mvp, null);
     assert.equal(goalsFromIncidents({ incidents: [{ type: 'card' }] }), null);
+  });
+
+  it('range un CSC parmi les buteurs de l’équipe qui en profite', () => {
+    const lineups = { home: { rows: [[{ id: 1, name: 'A. Bah' }]], subs: [] }, away: { rows: [[{ id: 2, name: 'S. Guirassy' }]], subs: [] } };
+    const stats = { player_stats: [
+      { player_id: 1, team_id: 10, minutes_played: 90, goals: 0 }, { player_id: 2, team_id: 20, minutes_played: 90, goals: 1 },
+    ] };
+    const incidents = { incidents: [{ type: 'goal', goal_type: 'ownGoal', player_id: 1, is_home: false }] };
+    const { scorers } = summarizePlayerStats(stats, lineups, { homeTeamId: 10, awayTeamId: 20, incidents });
+    assert.deepEqual(scorers, { home: [], away: [{ name: 'S. Guirassy', goals: 1 }, { name: 'A. Bah', goals: 1, own: true }] });
   });
 
   it('garde les buts sans note (petits championnats) et ne désigne alors personne', () => {
