@@ -2232,6 +2232,96 @@ html[data-theme="dark"] .xi-formation-tab.active { background: var(--on-nuit); b
   color: var(--liga); font-weight: 800; cursor: pointer; flex-shrink: 0;
 }
 
+/* Actualités : fil des titres, sans photo ni extrait (l'article se lit chez le média) */
+.news-title {
+  margin: 2px 0 12px; font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+  font-size: 26px; font-weight: 800; line-height: 1; text-transform: uppercase;
+}
+.news-lead {
+  display: block; margin-bottom: 14px; padding: 18px 16px 16px; border-radius: 14px;
+  background: var(--brand-nuit); border: 1px solid var(--brand-nuit); color: var(--on-nuit); text-decoration: none;
+}
+html[data-theme="dark"] .news-lead { background: var(--brand-nuit-2); border-color: var(--brand-nuit-3); }
+.news-lead h3 {
+  margin: 10px 0 16px; font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+  font-size: 29px; font-weight: 800; line-height: 1.02; text-wrap: balance; overflow-wrap: break-word;
+}
+.news-lead .news-meta { color: var(--on-nuit-soft); }
+.news-lead .league-dot { background: var(--accent); }
+.news-lead-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
+.news-lead-cta { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+
+.news-day { padding: 14px 16px 4px; }
+.news-day .section-head { margin-bottom: 4px; }
+.news-row {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) 14px; gap: 8px; align-items: start;
+  padding: 13px 0; color: var(--ink); text-decoration: none; border-top: 1px solid var(--border-soft);
+}
+.news-row:first-of-type { border-top: 0; }
+.news-time {
+  font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+  font-size: 17px; font-weight: 800; line-height: 20px; font-variant-numeric: tabular-nums;
+}
+.news-row h3 { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: break-word; }
+.news-row:visited h3 { color: var(--ink-soft); }
+.news-row svg { margin-top: 3px; color: var(--ink-soft); }
+.news-meta { display: flex; align-items: baseline; gap: 7px; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.news-row .news-meta { margin-top: 5px; }
+.news-lead:focus-visible, .news-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+@media (hover: hover) { .news-row:hover h3, .news-lead:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
+
+.matches-tabs.news-switch { padding: 0; }
+.src-sheet { max-height: min(88vh, 720px); overflow-y: auto; border-radius: 20px; scrollbar-width: none; }
+.src-intro { margin: -4px 0 16px; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.src-group + .src-group { margin-top: 18px; }
+.src-group-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 6px; }
+.src-group-head h3 { font-size: 14px; font-weight: 700; }
+.src-group-head h3 span { margin-left: 6px; font-weight: 500; color: var(--ink-soft); }
+.src-all { min-height: 36px; padding: 0 4px; border: 0; background: none; color: var(--accent-text); font: 600 13px var(--font-text); cursor: pointer; }
+.src-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.src-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--border-soft); background: none; color: var(--ink-soft); font: 600 13px var(--font-text); cursor: pointer;
+}
+.src-mark { display: grid; flex: none; }
+.src-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.src-chip:focus-visible, .src-all:focus-visible, .src-shortcut:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.news-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; }
+.src-shortcut { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-soft); background: var(--card); color: var(--ink); cursor: pointer; }
+.news-video {
+  display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 12px 0; color: var(--ink); text-decoration: none; border-top: 1px solid var(--border-soft);
+}
+.news-video:first-of-type { border-top: 0; }
+.news-video img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--card-soft); }
+.news-video h3 {
+  font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.news-video:visited h3 { color: var(--ink-soft); }
+.news-video .news-meta { margin-top: 5px; }
+.news-video:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+.news-notice {
+  margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+  background: var(--card-soft); border: 1px solid var(--border-soft); color: var(--ink-soft);
+}
+.news-notice strong { color: var(--ink); }
+.news-more { display: flex; margin: 0 auto 14px; }
+.news-retry { display: flex; justify-content: center; margin-top: 18px; }
+.news-foot { padding: 0 8px 8px; font-size: 12px; line-height: 1.5; text-align: center; color: var(--ink-soft); }
+.news-ghost { display: block; border-radius: 6px; background: var(--border-soft); animation: newsPulse 1.4s ease-in-out infinite; }
+@keyframes newsPulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .news-ghost { animation: none; } }
+
+/* Mon 11, ouvert depuis le profil */
+.xi-link-card { padding: 4px 16px; }
+.screen-back {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0 4px; padding: 0 10px 0 2px;
+  border: 0; background: none; color: var(--ink); font: 600 14px var(--font-text); cursor: pointer;
+}
+.screen-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
 /* Onglets page Matchs */
 /* Pastilles : l'actif est plein en encre « nuit » (clair en thème sombre), le corail reste aux compteurs et au direct. */
 .matches-tabs {
@@ -3860,6 +3950,9 @@ html[data-theme="dark"] .live-move.is-down { color: #FF8A9D; }
   .player-token, .pitch-slot-box { width: 54px; height: 54px; font-size: 22px; }
   .player-slot, .pitch-slot.empty { width: 84px; transform: translate(-50%, -27px); }
   .player-slot-name { font-size: 13px; }
+
+  /* Actus : lignes à lire, pas étirées sur toute la largeur */
+  .screen-news { max-width: 760px; margin: 0 auto; }
 
   /* Profil : cartes sur deux colonnes */
   .screen-profile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; gap: 16px; align-items: start; }

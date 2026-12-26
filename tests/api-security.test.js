@@ -264,6 +264,22 @@ describe('API — membership, pronos verrouillés, reset public', () => {
     assert.equal(Number(saved.away_score), 0);
   });
 
+  it('enregistre les sources d’actus coupées sur le compte de chacun', async () => {
+    const path = '/api/news/sources';
+    assert.equal((await jsonFetch(base, path)).status, 401);
+    const token = await login('alice_api');
+    const first = await jsonFetch(base, path, { token });
+    assert.deepEqual(first.data.off, []);
+    assert.ok(first.data.sources.some(s => s.id === 'videos/So Foot'));
+
+    const off = ['etranger/Sky Sports', 'etranger/Sky Sports', 'inconnue', 42];
+    const saved = await jsonFetch(base, path, { method: 'PUT', token, body: { off } });
+    assert.deepEqual(saved.data, { off: ['etranger/Sky Sports'] });
+    assert.deepEqual((await jsonFetch(base, path, { token })).data.off, ['etranger/Sky Sports']);
+    assert.deepEqual((await jsonFetch(base, path, { token: await login('bob_api') })).data.off, []);
+    assert.equal((await jsonFetch(base, path, { method: 'PUT', token, body: { off: 'tout' } })).status, 400);
+  });
+
   it('réserve le recalcul des points à l’admin du groupe', async () => {
     const hash = await bcrypt.hash('secret1', 10);
     const c = await run(

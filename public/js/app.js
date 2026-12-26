@@ -6,6 +6,7 @@ import { renderProfile } from './profile.js';
 import { renderChampionships } from './championships.js';
 import { startLiveWatch } from './liveWatch.js';
 import { renderSeasonXi } from './seasonXi.js';
+import { renderNews } from './newsPage.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
 import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
@@ -25,6 +26,9 @@ const state = {
   matchesTab: 'pronostiquer',
   /** Filtre championnat de l'onglet « Direct » (null = tous les matchs en cours). */
   liveComp: null,
+  /** Filtre championnat des actus (null = toutes). */
+  newsComp: null,
+  newsTab: 'france',
   standingsTab: 'general',
   standingsCompId: null,
   duelUserA: null,
@@ -614,11 +618,12 @@ function navHtml() {
     { id: 'championships', label: 'Ligues', icon: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/>' },
     { id: 'standings', label: 'Classement', icon: '<path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/>' },
     { id: 'chat', label: 'Chat', icon: '<path d="M4 5h16v11H9l-5 4z"/>' },
-    { id: 'seasonxi', label: 'Mon 11', icon: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/>' },
+    { id: 'news', label: 'Actus', icon: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>' },
     { id: 'profile', label: 'Profil', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
   ];
   return `<nav class="bottom-nav" aria-label="Navigation principale">${items.map(i => {
-    const active = state.screen === i.id;
+    // « Mon 11 » s'ouvre depuis le profil : son onglet reste allumé.
+    const active = (state.screen === 'seasonxi' ? 'profile' : state.screen) === i.id;
     return `<button type="button" class="nav-item ${active ? 'active' : ''}" data-nav="${i.id}"${active ? ' aria-current="page"' : ''}>
       <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg></div><span class="nav-label">${i.label}</span>
     </button>`;
@@ -653,14 +658,29 @@ function syncAppTopOffset() {
   document.documentElement.style.setProperty('--app-sticky-offset', `${h}px`);
 }
 
+function openProfile() {
+  state.screen = 'profile';
+  window.scrollTo({ top: 0 });
+  renderApp();
+}
+
+function openSeasonXi() {
+  state.screen = 'seasonxi';
+  window.scrollTo({ top: 0 });
+  renderApp();
+}
+
 async function renderApp() {
   setAuthPage(false);
   closeAccountMenu();
   app.innerHTML = `<div class="app-shell">
     <div class="app-top">
       ${headerHtml()}
-      ${state.screen === 'matches' || state.screen === 'championships' ? compPillsHtml(state) : ''}
+      ${['matches', 'championships', 'news'].includes(state.screen) ? compPillsHtml(state) : ''}
     </div>
+    ${state.screen === 'seasonxi' ? `<button type="button" class="screen-back" id="back-to-profile">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Profil
+    </button>` : ''}
     <div id="screen-content" class="screen-${state.screen}"></div>
   </div>${navHtml()}`;
   syncAppTopOffset();
@@ -683,8 +703,15 @@ async function renderApp() {
       renderApp();
     };
   });
+  document.getElementById('back-to-profile')?.addEventListener('click', openProfile);
   document.querySelectorAll('[data-comp]').forEach(btn => {
     btn.onclick = () => {
+      if (state.screen === 'news') {
+        state.newsComp = sameCompId(state.newsComp, btn.dataset.comp) ? null : compId(btn.dataset.comp);
+        window.scrollTo({ top: 0 });
+        renderApp();
+        return;
+      }
       // Sur « Direct », un championnat filtre les matchs en cours ; le retoucher les montre tous.
       if (state.screen === 'matches' && state.matchesTab === 'direct') {
         state.liveComp = state.liveComp != null && sameCompId(state.liveComp, btn.dataset.comp)
@@ -723,8 +750,9 @@ async function renderApp() {
       break;
     case 'standings': await renderStandingsScreen(content, state); break;
     case 'chat': await renderChatScreen(content, state); break;
+    case 'news': await renderNews(content, state); break;
     case 'seasonxi': await renderSeasonXi(content, state); break;
-    case 'profile': await renderProfile(content, state, renderApp); break;
+    case 'profile': await renderProfile(content, state, renderApp, { onSeasonXi: openSeasonXi }); break;
   }
 }
 
@@ -743,6 +771,7 @@ function backLayers() {
   if (state.group && state.screen !== 'matches') {
     layers.push(() => { resetMatchesUi(); state.screen = 'matches'; renderApp(); });
   }
+  if (state.group && state.screen === 'seasonxi') layers.push(openProfile);
   // Formulaires plein écran « Nouveau groupe » / « Rejoindre un groupe ».
   if (document.querySelector('#submit-group, #join-submit')) {
     layers.push(() => (state.group ? renderApp() : renderOnboarding()));

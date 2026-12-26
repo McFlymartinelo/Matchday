@@ -15,6 +15,7 @@ import specialBetsRoutes from './routes/specialBets.js';
 import chatRoutes from './routes/chat.js';
 import adminRoutes from './routes/admin.js';
 import notificationRoutes from './routes/notifications.js';
+import newsRoutes from './routes/news.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -50,6 +51,7 @@ export function createApp() {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/news', newsRoutes);
   app.use('/api/groups', groupRoutes);
   app.use('/api/groups', matchRoutes);
   app.use('/api/groups', standingsRoutes);

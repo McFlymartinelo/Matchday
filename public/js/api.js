@@ -178,6 +178,14 @@ export const football = {
   insights: (groupId, matchId, kind) => api(`/groups/${groupId}/matches/${matchId}/insights/${kind}`),
 };
 
+/** Actualités foot. section : 'france' | 'etranger' | 'videos' */
+export const news = {
+  list: (section) => cachedApi(`/news?${new URLSearchParams({ section })}`),
+  /** Sources proposées et celles coupées par le joueur. */
+  sources: () => cachedApi('/news/sources'),
+  saveSources: (off) => api('/news/sources', { method: 'PUT', body: JSON.stringify({ off }) }),
+};
+
 export const standings = {
   general: (groupId, competitionId) => {
     const q = competitionId ? `?competitionId=${competitionId}` : '';

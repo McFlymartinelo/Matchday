@@ -85,6 +85,7 @@ export const MIGRATIONS = [
   { version: 3, name: 'user-notification-preferences', up: () => ensureNotificationPreferences() },
   { version: 4, name: 'match-live-fields', up: () => ensureLiveMatchColumns() },
   { version: 5, name: 'live-alert-preferences', up: () => ensureLiveAlertPreferences() },
+  { version: 6, name: 'news-sources-preference', up: () => ensureNewsSourcesPreference() },
 ];
 
 async function applySchemaFile() {
@@ -201,6 +202,11 @@ async function ensureLiveMatchColumns() {
 
 async function ensureLiveAlertPreferences() {
   await addColumnIfMissing('users', 'notify_live_events', "TEXT DEFAULT 'goal,halftime,end'");
+}
+
+/** Sources d'actus coupées par le joueur (liste JSON) ; vide = toutes affichées. */
+async function ensureNewsSourcesPreference() {
+  await addColumnIfMissing('users', 'news_sources_off', 'TEXT');
 }
 
 async function addColumnIfMissing(table, column, type) {

@@ -1,6 +1,7 @@
-import { auth, groups, standings, specialBets, showToast, compLogoHtml, escapeHtml } from './api.js';
+import { auth, groups, news, standings, specialBets, showToast, compLogoHtml, escapeHtml } from './api.js';
 import { getTheme, setTheme } from './theme.js';
 import { notificationsEnabled } from './notifications.js';
+import { openNewsSources, sourcesSummary } from './newsSources.js';
 import { menuIcon, userBadgeHtml } from './accountMenu.js';
 
 import { computeBadges, formatRankingExport } from './badges.js';
@@ -27,6 +28,8 @@ const svg = (d, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 
 const PENCIL_ICON = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 15);
 const CHEVRON_ICON = `<span class="settings-chevron">${svg('<path d="M9 6l6 6-6 6"/>')}</span>`;
 const BELL_ICON = svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', 18);
+const NEWS_ICON = svg('<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>', 18);
+const PITCH_ICON = svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/>', 18);
 const LOCK_ICON = `<span class="champion-bet-lock" role="img" aria-label="Verrouillé">${svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}</span>`;
 // Garde le sélecteur de thème du profil aligné quand le thème change ailleurs (menu du compte).
 window.addEventListener('matchday:theme', (e) => {
@@ -125,7 +128,7 @@ function detectInitialTab(currentAvatar) {
 
 
 
-export async function renderProfile(el, state, renderApp) {
+export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
 
   el.innerHTML = '<div class="empty-state">Chargement…</div>';
 
@@ -267,6 +270,15 @@ export async function renderProfile(el, state, renderApp) {
       </div>
     </div>` : ''}
 
+    <div class="section-card xi-link-card">
+      <button type="button" class="settings-row" id="open-season-xi">
+        <span class="settings-icon">${PITCH_ICON}</span>
+        <span class="settings-label">Mon 11</span>
+        <span class="settings-value">${bilan.xiPoints ? `+${bilan.xiPoints} pts` : 'Mon équipe de la saison'}</span>
+        ${CHEVRON_ICON}
+      </button>
+    </div>
+
     <div class="section-card champions-card">
       <div class="section-head"><div class="jn">Vainqueurs de saison</div><span class="champion-bets-bonus">+5 pts</span></div>
       <p class="profile-desc" id="champion-bets-desc"></p>
@@ -283,6 +295,12 @@ export async function renderProfile(el, state, renderApp) {
         <span class="settings-icon">${BELL_ICON}</span>
         <span class="settings-label">Rappels de match</span>
         <span class="settings-value">${notificationsEnabled() ? 'Activés' : 'Désactivés'}</span>
+        ${CHEVRON_ICON}
+      </button>
+      <button type="button" class="settings-row" id="settings-news-sources">
+        <span class="settings-icon">${NEWS_ICON}</span>
+        <span class="settings-label">Sources d’actus</span>
+        <span class="settings-value" id="news-sources-value"></span>
         ${CHEVRON_ICON}
       </button>
       <div class="settings-row is-static">
@@ -303,6 +321,14 @@ export async function renderProfile(el, state, renderApp) {
       </button>
     </div>
   `;
+
+  const paintNewsSources = () => news.sources()
+    .then((prefs) => { el.querySelector('#news-sources-value').textContent = sourcesSummary(prefs); })
+    .catch(() => {}); // la ligne reste utilisable sans son résumé
+  paintNewsSources();
+  el.querySelector('#settings-news-sources').onclick = () => openNewsSources({ onSaved: paintNewsSources });
+
+  el.querySelector('#open-season-xi').onclick = () => onSeasonXi?.();
 
   // Feuille « Avatar & couleur » (une seule instance, attachée au body)
   document.getElementById('perso-modal')?.remove();

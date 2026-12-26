@@ -44,6 +44,7 @@ describe('migrations versionnées', () => {
     const userCols = (await all('PRAGMA table_info(users)')).map(c => c.name);
     assert.ok(userCols.includes('email'));
     assert.ok(userCols.includes('email_verified'));
+    assert.ok(userCols.includes('news_sources_off'));
     const matchCols = (await all('PRAGMA table_info(matches)')).map(c => c.name);
     assert.ok(matchCols.includes('round_name'));
     assert.ok(matchCols.includes('live_minute'));
