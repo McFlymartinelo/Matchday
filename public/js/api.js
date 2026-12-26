@@ -154,6 +154,7 @@ export const matches = {
     return api(`/groups/${groupId}/matches${q ? '?' + q : ''}`);
   },
   detail: (groupId, matchId) => api(`/groups/${groupId}/matches/${matchId}`),
+  live: (groupId) => api(`/groups/${groupId}/live`),
   predict: (groupId, body) =>
     api(`/groups/${groupId}/predictions`, { method: 'POST', body: JSON.stringify(body) }),
   groupPredictions: (groupId, matchId) =>
@@ -172,6 +173,8 @@ export const football = {
   club: (groupId, teamId) => cachedApi(`/groups/${groupId}/teams/${teamId}`),
   /** part : 'profile' | 'career' | 'recent' */
   player: (groupId, playerId, part) => cachedApi(`/groups/${groupId}/players/${playerId}/${part}`),
+  search: (groupId, q) => api(`/groups/${groupId}/search?${new URLSearchParams({ q })}`),
+  searchPlayers: (groupId, q) => api(`/groups/${groupId}/search?${new URLSearchParams({ q, part: 'players' })}`),
   insights: (groupId, matchId, kind) => api(`/groups/${groupId}/matches/${matchId}/insights/${kind}`),
 };
 
@@ -186,7 +189,8 @@ export const standings = {
   },
   official: (groupId, competitionId) =>
     api(`/groups/${groupId}/standings/official/${competitionId}`),
-  allOfficial: (groupId) => api(`/groups/${groupId}/standings/official`),
+  allOfficial: (groupId, competitionId) =>
+    api(`/groups/${groupId}/standings/official${competitionId ? `?competitionId=${competitionId}` : ''}`),
   stats: (groupId, userId) => {
     const q = userId ? `?userId=${userId}` : '';
     return api(`/groups/${groupId}/stats${q}`);
@@ -280,6 +284,7 @@ export function normTeamName(name) {
 
 // Noms d'usage pour les cartes de match (la fiche club garde le nom complet).
 const TEAM_DISPLAY_NAMES = new Map(Object.entries({
+  'paris fc': 'Paris FC',
   'paris saint germain': 'Paris SG',
   'olympique de marseille': 'Marseille',
   'olympique lyonnais': 'Lyon',

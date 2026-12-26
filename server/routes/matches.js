@@ -7,6 +7,8 @@ import { dedupeMatches } from '../lib/matches.js';
 import { scorePrediction } from '../lib/scoring.js';
 import * as footballInfo from '../services/footballInfo.js';
 import { overlayLiveMatches, overlayLiveMatch } from '../services/liveScores.js';
+import { getLiveBoard } from '../services/liveBoard.js';
+import { searchGroup, searchPlayers, MAX_QUERY_LENGTH } from '../services/search.js';
 import { getPlayerProfile, getPlayerCareer, getPlayerRecent } from '../services/playerInfo.js';
 import { getFollowedMatchIds } from '../services/liveAlerts.js';
 
@@ -268,6 +270,25 @@ function bsdUnavailable(res, err) {
   console.warn('[football] BSD indisponible :', err?.message);
   return res.status(502).json({ error: 'Données football indisponibles pour le moment' });
 }
+
+// Veille du direct : scores, buteurs, penaltys et buts annulés des matchs du moment.
+router.get('/:groupId/live', authRequired, groupMemberRequired, async (req, res) => {
+  res.json(await getLiveBoard(req.groupId, req.user.id));
+});
+
+// Recherche globale. ?part=players ne lit que les joueurs, chez BSD ; sinon tout le reste.
+router.get('/:groupId/search', authRequired, groupMemberRequired, async (req, res) => {
+  const { q } = req.query;
+  if (typeof q !== 'string' || q.length > MAX_QUERY_LENGTH) {
+    return res.status(400).json({ error: 'Recherche invalide' });
+  }
+  if (req.query.part !== 'players') return res.json(await searchGroup(req.groupId, q));
+  try {
+    res.json({ players: await searchPlayers(req.groupId, q) });
+  } catch (err) {
+    bsdUnavailable(res, err);
+  }
+});
 
 // Fiche club : effectif, calendrier, résultats, reliés aux matchs du groupe.
 router.get('/:groupId/teams/:teamId', authRequired, groupMemberRequired, async (req, res) => {

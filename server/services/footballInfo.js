@@ -455,6 +455,11 @@ function getIncidents(eventId, phase) {
   return cache.get(`incidents:${eventId}`, ttl, () => bsdGet(`/api/v2/events/${eventId}/incidents/`));
 }
 
+/** Incidents d'un match en cours, assez frais pour annoncer un but ou un penalty. */
+export function getLiveIncidents(eventId) {
+  return cache.get(`incidents-live:${eventId}`, 15_000, () => bsdGet(`/api/v2/events/${eventId}/incidents/`));
+}
+
 /** Compos + buts, passes et notes une fois le match commencé (relues chaque minute en direct). */
 export async function getLineupsWithStats(eventId, phase) {
   const lineups = await getLineups(eventId, phase);

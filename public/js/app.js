@@ -4,13 +4,14 @@ import './theme.js';
 import { openAccountMenu, closeAccountMenu, userBadgeHtml } from './accountMenu.js';
 import { renderProfile } from './profile.js';
 import { renderChampionships } from './championships.js';
+import { startLiveWatch } from './liveWatch.js';
 import { renderSeasonXi } from './seasonXi.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
 import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
 import { startBackNav } from './backNav.js';
 import { isTablet } from './layout.js';
-import { footballPagesDepth, goBack as closeTopFootballPage } from './footballPages.js';
+import { footballPagesDepth, goBack as closeTopFootballPage, openMatchPage, openSearchPage } from './footballPages.js';
 import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
 import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js';
 
@@ -300,6 +301,9 @@ function headerHtml() {
       </div>
     </div>
     <div class="header-right">
+      <button type="button" class="header-round-btn" id="header-search" aria-label="Rechercher un joueur, un club, une ligue" title="Rechercher">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </button>
       <button type="button" class="header-round-btn bell ${notifOn ? 'active' : ''}" id="header-notifications" aria-label="Rappels de match${notifOn ? ' (activés)' : ''}" title="Rappels de match">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>
       </button>
@@ -310,7 +314,43 @@ function headerHtml() {
   </div>`;
 }
 
+/** Depuis un autre écran que Matchs, « pronostiquer » doit d'abord y ramener. */
+function predictFromElsewhere(matchId) {
+  state.matchesTab = 'tous';
+  goToMatch({ matchId });
+}
+
+function openSearch() {
+  closeGroupSwitcher();
+  closeAccountMenu();
+  if (state.screen !== 'matches') configurePages(state, predictFromElsewhere);
+  openSearchPage({
+    groupId: state.group.id,
+    userId: state.user?.id,
+    onCompetition: (id) => {
+      resetMatchesUi();
+      setActiveComp(id);
+      state.screen = 'championships';
+      renderApp();
+    },
+    onMember: (id) => {
+      resetMatchesUi();
+      if (Number(id) === Number(state.user?.id)) {
+        state.screen = 'profile';
+      } else {
+        state.screen = 'standings';
+        state.standingsTab = 'duel';
+        state.duelUserA = state.user.id;
+        state.duelUserB = id;
+      }
+      renderApp();
+    },
+  });
+}
+
 function attachHeaderEvents() {
+  document.getElementById('header-search')?.addEventListener('click', openSearch);
+
   document.getElementById('header-account')?.addEventListener('click', (e) => {
     e.stopPropagation();
     closeGroupSwitcher();
@@ -678,10 +718,7 @@ async function renderApp() {
     case 'matches': await renderMatches(content, state, { setActiveComp, renderApp }); break;
     case 'championships':
       // Les pages Match et Club s'ouvrent aussi d'ici : pronostiquer ramène à la liste des matchs.
-      configurePages(state, (matchId) => {
-        state.matchesTab = 'tous';
-        goToMatch({ matchId });
-      });
+      configurePages(state, predictFromElsewhere);
       await renderChampionships(content, state);
       break;
     case 'standings': await renderStandingsScreen(content, state); break;
@@ -719,6 +756,14 @@ function backLayers() {
   if (document.getElementById('account-menu')) layers.push(closeAccountMenu);
   return layers;
 }
+
+startLiveWatch({
+  getGroupId: () => (document.querySelector('.app-shell') ? state.group?.id : null),
+  onOpen: (matchId) => {
+    if (state.screen !== 'matches') configurePages(state, predictFromElsewhere);
+    openMatchPage({ groupId: state.group.id, matchId });
+  },
+});
 
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
 startBackNav({

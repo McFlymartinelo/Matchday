@@ -5,6 +5,8 @@ import { getCompetitionSeason } from '../lib/season.js';
 import { applyZonesToRows, defaultEuropeanZones } from '../lib/standingZones.js';
 import { withRanks } from '../lib/scoring.js';
 import { buildRankingHistory, accumulateHistory, buildPointsByRound } from '../lib/rankingHistory.js';
+import { buildLiveTable } from '../lib/liveTable.js';
+import { getCurrentMatches } from '../services/liveBoard.js';
 import { attachFormToStandings } from '../lib/teamForm.js';
 import { normalizeTeamName } from '../services/bsd.js';
 import { RANKED_MEMBERS_WHERE, isStandingsObserver } from '../lib/standingsVisibility.js';
@@ -223,6 +225,14 @@ async function withTeamForm(compId, season, rows) {
   }
 }
 
+/** Classement provisoire du championnat, ou null sans match en cours. */
+async function loadLiveTable(comp, season, rows, current) {
+  if (!rows.length || !current.length) return null;
+  const known = new Set(current.map(m => m.id));
+  const finished = (await loadFinishedMatches(comp.id, season)).filter(m => !known.has(m.id));
+  return buildLiveTable(rows, [...finished.map(m => ({ ...m, status: 'finished' })), ...current], { code: comp.code });
+}
+
 function dedupeStandingsRows(rows) {
   const byPos = new Map();
   for (const r of rows) {
@@ -234,13 +244,20 @@ function dedupeStandingsRows(rows) {
   return [...byPos.values()].sort((a, b) => a.position - b.position);
 }
 router.get('/:groupId/standings/official', authRequired, groupMemberRequired, async (req, res) => {
-  const comps = await all(
+  let comps = await all(
     `SELECT c.* FROM competitions c
      JOIN group_competitions gc ON gc.competition_id = c.id
      WHERE gc.group_id = ?
      ORDER BY c.nom`,
     [req.groupId]
   );
+  if (req.query.competitionId) comps = comps.filter(c => c.id === Number(req.query.competitionId));
+
+  // Sans réponse de BSD, l'écran s'affiche quand même avec le seul classement officiel.
+  const current = await getCurrentMatches(comps.map(c => c.id)).catch((err) => {
+    console.warn('Classement live :', err.message);
+    return null;
+  }) ?? [];
 
   const result = [];
   for (const c of comps) {
@@ -257,6 +274,7 @@ router.get('/:groupId/standings/official', authRequired, groupMemberRequired, as
         couleur: c.couleur, couleurBg: c.couleur_bg,
       },
       rows,
+      live: await loadLiveTable(c, season, rows, current.filter(m => m.competition_id === c.id)),
     });
   }
   res.json(result);

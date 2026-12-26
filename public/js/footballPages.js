@@ -9,6 +9,7 @@ import {
 } from './api.js';
 import { playerPageHtml, bindPlayerPage, updatePlayerSection } from './playerPage.js';
 import { countryNameFr } from './countries.js';
+import { SEARCH_MIN_LENGTH, searchHeaderHtml, searchBodyHtml } from './searchPage.js';
 
 const PARIS_TZ = 'Europe/Paris';
 const POSITION_LABELS = { G: 'Gardiens', D: 'Défenseurs', M: 'Milieux', F: 'Attaquants' };
@@ -97,6 +98,7 @@ function renderTop() {
   root.scrollTop = 0;
   if (page.type === 'club') renderClub(root, page, seq);
   else if (page.type === 'player') renderPlayer(root, page, seq);
+  else if (page.type === 'search') renderSearch(root, page);
   else renderMatch(root, page, seq);
 }
 
@@ -208,6 +210,102 @@ function teamResults(events, teamId) {
 
 function crestHtml(name, compCode, teamId, size = 'md') {
   return `<span class="fp-crest fp-crest-${size}">${teamCrest(name, compCode, teamId)}</span>`;
+}
+
+/* ---------- Recherche ---------- */
+
+const SEARCH_DELAY_MS = 250;
+
+/**
+ * @param {{groupId:number, userId:number, onCompetition:(id:number)=>void, onMember:(id:number)=>void}} opts
+ */
+export function openSearchPage(opts) {
+  if (stack.at(-1)?.type === 'search') return;
+  push({ type: 'search', ...opts, q: '', results: null, error: null, request: 0, scroll: 0 });
+  // Dans le geste d'ouverture, sinon iOS n'affiche pas le clavier.
+  document.getElementById('fps-input')?.focus();
+}
+
+function renderSearch(root, page) {
+  root.innerHTML = `${searchHeaderHtml(backBarHtml('Recherche'), page.q)}<div class="fp-body" id="fps-results" aria-live="polite"></div>`;
+  bindShell(root, page);
+  const input = root.querySelector('#fps-input');
+  const clear = root.querySelector('#fps-clear');
+  input.addEventListener('input', () => {
+    page.q = input.value;
+    clear.hidden = !page.q;
+    scheduleSearch(page);
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+  clear.addEventListener('click', () => {
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    input.focus();
+  });
+  drawSearchResults(page);
+  root.scrollTop = page.scroll;
+}
+
+function scheduleSearch(page) {
+  clearTimeout(page.timer);
+  // Toute frappe périme la réponse en route.
+  const request = ++page.request;
+  page.error = null;
+  const query = page.q.trim();
+  if (query.length < SEARCH_MIN_LENGTH) {
+    page.results = null;
+    drawSearchResults(page);
+    return;
+  }
+  if (page.results) document.getElementById('fps-results')?.classList.add('is-stale');
+  else drawSearchResults(page);
+  page.timer = setTimeout(() => runSearch(page, query, request), SEARCH_DELAY_MS);
+}
+
+/** Les joueurs (BSD, parfois lent) complètent la liste sans retenir le reste. */
+async function runSearch(page, query, request) {
+  const playersPromise = football.searchPlayers(page.groupId, query).then(r => r.players, () => null);
+  let results = null;
+  let error = null;
+  try {
+    results = await football.search(page.groupId, query);
+    for (const u of results.members) u.isMe = Number(u.id) === Number(page.userId);
+  } catch (err) {
+    error = err.message;
+  }
+  if (request !== page.request) return;
+  Object.assign(page, { results: results && { ...results, playersPending: true }, error, scroll: 0 });
+  drawSearchResults(page);
+  if (!results) return;
+
+  const players = await playersPromise;
+  if (request !== page.request) return;
+  page.results = { ...results, players: players ?? [], playersUnavailable: players === null };
+  drawSearchResults(page);
+}
+
+function drawSearchResults(page) {
+  // Une fiche ouverte entre-temps recouvre la recherche : le retour la redessinera.
+  const body = stack.at(-1) === page ? document.getElementById('fps-results') : null;
+  if (!body) return;
+  body.classList.remove('is-stale');
+  body.innerHTML = searchBodyHtml(page);
+  bindActivate(body, '[data-fps]', node => openSearchResult(page, node.dataset.fps, page.results?.[node.dataset.fps]?.[Number(node.dataset.index)]));
+}
+
+function openSearchResult(page, kind, item) {
+  if (!item) return;
+  const { groupId } = page;
+  page.scroll = document.getElementById('fp-page')?.scrollTop ?? 0;
+  if (kind === 'clubs') {
+    openClubPage({ groupId, teamId: item.id, teamName: item.name, compCode: item.compCode, competitionId: item.competitionId });
+  } else if (kind === 'players') openPlayerPage({ groupId, playerId: item.id, playerName: item.name });
+  else if (kind === 'matches') openMatchPage({ groupId, matchId: item.id });
+  else {
+    closeFootballPages();
+    if (kind === 'competitions') page.onCompetition(item.id);
+    else page.onMember(item.id);
+  }
 }
 
 /* ---------- Fiche joueur ---------- */

@@ -4,6 +4,8 @@ import {
   standings, kickoffClockParts, leagueDotHtml, parseKickoffDate, liveFollows, sameCompId,
 } from './api.js';
 
+import { checkLive, decorateLiveCards } from './liveWatch.js';
+
 const RESULT_LABELS = { exact: 'Score exact', diff: 'Bon écart', winner: 'Bon vainqueur', miss: 'Raté' };
 
 /** Détail du prono à partir des points quand l'API ne le donne pas (3 exact, 2 écart, 1 vainqueur). */
@@ -588,6 +590,8 @@ function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, option
 }
 
 function bindMatchesView(el, state, hooks, options, { scrollToFirstOpen }) {
+  decorateLiveCards(el);
+  if (el.querySelector('.match-card-live [data-live-scorers][hidden]')) checkLive();
   // Sur « Direct », les pastilles de championnat filtrent les matchs en cours (aucune = tous).
   const selectedComp = state.matchesTab === 'direct' ? state.liveComp : state.activeComp;
   document.querySelectorAll('.comp-grid .comp-pill[data-comp]').forEach(pill => {
@@ -740,9 +744,11 @@ function liveMatchCardHtml(m, logoMap, dataAttrs) {
       </div>
       ${teamClickableHtml(m.away_team_name, awayTeamId, m, 'away')}
     </div>
+    <div class="live-scorers" data-live-scorers hidden></div>
     <div class="live-progress" data-live-progress aria-hidden="true"><span style="width:${info.progress}%"></span></div>
     <div class="match-card-foot">
       ${pronoLine}
+      <span class="live-now" data-live-now hidden></span>
       <span class="live-ht" data-live-ht${htText ? '' : ' hidden'}>${escapeHtml(htText)}</span>
     </div>
   </div>`;
@@ -773,7 +779,8 @@ function patchLiveCard(card, m) {
   }
 
   const score = card.querySelector('[data-live-score]');
-  if (score) {
+  // Score inchangé : ne pas toucher au chiffre qu'un but est en train d'animer.
+  if (score && score.textContent !== `${m.home_score ?? '–'}:${m.away_score ?? '–'}`) {
     score.innerHTML = liveScoreHtml(m);
     score.setAttribute('aria-label', liveScoreAria(m));
   }
@@ -995,6 +1002,8 @@ async function refreshLiveScores() {
   liveRefreshBusy = true;
   try {
     const raw = await matches.list(ctx.state.group.id, matchesListParams(ctx.state));
+    // Avant de changer les scores affichés : c'est la veille qui anime un nouveau but.
+    if (ctx.el.querySelector('.match-card-live')) await checkLive();
     if (liveRefreshCtx !== ctx) return;
     const fresh = dedupeMatchesForDisplay(raw);
     const freshById = new Map(fresh.map(m => [m.id, m]));
@@ -1026,6 +1035,7 @@ async function refreshLiveScores() {
         const m = freshById.get(Number(card.dataset.match));
         if (m && isLiveMatch(m)) patchLiveCard(card, m);
       }
+      decorateLiveCards(ctx.el);
     };
 
     if (!needsRerender) {

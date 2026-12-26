@@ -87,7 +87,7 @@ function loadLiveSnapshot() {
 }
 
 /** Résultat de la promesse, ou null si elle échoue ou dépasse le délai. */
-async function withDeadline(promise, waitMs) {
+export async function withDeadline(promise, waitMs) {
   const pending = promise.catch(() => null);
   if (!waitMs) return pending;
   let timer;
