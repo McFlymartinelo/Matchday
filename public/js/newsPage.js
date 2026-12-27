@@ -1,5 +1,7 @@
 import { news, compColors, escapeHtml, sameCompId } from './api.js';
 import { NEWS_TABS, openNewsSources } from './newsSources.js';
+import { createNewsDesk } from './desktopNews.js';
+import { isDesktop, onDesktopChange } from './layout.js';
 
 const PAGE_SIZE = 40;
 const TUNE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
@@ -65,16 +67,51 @@ function visibleItems(items, competitions, selected) {
   return items.filter(item => !item.comps.length || item.comps.some(code => followed.has(code)));
 }
 
+const tabsHtml = (section) => NEWS_TABS.map(([id, label]) =>
+  `<button type="button" class="matches-tab${id === section ? ' active' : ''}" data-news-tab="${id}" aria-pressed="${id === section}">${label}</button>`).join('');
+const sourcesButton = `<button type="button" class="src-shortcut" data-open-sources aria-label="Choisir mes sources" title="Choisir mes sources">${TUNE}</button>`;
+
+/** Sur ordinateur, rubriques et sources vont dans la barre du haut. */
+function placeNewsTabs(section, onClick) {
+  const bar = document.querySelector('.app-top');
+  bar?.querySelector('.matches-tabs')?.remove();
+  if (!bar || !isDesktop()) return;
+  const tabs = document.createElement('div');
+  tabs.className = 'matches-tabs';
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Rubrique');
+  tabs.innerHTML = tabsHtml(section) + sourcesButton;
+  tabs.onclick = onClick;
+  bar.append(tabs);
+}
+
+/** Dernier affichage demandé : un chargement plus ancien s'efface devant lui. */
+let shownScreen = null;
+
+if (typeof document !== 'undefined') {
+  onDesktopChange(() => {
+    if (shownScreen?.el.isConnected) renderNews(shownScreen.el, shownScreen.state);
+  });
+}
+
 export async function renderNews(el, state) {
+  const screen = shownScreen = { el, state };
+  const desktop = isDesktop();
   const selected = state.competitions.find(c => sameCompId(c.id, state.newsComp)) ?? null;
   const compOf = (item) => selected ?? state.competitions.find(c => item.comps.includes(c.code));
   const section = state.newsTab;
   const isVideos = section === 'videos';
-  const head = `<h2 class="news-title">Actualité</h2>
-    <div class="news-bar"><div class="matches-tabs news-switch" role="group" aria-label="Rubrique">${NEWS_TABS.map(([id, label]) =>
-      `<button type="button" class="matches-tab${id === section ? ' active' : ''}" data-news-tab="${id}" aria-pressed="${id === section}">${label}</button>`).join('')}</div>
-      <button type="button" class="src-shortcut" data-open-sources aria-label="Choisir mes sources" title="Choisir mes sources">${TUNE}</button></div>`;
-  el.onclick = (e) => {
+  const head = desktop ? '' : `<h2 class="news-title">Actualité</h2>
+    <div class="news-bar"><div class="matches-tabs news-switch" role="group" aria-label="Rubrique">${tabsHtml(section)}</div>
+      ${sourcesButton}</div>`;
+  /** Rien à lister : le message et, s'il y en a un, son bouton. */
+  const showEmpty = (text, button = '') => {
+    el.innerHTML = desktop
+      ? `<div class="desk-empty"><h2>${text}</h2>${button.replace('matches-tab', 'desk-next')}</div>`
+      : `${head}<div class="section-card"><div class="empty-state">${text}
+      ${button ? `<div class="news-retry">${button}</div>` : ''}</div></div>`;
+  };
+  const onClick = (e) => {
     if (e.target.closest('[data-open-sources]')) {
       openNewsSources({ onSaved: () => { if (el.isConnected) renderNews(el, state); } });
       return;
@@ -83,9 +120,13 @@ export async function renderNews(el, state) {
     if (!tab || tab === state.newsTab) return;
     state.newsTab = tab;
     renderNews(el, state);
-    el.querySelector(`[data-news-tab="${tab}"]`)?.focus({ preventScroll: true });
+    document.querySelector(`[data-news-tab="${tab}"]`)?.focus({ preventScroll: true });
   };
-  el.innerHTML = head + skeletonHtml();
+  el.onclick = onClick;
+  placeNewsTabs(section, onClick);
+  el.classList.toggle('desk', desktop);
+  el.classList.toggle('is-news', desktop);
+  el.innerHTML = desktop ? '<div class="desk-empty" role="status"><p>Chargement des actus…</p></div>' : head + skeletonHtml();
 
   let data;
   let off;
@@ -95,12 +136,11 @@ export async function renderNews(el, state) {
       // Préférences illisibles : on montre tout plutôt que rien.
       news.sources().then(prefs => new Set(prefs.off), () => new Set()),
     ]);
-    if (state.newsTab !== section) return; // autre rubrique ouverte entre-temps
+    if (shownScreen !== screen) return; // autre affichage demandé entre-temps
   } catch (err) {
-    if (state.newsTab !== section) return;
-    el.innerHTML = `${head}<div class="section-card"><div class="empty-state">${escapeHtml(err.message)}
-      <div class="news-retry"><button type="button" class="matches-tab">Réessayer</button></div></div></div>`;
-    el.querySelector('.news-retry button').onclick = () => renderNews(el, state);
+    if (shownScreen !== screen) return;
+    showEmpty(escapeHtml(err.message), '<button type="button" class="matches-tab" data-news-retry>Réessayer</button>');
+    el.querySelector('[data-news-retry]').onclick = () => renderNews(el, state);
     return;
   }
 
@@ -108,8 +148,7 @@ export async function renderNews(el, state) {
   const sources = data.sources.filter(s => isOn(s.name));
   if (!sources.length) {
     const label = NEWS_TABS.find(([id]) => id === section)[1];
-    el.innerHTML = `${head}<div class="section-card"><div class="empty-state">Toutes les sources « ${label} » sont coupées.
-      <div class="news-retry"><button type="button" class="matches-tab" data-open-sources>Choisir mes sources</button></div></div></div>`;
+    showEmpty(`Toutes les sources «\u00a0${label}\u00a0» sont coupées.`, '<button type="button" class="matches-tab" data-open-sources>Choisir mes sources</button>');
     return;
   }
 
@@ -119,6 +158,20 @@ export async function renderNews(el, state) {
     ? `<p class="news-notice"><strong>${missing.join(', ')} ${missing.length > 1 ? 'ne répondent' : 'ne répond'} pas.</strong> Les autres sources restent affichées.</p>`
     : '';
 
+  if (!items.length && desktop) {
+    showEmpty(`${isVideos ? 'Pas de vidéo récente' : 'Pas d’actu récente'}${selected ? ` pour ${escapeHtml(selected.nom)}` : ''}.`);
+    return;
+  }
+  if (desktop) {
+    createNewsDesk({
+      el, items, isVideos, compOf, french: section === 'france',
+      tools: { dayLabel, timeOf, titleHtml, linkAttrs },
+      footHtml: missing.length
+        ? `${missing.join(', ')} ${missing.length > 1 ? 'ne répondent' : 'ne répond'} pas. Les autres sources restent affichées.`
+        : `Sources : ${sources.map(s => escapeHtml(s.name)).join(', ')}. Mis à jour à ${timeOf({ publishedAt: data.updatedAt })}.`,
+    });
+    return;
+  }
   if (!items.length) {
     el.innerHTML = `${head}${notice}<div class="section-card"><div class="empty-state">${isVideos ? 'Pas de vidéo récente' : 'Pas d’actu récente'}${selected ? ` pour ${escapeHtml(selected.nom)}` : ''}.</div></div>`;
     return;

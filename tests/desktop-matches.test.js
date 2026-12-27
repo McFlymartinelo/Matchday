@@ -167,3 +167,22 @@ test('les messages du chat se rangent par jour', () => {
   assert.equal(chatDate('2026-12-27 08:00:00').toISOString(), '2026-12-27T08:00:00.000Z');
   assert.equal(chatDate('?'), null);
 });
+
+const { clubsInTitle } = await import('../public/js/newsClubs.js');
+const { newsGrid } = await import('../public/js/desktopNews.js');
+
+test('les clubs cités dans un titre donnent les couleurs de l\'affiche', () => {
+  assert.deepEqual(clubsInTitle("Newcastle-Manchester City : l'OM attend"), [4, 12]);
+  assert.deepEqual(clubsInTitle('Barça : Laporta'), [44]);
+  assert.deepEqual(clubsInTitle('Paris FC : un renfort'), [108]);
+  assert.deepEqual(clubsInTitle('Real Sociedad - Real : le résumé'), [48, 57]);
+  assert.deepEqual(clubsInTitle('Inter Miami : Messi, une affaire internationale'), []);
+  assert.deepEqual(clubsInTitle('Mercato Inter : le PSG à l’affût'), [77, 114]);
+  assert.deepEqual(clubsInTitle('Nice goal for ROMA', { french: false }), [65]);
+});
+
+test('la frise des actus suit la taille de la fenêtre', () => {
+  assert.deepEqual(newsGrid(1836, 950, false), { cols: 6, rows: 2 });
+  assert.deepEqual(newsGrid(1116, 640, false), { cols: 4, rows: 1 });
+  assert.deepEqual(newsGrid(3356, 1310, true), { cols: 12, rows: 1 });
+});
