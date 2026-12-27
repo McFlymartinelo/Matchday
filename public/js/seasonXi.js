@@ -208,21 +208,9 @@ function renderSearchResults(results, draft, activeSlot, formationKey) {
   }).join('');
 }
 
-export async function renderSeasonXi(el, state) {
-  el.innerHTML = '<div class="empty-state">Chargement…</div>';
-
-  let data;
-  try {
-    data = await seasonXi.get(state.group.id);
-  } catch (err) {
-    el.innerHTML = `<div class="section-card"><div class="empty-state">${err.message}</div></div>`;
-    return;
-  }
-
-  let formation = data.formation ?? '433';
-  if (!FORMATIONS[formation]) formation = '433';
-
-  let draft = {};
+/** Réponse de l'API : tactique valide et joueurs rangés par poste. */
+function readXi(data) {
+  const formation = FORMATIONS[data.formation] ? data.formation : '433';
   const loaded = (data.players ?? []).map(p => ({
     player_id: p.player_id,
     player_name: p.player_name,
@@ -235,15 +223,32 @@ export async function renderSeasonXi(el, state) {
     comp_code: p.comp_code,
     comp_nom: p.comp_nom,
   }));
+  const placed = loaded.filter(p => p.slot_id);
+  const draft = placed.length
+    ? Object.fromEntries(placed.map(p => [p.slot_id, p]))
+    : assignLegacyPlayers(loaded, formation);
+  return { formation, draft };
+}
 
-  if (loaded.some(p => p.slot_id)) {
-    for (const p of loaded) {
-      if (p.slot_id) draft[p.slot_id] = p;
-    }
-  } else if (loaded.length) {
-    draft = assignLegacyPlayers(loaded, formation);
+/** Mon 11 à montrer hors de sa page (Profil sur ordinateur) : chaque poste, avec son joueur ou null. */
+export function xiLineup(data) {
+  const { formation, draft } = readXi(data);
+  const slots = getFormation(formation).slots.map(s => ({ ...s, roleLabel: posLabel(s.role), player: draft[s.id] ?? null }));
+  return { formation: getFormation(formation).label, slots, count: slots.filter(s => s.player).length, locked: !!data.isLocked };
+}
+
+export async function renderSeasonXi(el, state) {
+  el.innerHTML = '<div class="empty-state">Chargement…</div>';
+
+  let data;
+  try {
+    data = await seasonXi.get(state.group.id);
+  } catch (err) {
+    el.innerHTML = `<div class="section-card"><div class="empty-state">${err.message}</div></div>`;
+    return;
   }
 
+  let { formation, draft } = readXi(data);
   let activeSlot = null;
   const editable = !data.isLocked;
   const groupComps = state.competitions ?? [];

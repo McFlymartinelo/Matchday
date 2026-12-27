@@ -1,8 +1,12 @@
-import { auth, groups, news, standings, specialBets, showToast, compLogoHtml, escapeHtml } from './api.js';
+import { auth, groups, news, seasonXi, standings, specialBets, showToast, compLogoHtml, escapeHtml } from './api.js';
 import { getTheme, setTheme } from './theme.js';
 import { notificationsEnabled } from './notifications.js';
 import { openNewsSources, sourcesSummary } from './newsSources.js';
 import { menuIcon, userBadgeHtml } from './accountMenu.js';
+import { profileDeskHtml } from './desktopProfile.js';
+import { fitDeskNames } from './desktopMatches.js';
+import { xiLineup } from './seasonXi.js';
+import { isDesktop, onDesktopChange } from './layout.js';
 
 import { computeBadges, formatRankingExport } from './badges.js';
 
@@ -128,9 +132,28 @@ function detectInitialTab(currentAvatar) {
 
 
 
-export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
+/** Dernier affichage demandé : un chargement plus ancien s'efface devant lui. */
+let shownScreen = null;
 
-  el.innerHTML = '<div class="empty-state">Chargement…</div>';
+onDesktopChange(() => {
+  const { el, args } = shownScreen ?? {};
+  // Fenêtre « Avatar & couleur » ouverte : on ne la ferme pas sous les doigts.
+  if (el?.isConnected && !document.querySelector('#perso-modal:not(.hidden)')) renderProfile(...args);
+});
+// Le nom, en très grand sur ordinateur, se mesure : à refaire quand la place change.
+window.addEventListener('resize', () => {
+  if (shownScreen?.el.isConnected) fitDeskNames(shownScreen.el);
+});
+
+export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
+  const screen = shownScreen = { el, args: [el, state, renderApp, { onSeasonXi }] };
+  const desktop = isDesktop();
+  el.classList.toggle('desk', desktop);
+  el.classList.toggle('is-profile', desktop);
+
+  el.innerHTML = desktop ? '<div class="desk-empty" role="status"><p>Chargement du profil…</p></div>' : '<div class="empty-state">Chargement…</div>';
+  // Sur ordinateur, le terrain de Mon 11 est à l'écran.
+  const xiRequest = desktop ? seasonXi.get(state.group.id).catch(() => null) : null;
 
 
 
@@ -145,6 +168,7 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
   };
 
   let ranking = [];
+  let failed = false;
 
   // Clubs des avatars : chargés à part, le profil ne les attend pas (BSD peut être lent).
   // null = en cours, [] = indisponible.
@@ -177,6 +201,7 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
   } catch (err) {
 
     console.error('Profil:', err);
+    failed = true;
 
     showToast('Bilan indisponible — affichage partiel');
 
@@ -187,6 +212,9 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
   }
 
 
+
+  const xi = await xiRequest;
+  if (shownScreen !== screen || !el.isConnected) return;
 
   const badges = computeBadges({ ...bilan, rank: bilan.rank, memberCount: bilan.memberCount, xiPoints: bilan.xiPoints });
   const observer = !!bilan.excludeFromStandings;
@@ -204,7 +232,46 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
   let activeAvatarTab = detectInitialTab(selectedAvatar);
   let clubCompFilter = null;
 
-  el.innerHTML = `
+  const settingsHtml = `<button type="button" class="settings-row" data-open-perso>
+        <span class="settings-icon" id="settings-avatar">${userBadgeHtml(state.user)}</span>
+        <span class="settings-label">Avatar &amp; couleur</span>
+        ${CHEVRON_ICON}
+      </button>
+      <button type="button" class="settings-row" id="settings-notifications">
+        <span class="settings-icon">${BELL_ICON}</span>
+        <span class="settings-label">Rappels de match</span>
+        <span class="settings-value">${notificationsEnabled() ? 'Activés' : 'Désactivés'}</span>
+        ${CHEVRON_ICON}
+      </button>
+      <button type="button" class="settings-row" id="settings-news-sources">
+        <span class="settings-icon">${NEWS_ICON}</span>
+        <span class="settings-label">Sources d’actus</span>
+        <span class="settings-value" id="news-sources-value"></span>
+        ${CHEVRON_ICON}
+      </button>
+      <div class="settings-row is-static">
+        <span class="settings-icon">${menuIcon('theme')}</span>
+        <span class="settings-label">Thème</span>
+        <span class="seg" role="group" aria-label="Thème">
+          ${['light', 'dark'].map(v => `<button type="button" class="seg-option ${getTheme() === v ? 'active' : ''}" data-theme="${v}" aria-pressed="${getTheme() === v}">${v === 'light' ? 'Clair' : 'Sombre'}</button>`).join('')}
+        </span>
+      </div>
+      <button type="button" class="settings-row" id="copy-ranking">
+        <span class="settings-icon">${SHARE_ICON}</span>
+        <span class="settings-label">Copier le classement</span>
+        ${CHEVRON_ICON}
+      </button>
+      <button type="button" class="settings-row danger" id="settings-logout">
+        <span class="settings-icon">${menuIcon('logout')}</span>
+        <span class="settings-label">Se déconnecter</span>
+      </button>`;
+
+  el.innerHTML = desktop ? profileDeskHtml({
+    user: state.user, group: state.group, bilan, segments, badges, avg, observer, failed, settingsHtml,
+    lineup: xi && xiLineup(xi),
+    avatarHtml: `<div class="profile-avatar-lg ${isClubAvatar(selectedAvatar) ? 'profile-avatar-club' : ''}" id="profile-avatar-preview" style="background:${selectedColor}">
+      ${renderAvatarHtml(selectedAvatar, state.user.displayName, selectedColor)}</div>`,
+  }) : `
     <section class="profile-hero" aria-label="Mon profil">
       <div class="profile-hero-row">
         <div class="profile-avatar-wrap">
@@ -286,39 +353,7 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
     </div>
 
     <div class="section-card settings-card">
-      <button type="button" class="settings-row" data-open-perso>
-        <span class="settings-icon" id="settings-avatar">${userBadgeHtml(state.user)}</span>
-        <span class="settings-label">Avatar &amp; couleur</span>
-        ${CHEVRON_ICON}
-      </button>
-      <button type="button" class="settings-row" id="settings-notifications">
-        <span class="settings-icon">${BELL_ICON}</span>
-        <span class="settings-label">Rappels de match</span>
-        <span class="settings-value">${notificationsEnabled() ? 'Activés' : 'Désactivés'}</span>
-        ${CHEVRON_ICON}
-      </button>
-      <button type="button" class="settings-row" id="settings-news-sources">
-        <span class="settings-icon">${NEWS_ICON}</span>
-        <span class="settings-label">Sources d’actus</span>
-        <span class="settings-value" id="news-sources-value"></span>
-        ${CHEVRON_ICON}
-      </button>
-      <div class="settings-row is-static">
-        <span class="settings-icon">${menuIcon('theme')}</span>
-        <span class="settings-label">Thème</span>
-        <span class="seg" role="group" aria-label="Thème">
-          ${['light', 'dark'].map(v => `<button type="button" class="seg-option ${getTheme() === v ? 'active' : ''}" data-theme="${v}" aria-pressed="${getTheme() === v}">${v === 'light' ? 'Clair' : 'Sombre'}</button>`).join('')}
-        </span>
-      </div>
-      <button type="button" class="settings-row" id="copy-ranking">
-        <span class="settings-icon">${SHARE_ICON}</span>
-        <span class="settings-label">Copier le classement</span>
-        ${CHEVRON_ICON}
-      </button>
-      <button type="button" class="settings-row danger" id="settings-logout">
-        <span class="settings-icon">${menuIcon('logout')}</span>
-        <span class="settings-label">Se déconnecter</span>
-      </button>
+      ${settingsHtml}
     </div>
   `;
 
@@ -328,7 +363,9 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
   paintNewsSources();
   el.querySelector('#settings-news-sources').onclick = () => openNewsSources({ onSaved: paintNewsSources });
 
-  el.querySelector('#open-season-xi').onclick = () => onSeasonXi?.();
+  el.querySelectorAll('#open-season-xi, [data-open-xi]').forEach(btn => { btn.onclick = () => onSeasonXi?.(); });
+  fitDeskNames(el);
+  document.fonts?.ready.then(() => { if (el.isConnected) fitDeskNames(el); });
 
   // Feuille « Avatar & couleur » (une seule instance, attachée au body)
   document.getElementById('perso-modal')?.remove();
@@ -582,6 +619,7 @@ export async function renderProfile(el, state, renderApp, { onSeasonXi } = {}) {
     nameInput.classList.add('hidden');
     nameDisplay.classList.remove('hidden');
     nameText.textContent = state.user.displayName;
+    fitDeskNames(el);
   };
 
   nameInput.onblur = saveName;

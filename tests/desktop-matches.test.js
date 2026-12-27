@@ -186,3 +186,19 @@ test('la frise des actus suit la taille de la fenêtre', () => {
   assert.deepEqual(newsGrid(1116, 640, false), { cols: 4, rows: 1 });
   assert.deepEqual(newsGrid(3356, 1310, true), { cols: 12, rows: 1 });
 });
+
+const { lyingSlot } = await import('../public/js/desktopProfile.js');
+const { xiLineup } = await import('../public/js/seasonXi.js');
+
+test('Mon 11 se montre couché sur le Profil, postes vides compris', () => {
+  const player = (id, slot, position) => ({ player_id: id, player_name: `Joueur ${id}`, team_id: id, position, slot_id: slot });
+  const xi = xiLineup({ formation: '442', isLocked: 0, players: [player(1, 'gk', 'GK'), player(2, 'st1', 'FWD')] });
+  assert.deepEqual([xi.formation, xi.count, xi.slots.length, xi.locked], ['4-4-2', 2, 11, false]);
+  assert.equal(xi.slots.find(s => s.id === 'st1').player.player_id, 2);
+  assert.equal(xi.slots.find(s => s.id === 'st2').player, null);
+  // Anciennes équipes sans poste enregistré, ou tactique inconnue.
+  const old = xiLineup({ formation: '999', players: [player(3, null, 'GK')] });
+  assert.deepEqual([old.formation, old.slots[0].player.player_id], ['4-3-3', 3]);
+  assert.deepEqual(lyingSlot({ x: 50, y: 90 }), { left: 5.5, top: 49 });
+  assert.ok(xi.slots.slice(1).every(s => lyingSlot(s).left >= 17 && lyingSlot(s).left <= 84));
+});
