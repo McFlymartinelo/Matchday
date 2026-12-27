@@ -598,9 +598,9 @@ function bindActivate(root, selector, fn) {
 /* ---------- Page match ---------- */
 
 /** @param {{groupId:number, matchId:number}} opts */
-export function openMatchPage({ groupId, matchId }) {
+export function openMatchPage({ groupId, matchId, tab = null }) {
   if (!matchId) return;
-  push({ type: 'match', groupId, matchId, tab: null, detail: null, tabs: {} });
+  push({ type: 'match', groupId, matchId, tab, detail: null, tabs: {} });
 }
 
 function matchPhase(m) {

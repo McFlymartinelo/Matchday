@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// Les modules d'interface lisent ces objets dès leur chargement.
+globalThis.window ??= { matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {} };
+globalThis.document ??= { addEventListener() {}, documentElement: { dataset: {} } };
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+
+const { provisionalPoints, pickWall, limitDays, pickStrip, groupByKickoff, nextToPredict, raceGroups, raceLanes } = await import('../public/js/desktopMatches.js');
+const { scorePrediction } = await import('../server/lib/scoring.js');
+const { clubColor, inkOn } = await import('../public/js/clubColors.js');
+
+const NOW = Date.parse('2026-12-26T17:00:00Z');
+const match = (id, kickoff, extra = {}) => ({
+  id, kickoff_at: kickoff, competition_id: 2, season: '2026-2027', matchday: 17, isLocked: false, prediction: null, ...extra,
+});
+
+test('la frise garde les matchs récents de la journée, pas un report ancien', () => {
+  const list = [
+    match(1, '2026-12-26T20:00:00Z'),
+    match(2, '2026-12-26T12:30:00Z', { isLocked: true }),
+    match(3, '2026-11-01T12:30:00Z', { isLocked: true }),
+    match(4, '2026-12-26T12:30:00Z', { isLocked: true, matchday: 16 }),
+    match(5, '2027-01-05T20:00:00Z', { matchday: 18 }),
+  ];
+  const ids = opts => pickStrip(list, new Set([1]), { now: NOW, ...opts }).map(m => m.id);
+  assert.deepEqual(ids(), [2, 1]);
+  assert.deepEqual(ids({ minSize: 20 }), [2, 1, 5]);
+  assert.deepEqual(ids({ keepId: 5 }), [2, 1, 5]);
+});
+
+test('sans championnat choisi, la frise se limite aux prochains jours de match', () => {
+  const list = [
+    match(1, '2026-12-25T20:00:00Z', { isLocked: true }), // hier
+    match(2, '2026-12-26T12:30:00Z', { isLocked: true }), // plus tôt aujourd'hui
+    match(3, '2026-12-26T20:00:00Z'),
+    match(4, '2026-12-26T23:30:00Z'), // le 27 à Paris
+    match(5, '2026-12-29T20:00:00Z'),
+    match(6, '2027-01-02T20:00:00Z'),
+    match(7, '2027-01-03T20:00:00Z'),
+  ];
+  const ids = opts => limitDays(list, { days: 3, now: NOW, ...opts }).map(m => m.id);
+  assert.deepEqual(ids(), [2, 3, 4, 5]);
+  assert.deepEqual(ids({ days: 4 }), [2, 3, 4, 5, 6]);
+  assert.deepEqual(ids({ minSize: 5 }), [2, 3, 4, 5, 6]);
+  assert.deepEqual(ids({ keepId: 7 }), [2, 3, 4, 5, 7]);
+  // Coup d'envoi avant minuit : le match en cours reste.
+  assert.deepEqual(ids({ now: Date.parse('2026-12-25T23:30:00Z') }), [1, 2, 3, 4, 5]);
+});
+
+test('les jours et les heures suivent Paris', () => {
+  const days = groupByKickoff([
+    match(1, '2026-12-26T15:00:00Z'), match(2, '2026-12-26T15:00:00Z'), match(3, '2026-12-26T23:30:00Z'),
+  ]);
+  assert.deepEqual(days.map(d => [d.key, d.slots.map(s => [s.time, s.matches.length])]), [
+    ['2026-12-26', [['16:00', 2]]],
+    ['2026-12-27', [['00:30', 1]]],
+  ]);
+});
+
+test('le match suivant saute les matchs fermés ou pronostiqués, puis reprend au début', () => {
+  const strip = [
+    match(1, ''), match(2, '', { prediction: { home_score: 0, away_score: 0 } }), match(3, '', { isLocked: true }), match(4, ''),
+  ];
+  assert.equal(nextToPredict(strip, 1).id, 4);
+  assert.equal(nextToPredict(strip, 4).id, 1);
+  assert.equal(nextToPredict(strip, null).id, 1);
+  assert.equal(nextToPredict([strip[1], strip[2]], 2), null);
+});
+
+test('la course regroupe les égalités et montre toujours le joueur connecté', () => {
+  const rows = [['Karim', 82], ['Hugo', 82], ['Léa', 80], ['Tom', 0]]
+    .map(([displayName, totalPoints], i) => ({ userId: i + 1, displayName, totalPoints }));
+  const groups = raceGroups(rows, 2);
+  assert.deepEqual(groups.map(g => [g.label, g.points, g.mine]), [['Hugo, Karim', 82, true], ['Léa', 80, false], ['Tom', 0, false]]);
+  const lanes = raceLanes(groups, 400);
+  assert.equal(lanes[0].lane, 'up');
+  assert.equal(lanes[1].lane, 'down');
+  assert.equal(raceGroups([{ userId: 1, displayName: 'A', totalPoints: 0 }], 1)[0].x, 0);
+});
+
+test('les points provisoires du Direct suivent le barème du serveur', () => {
+  const scoring = { exact: 5, diff: 3, winner: 1 };
+  for (let n = 0; n < 256; n++) {
+    const [h, a, home, away] = [n & 3, (n >> 2) & 3, (n >> 4) & 3, n >> 6];
+    assert.equal(
+      provisionalPoints({ home_score: h, away_score: a }, home, away, scoring),
+      scorePrediction(h, a, home, away, scoring).points,
+      `${h}-${a} pour ${home}-${away}`,
+    );
+  }
+});
+
+test('en ultrawide, le match choisi est toujours parmi les affiches', () => {
+  const live = [1, 2, 3, 4, 5, 6].map(id => match(id, ''));
+  const ids = (list, selected) => pickWall(list, selected).map(m => m.id);
+  assert.deepEqual(ids(live, live[1]), [1, 2, 3, 4]);
+  assert.deepEqual(ids(live, live[5]), [1, 2, 3, 6]);
+  const finished = match(9, '');
+  assert.deepEqual(ids(live.slice(0, 2), finished), [1, 2, 9]);
+});
+
+test('club inconnu : teinte neutre, texte toujours lisible', () => {
+  assert.match(clubColor(999999), /^#[0-9A-F]{6}$/i);
+  assert.equal(inkOn('#FFCD00'), '#0B1524');
+  assert.equal(inkOn('#132257'), '#FFFFFF');
+});

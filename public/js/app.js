@@ -651,6 +651,8 @@ function onNavScroll() {
 }
 
 window.addEventListener('scroll', onNavScroll, { passive: true });
+// La hauteur de la barre bouge après le rendu (polices, logos, onglets) : on la suit.
+const appTopObserver = new ResizeObserver(syncAppTopOffset);
 
 function syncAppTopOffset() {
   const bar = document.querySelector('.app-top');
@@ -683,6 +685,8 @@ async function renderApp() {
     </button>` : ''}
     <div id="screen-content" class="screen-${state.screen}"></div>
   </div>${navHtml()}`;
+  appTopObserver.disconnect();
+  appTopObserver.observe(document.querySelector('.app-top'));
   syncAppTopOffset();
 
   document.querySelectorAll('[data-nav]').forEach(btn => {

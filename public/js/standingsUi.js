@@ -783,7 +783,7 @@ export function compPillsHtml(state) {
   else if (state.screen === 'matches' && state.matchesTab === 'direct') selected = state.liveComp;
   return `<div class="comp-grid">${state.competitions.map(c => {
     const active = selected != null && sameCompId(c.id, selected) ? 'active' : '';
-    return `<button class="comp-pill ${active}" data-comp="${c.id}" aria-pressed="${active ? 'true' : 'false'}">
+    return `<button class="comp-pill ${active}" data-comp="${c.id}" title="${escapeHtml(c.nom)}" aria-pressed="${active ? 'true' : 'false'}">
       ${compLogoHtml(c, 'comp-pill-logo')} ${c.nom}
     </button>`;
   }).join('')}</div>`;

@@ -56,6 +56,8 @@ function progressHtml(filled, open) {
 import { renderAvatarHtml } from './avatars.js';
 import { configureFootballPages, openMatchPage, closeFootballPages } from './footballPages.js';
 import { tapClub, closeClubSheet } from './clubSheet.js';
+import { createDesk, resetDesk, pickStrip, WIDE_STRIP_SIZE } from './desktopMatches.js';
+import { isDesktop, isUltrawide, onDesktopChange } from './layout.js';
 
 const pendingPredictions = new Map();
 const standingsCache = new Map();
@@ -66,6 +68,8 @@ let liveRefreshCtx = null;
 let liveRefreshBusy = false;
 /** Badge « À pronostiquer » du dernier rendu, réaffiché sur l'onglet « Direct ». */
 let lastPendingCount = 0;
+/** Vue grand écran (affiche et frise) de l'onglet « À pronostiquer », sinon null. */
+let desk = null;
 let ui = { setActiveComp: () => {}, renderApp: async () => {} };
 
 const LIVE_REFRESH_MS = 30000;
@@ -80,6 +84,13 @@ export function resetMatchesUi() {
   closeFootballPages();
   stopMatchLockRefresh();
   stopLiveRefresh();
+  closeDesk();
+  resetDesk();
+}
+
+function closeDesk() {
+  desk?.destroy();
+  desk = null;
 }
 
 function matchdayHeading(compCode, md, sectionMatches) {
@@ -115,6 +126,7 @@ function resolveBsdTeamId(match, side, logoMap) {
 }
 
 function scrollToMatchCard(matchId) {
+  if (desk?.select(matchId)) return true;
   const card = document.querySelector(`.match-card[data-match="${matchId}"]`);
   if (!card) return false;
   card.classList.add('match-card-highlight');
@@ -394,6 +406,7 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
   autoSaveTimers.clear();
   stopMatchLockRefresh();
   stopLiveRefresh();
+  closeDesk();
   el.innerHTML = '<div class="empty-state">Chargement…</div>';
   try {
     const pendingScrollId = state.scrollToMatchId;
@@ -481,6 +494,11 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
     lastPendingCount = totalPending;
     const tabsHtml = matchesTabsHtml(state, totalPending, liveTotal);
 
+    if (state.matchesTab === 'pronostiquer' && relevantPronoIds.size > 0 && isDesktop()) {
+      renderDesk(el, state, hooks, options, { matchList, relevantIds: relevantPronoIds, logoMap, tabsHtml });
+      return;
+    }
+
     let bannerHtml = '';
     if (state.matchesTab === 'pronostiquer' && totalOpen > 0) {
       bannerHtml = progressHtml(totalFilled, totalOpen);
@@ -523,6 +541,73 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
   }
 }
 
+/** Grand écran : l'affiche et la frise remplacent la liste de cartes. */
+function renderDesk(el, state, hooks, options, { matchList, relevantIds, logoMap, tabsHtml }) {
+  const list = pickStrip(matchList, relevantIds, {
+    minSize: isUltrawide() ? WIDE_STRIP_SIZE : 0,
+    keepId: state.scrollToMatchId,
+  });
+  desk = createDesk({
+    el, state, list, limited: !state.activeComp, relevantIds, logoMap, tabsHtml,
+    tools: deskTools(state),
+  });
+  bindMatchesView(el, state, hooks, options, { scrollToFirstOpen: false });
+}
+
+/** Ce que l'affiche emprunte aux cartes de match. */
+function deskTools(state) {
+  return {
+    teamId: resolveBsdTeamId,
+    isLive: isLiveMatch,
+    isFinished: isFinishedMatch,
+    minute: m => livePeriodInfo(m).minuteLabel,
+    liveStatusHtml: deskLiveStatusHtml,
+    liveCenterHtml: deskLiveHtml,
+    patchLive: patchLiveCard,
+    resultChip: resultChipHtml,
+    followButton: followButtonHtml,
+    infoButton: matchInfoButtonHtml,
+    loadStanding,
+    openPronos: matchId => openMatchPage({ groupId: state.group.id, matchId, tab: 'pronos' }),
+    onPending: (n) => { lastPendingCount = n; },
+    bind: (root) => {
+      bindScoreInputs(root, state);
+      bindTeamSheetClicks(root, state);
+      decorateLiveCards(root);
+    },
+  };
+}
+
+function deskLiveStatusHtml(m) {
+  const info = livePeriodInfo(m);
+  return `<div class="live-status">
+      <span class="live-pill${info.isBreak ? ' is-break' : ''}" data-live-pill><span class="live-dot"></span><span data-live-pill-text>${info.isBreak ? 'Mi-temps' : 'En direct'}</span></span>
+      <span class="live-clock" data-live-clock${info.minuteLabel ? '' : ' hidden'}>${escapeHtml(info.minuteLabel)}</span>
+    </div>`;
+}
+
+function deskLiveHtml(m) {
+  return `<div class="desk-score" data-live-score aria-label="${escapeHtml(liveScoreAria(m))}">${liveScoreHtml(m)}</div>
+    <div class="live-scorers" data-live-scorers hidden></div>
+    <span class="live-now" data-live-now hidden></span>`;
+}
+
+function bindScoreInputs(root, state) {
+  root.querySelectorAll('.score-pill input').forEach(input => {
+    input.addEventListener('input', e => onScoreInput(e, state));
+    input.addEventListener('change', e => onScoreInput(e, state));
+  });
+}
+
+/** Sur ordinateur, les onglets rejoignent la barre du haut : tout tient sur une ligne. */
+function placeMatchesTabs(el) {
+  const bar = document.querySelector('.app-top');
+  const tabs = el.querySelector('.matches-tabs');
+  if (!bar || !tabs) return;
+  bar.querySelector('.matches-tabs')?.remove();
+  if (isDesktop()) bar.append(tabs);
+}
+
 function matchesListParams(state) {
   if (state.matchesTab === 'direct') return { window: 'live' };
   return state.activeComp ? { competitionId: state.activeComp } : {};
@@ -554,6 +639,34 @@ function directTabMatches(state, list) {
     && (state.liveComp == null || sameCompId(m.competition_id, state.liveComp)));
 }
 
+/** Grand écran : les matchs en cours, puis ceux qui viennent de finir. */
+function directDeskMatches(state, list) {
+  return list.filter(m => (isLiveMatch(m) || isFinishedMatch(m))
+    && (state.liveComp == null || sameCompId(m.competition_id, state.liveComp)));
+}
+
+/** Change quand un match commence, finit ou disparaît, tous championnats confondus. */
+function directKey(state, list) {
+  return [directDeskMatches(state, list), list.filter(isLiveMatch)]
+    .map(ms => ms.map(m => Number(m.id)).sort((a, b) => a - b).join(',')).join('|');
+}
+
+function renderDirectDesk(el, state, hooks, matchList, logoMap, liveTotal, options) {
+  const comp = state.liveComp == null ? null : findCompetition(state.competitions, state.liveComp);
+  const next = matchList.find(m => !m.isLocked && (comp == null || sameCompId(m.competition_id, state.liveComp)));
+  const clock = next && formatKickoffLabel(next.kickoff_at);
+  desk = createDesk({
+    el, state, logoMap, direct: true,
+    list: directDeskMatches(state, matchList),
+    tabsHtml: matchesTabsHtml(state, lastPendingCount, liveTotal),
+    emptyHtml: `<h2>Aucun match en direct${comp ? ` en ${escapeHtml(comp.nom ?? comp.code ?? '')}` : ''}</h2>
+      <p>${clock ? `Prochain coup d'envoi : ${escapeHtml(displayTeamName(next.home_team_name))} – ${escapeHtml(displayTeamName(next.away_team_name))}, ${clock}` : "Les matchs apparaissent ici dès le coup d'envoi."}</p>`,
+    tools: deskTools(state),
+  });
+  bindMatchesView(el, state, hooks, options, { scrollToFirstOpen: false });
+  liveRefreshCtx.deskKey = directKey(state, matchList);
+}
+
 function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, options) {
   const bySection = {};
   for (const m of directTabMatches(state, matchList)) {
@@ -561,6 +674,11 @@ function renderDirectTab(el, state, hooks, matchList, logoMap, liveTotal, option
     const key = `${s}|${m.matchday ?? '?'}|${m.competition_id}`;
     (bySection[key] ??= []).push(m);
   }
+  if (isDesktop()) {
+    renderDirectDesk(el, state, hooks, matchList, logoMap, liveTotal, options);
+    return;
+  }
+
   const compOrder = new Map(state.competitions.map((c, i) => [Number(c.id), i]));
   const firstKickoff = ms => Math.min(...ms.map(m => parseKickoffDate(m.kickoff_at)?.getTime() ?? Infinity));
   const sections = Object.entries(bySection).sort(([, a], [, b]) => {
@@ -610,15 +728,16 @@ function bindMatchesView(el, state, hooks, options, { scrollToFirstOpen }) {
     });
   });
 
-  el.querySelectorAll('.score-pill input').forEach(input => {
-    input.addEventListener('input', e => onScoreInput(e, state));
-    input.addEventListener('change', e => onScoreInput(e, state));
-  });
+  placeMatchesTabs(el);
 
-  el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
+  // Sur grand écran, l'affiche et la frise branchent elles-mêmes leurs cartes à chaque dessin.
+  if (!desk) {
+    bindScoreInputs(el, state);
+    el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
+    bindTeamSheetClicks(el, state);
+    fitTeamNames(el);
+  }
   configurePages(state);
-  bindTeamSheetClicks(el, state);
-  fitTeamNames(el);
 
   startMatchLockRefresh(state);
   startLiveRefresh(el, state, hooks);
@@ -896,6 +1015,10 @@ function lockMatchCard(card, state) {
   const matchId = Number(card.dataset.match);
   clearAutoSaveTimer(matchId);
   pendingPredictions.delete(matchId);
+  if (desk?.has(matchId)) {
+    desk.lock(matchId);
+    return;
+  }
   card.dataset.locked = '1';
   card.classList.add('match-card-locked');
   card.classList.remove('match-card-dirty');
@@ -997,7 +1120,7 @@ async function refreshLiveScores() {
   }
   // « Direct » interroge toujours : un match qui commence doit apparaître même si la liste est vide.
   const isDirect = ctx.state.matchesTab === 'direct';
-  if (!isDirect && !needsLivePolling(ctx.el)) return;
+  if (!isDirect && !(desk ? desk.needsPolling() : needsLivePolling(ctx.el))) return;
 
   liveRefreshBusy = true;
   try {
@@ -1006,6 +1129,18 @@ async function refreshLiveScores() {
     if (ctx.el.querySelector('.match-card-live')) await checkLive();
     if (liveRefreshCtx !== ctx) return;
     const fresh = dedupeMatchesForDisplay(raw);
+    if (desk) {
+      // Direct : un match commence, finit ou sort de la liste.
+      const directChanged = isDirect && (ctx.deskKey !== directKey(ctx.state, fresh));
+      const ended = desk.sync(fresh, id => pendingPredictions.has(id) || autoSaveTimers.has(id));
+      decorateLiveCards(ctx.el);
+      // Un match fini change les points et, parfois, la journée à pronostiquer.
+      if ((isDirect ? directChanged : ended) && canRerenderMatches(ctx.el)) {
+        stopLiveRefresh();
+        await renderMatches(ctx.el, ctx.state, ctx.hooks, { background: true });
+      }
+      return;
+    }
     const freshById = new Map(fresh.map(m => [m.id, m]));
     const cards = [...ctx.el.querySelectorAll('.match-card[data-match]')];
     let needsRerender = false;
@@ -1014,7 +1149,7 @@ async function refreshLiveScores() {
       // Rafraîchir dès que l'ensemble des matchs en cours change (début ou fin de match).
       const shownIds = cards.map(c => Number(c.dataset.match)).sort((a, b) => a - b).join(',');
       const liveIds = directTabMatches(ctx.state, fresh).map(m => Number(m.id)).sort((a, b) => a - b).join(',');
-      const liveTotalShown = Number(ctx.el.querySelector('.matches-tab-live .matches-tab-badge')?.textContent ?? 0);
+      const liveTotalShown = Number(document.querySelector('.matches-tab-live .matches-tab-badge')?.textContent ?? 0);
       if (shownIds !== liveIds || liveTotalShown !== fresh.filter(isLiveMatch).length) needsRerender = true;
     }
 
@@ -1054,6 +1189,13 @@ async function refreshLiveScores() {
 }
 
 if (typeof document !== 'undefined') {
+  // Fenêtre élargie ou réduite : on passe d'une mise en page à l'autre, sauf saisie en cours.
+  onDesktopChange(() => {
+    const ctx = liveRefreshCtx;
+    if (ctx?.el.isConnected && canRerenderMatches(ctx.el)) {
+      renderMatches(ctx.el, ctx.state, ctx.hooks, { background: true });
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshLiveScores().catch(() => {});
   });
@@ -1080,10 +1222,15 @@ function onScoreInput(e, state) {
     return;
   }
 
+  // « change » suit « input » à la sortie du champ : rien de neuf à enregistrer.
+  if (desk && !pendingPredictions.has(matchId)
+    && homeRaw === card.dataset.homeScore && awayRaw === card.dataset.awayScore) return;
+
   pendingPredictions.set(matchId, {
     home: Number(homeRaw),
     away: Number(awayRaw),
   });
+  desk?.setPrediction(matchId, { home: Number(homeRaw), away: Number(awayRaw) });
   card.classList.add('match-card-dirty');
   refreshCardScoreStyle(card);
   scheduleAutoSave(matchId, card, state);
@@ -1113,8 +1260,19 @@ async function saveMatchPrediction(matchId, card, state, { quiet = false } = {})
     return true;
   } catch (err) {
     showToast(err.message, 'error');
+    // La frise ne doit pas annoncer un prono que le serveur a refusé.
+    if (desk?.has(matchId)) {
+      const { homeScore, awayScore } = card.dataset;
+      desk.setPrediction(matchId, homeScore !== '' && awayScore !== '' ? { home: Number(homeScore), away: Number(awayScore) } : null);
+    }
     return false;
   }
+}
+
+/** Texte au repos sous le score ; l'affiche se passe de l'invitation à jouer. */
+function idleBottomText(card) {
+  if (!card.matches('.desk-slab')) return 'à toi de jouer';
+  return card.dataset.homeScore !== '' && card.dataset.awayScore !== '' ? 'enregistré ✓' : '';
 }
 
 function refreshCardScoreStyle(card) {
@@ -1132,7 +1290,7 @@ function refreshCardScoreStyle(card) {
   if (bottom && bottom.classList.contains('open')) {
     if (pending != null) bottom.textContent = 'enregistrement…';
     else if (hasSaved) bottom.textContent = 'enregistré ✓';
-    else bottom.textContent = 'à toi de jouer';
+    else bottom.textContent = idleBottomText(card);
   }
 }
 
@@ -1151,13 +1309,15 @@ function markCardSaved(card, scores = null) {
     bottom.textContent = 'enregistré ✓';
     setTimeout(() => {
       if (!pendingPredictions.has(matchId) && bottom.classList.contains('open') && !isCardLocked(card)) {
-        bottom.textContent = 'à toi de jouer';
+        bottom.textContent = idleBottomText(card);
       }
     }, 1800);
   }
 }
 
 function advanceToNextPrediction(currentCard) {
+  // Au clavier, on est souvent déjà sur le match suivant quand l'enregistrement aboutit.
+  if (desk && !currentCard.contains(document.activeElement)) return;
   const allCards = [...document.querySelectorAll('.match-card:not(.match-card-locked)')];
   const idx = allCards.indexOf(currentCard);
   if (idx === -1) return;

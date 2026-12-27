@@ -216,7 +216,7 @@ router.get('/:groupId/matches/:matchId/predictions', authRequired, groupMemberRe
   }
 
   const predictions = await all(
-    `SELECT p.home_score, p.away_score, p.points, p.points_detail, u.display_name, u.avatar
+    `SELECT p.user_id, p.home_score, p.away_score, p.points, p.points_detail, u.display_name, u.avatar
      FROM predictions p
      JOIN users u ON u.id = p.user_id
      WHERE p.group_id = ? AND p.match_id = ?
@@ -224,7 +224,12 @@ router.get('/:groupId/matches/:matchId/predictions', authRequired, groupMemberRe
     [req.groupId, matchId]
   );
 
-  res.json({ predictions });
+  // Barème du groupe : l'onglet Direct calcule les points provisoires à chaque but.
+  const group = await get('SELECT scoring_exact, scoring_diff, scoring_winner FROM groups WHERE id = ?', [req.groupId]);
+  res.json({
+    predictions,
+    scoring: { exact: group.scoring_exact, diff: group.scoring_diff, winner: group.scoring_winner },
+  });
 });
 
 router.post('/:groupId/recalculate', authRequired, groupAdminRequired, async (req, res) => {
