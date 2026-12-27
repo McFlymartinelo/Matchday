@@ -428,6 +428,39 @@ export async function sendTestPushFromApp() {
   }
 }
 
+/** Aperçu réservé à la préprod et au local : inutile aux joueurs. */
+function canPreviewGoal() {
+  return /^(preprod\.|localhost$|127\.0\.0\.1$)/.test(location.hostname);
+}
+
+/** Affiche la notification « But » d'exemple, dessinée par le service worker comme un vrai push. */
+async function previewGoalNotification() {
+  const ctx = detectPushContext();
+  if (ctx.reason !== 'ok') {
+    showToast(PUSH_SHORT_REASON[ctx.reason] || pushUnavailableMessage(ctx));
+    return;
+  }
+  if (await Notification.requestPermission() !== 'granted') {
+    showToast('Autorise les notifications de Matchday puis réessaie');
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  reg.active.postMessage({
+    type: 'MATCHDAY_PREVIEW',
+    payload: {
+      title: 'NEW 1–2 MCI',
+      body: '⚽ Haaland 43’ · prono 1–3 jouable',
+      icon: teamLogoUrl(12),
+      image: '/icons/notif-test-but.png',
+      actions: [{ action: 'match', title: 'Voir le match' }],
+      tag: 'preview-goal',
+      renotify: true,
+      url: '/?screen=matches',
+    },
+  });
+  showToast('Notif « But » envoyée');
+}
+
 export function setupPushMessageListener(onPush, onNav) {
   registerPushHandlers({ onPush, onNav });
 }
@@ -578,6 +611,7 @@ function diagnosticHtml(status) {
       <div>Abonnement push : <b>${status.subscription ? 'oui' : 'non'}</b></div>
       <div>Serveur (VAPID) : <b>${status.vapidConfigured ? 'ok' : 'manquant'}</b></div>
       <div>Contexte : ${escapeText(context)}</div>
+      ${canPreviewGoal() ? '<button type="button" class="rem-link" id="notif-preview-goal">Tester la notif « But »</button>' : ''}
       ${status.enabled ? '<button type="button" class="rem-link" id="notif-off">Désactiver sur cet appareil</button>' : ''}
     </div>
   </details>`;
@@ -769,6 +803,9 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFoll
       await sendTestPushFromApp();
       const { demoReminder } = await import('./reminders.js');
       demoReminder(onEnabled);
+    });
+    body.querySelector('#notif-preview-goal')?.addEventListener('click', () => {
+      previewGoalNotification().catch(err => showToast(err.message || 'Test impossible'));
     });
     body.querySelector('#notif-off')?.addEventListener('click', async () => {
       await disablePushNotifications();

@@ -1,4 +1,4 @@
-const CACHE = 'matchday-v27';
+const CACHE = 'matchday-v28';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -75,8 +75,14 @@ async function notifyClients(payload) {
 
 async function showMatchdayNotification(data) {
   const path = data.url ?? '/?screen=matches';
+  // Android n'affiche que deux boutons ; iOS ignore l'image et les boutons.
+  const actions = (data.actions ?? []).slice(0, 2);
   await self.registration.showNotification(data.title, {
     body: data.body,
+    // Sans image, Android affiche un rond gris avec l'initiale du site.
+    icon: data.icon ?? '/icons/icon-192.png',
+    ...(data.image ? { image: data.image } : {}),
+    ...(actions.length ? { actions: actions.map(({ action, title }) => ({ action, title })) } : {}),
     tag: data.tag ?? `matchday-${Date.now()}`,
     // Alertes en direct : même tag par match, mais chaque but doit sonner.
     renotify: Boolean(data.renotify && data.tag),
@@ -85,6 +91,7 @@ async function showMatchdayNotification(data) {
       matchId: data.matchId ?? null,
       groupId: data.groupId ?? null,
       competitionId: data.competitionId ?? null,
+      actionUrls: Object.fromEntries(actions.filter(a => a.url).map(a => [a.action, a.url])),
     },
   });
 }
@@ -106,6 +113,12 @@ self.addEventListener('push', (e) => {
   );
 });
 
+/** Aperçu demandé par la page (préprod) : même affichage qu'un vrai push, sans clé VAPID. */
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'MATCHDAY_PREVIEW' || !e.data.payload) return;
+  e.waitUntil(showMatchdayNotification(e.data.payload));
+});
+
 self.addEventListener('pushsubscriptionchange', (e) => {
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
@@ -120,9 +133,11 @@ self.addEventListener('pushsubscriptionchange', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const data = e.notification.data ?? {};
-  const path = data.url ?? '/?screen=matches';
-  const payload = { ...data, url: path };
+  const { actionUrls, ...data } = e.notification.data ?? {};
+  const actionUrl = e.action ? actionUrls?.[e.action] : null;
+  const path = actionUrl ?? data.url ?? '/?screen=matches';
+  // Un bouton avec sa propre adresse ne doit pas ramener au match.
+  const payload = actionUrl ? { url: path } : { ...data, url: path };
 
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
