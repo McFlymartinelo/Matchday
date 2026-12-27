@@ -105,3 +105,30 @@ test('club inconnu : teinte neutre, texte toujours lisible', () => {
   assert.equal(inkOn('#FFCD00'), '#0B1524');
   assert.equal(inkOn('#132257'), '#FFFFFF');
 });
+
+const { pointStacks, slotCount, currentRound } = await import('../public/js/leagueData.js');
+
+test('la course aux points empile les clubs à égalité par quatre', () => {
+  const rows = [...Array.from({ length: 5 }, (_, i) => ({ team_name: `Club ${i}`, points: 10 })), { team_name: 'Dernier', points: 0 }];
+  const [last, tied] = pointStacks(rows);
+  assert.deepEqual([last.points, last.x, tied.points, tied.x], [0, 0, 10, 1]);
+  assert.deepEqual(tied.clubs.map(c => [c.level, c.shift]), [[0, -0.5], [1, -0.5], [2, -0.5], [3, -0.5], [0, 0.5]]);
+  // 10 points d'écart, une pile face à deux : un écusson et demi de large, sur 1 intervalle.
+  assert.equal(slotCount([last, tied]), 1.5);
+  assert.equal(slotCount([tied]), 1);
+  // Début de saison : tout le monde à zéro, au milieu.
+  assert.equal(pointStacks([{ points: 0 }, { points: 0 }])[0].x, 0.5);
+});
+
+test('la journée affichée est celle en cours, sans se laisser tromper par un report', () => {
+  const list = [
+    match(1, '2026-12-26T12:30:00Z', { status: 'finished', isLocked: true }),
+    match(2, '2026-12-26T20:00:00Z'),
+    match(3, '2026-12-26T18:00:00Z', { matchday: 9, status: 'postponed' }),
+    match(4, '2027-01-05T20:00:00Z', { matchday: 18 }),
+  ];
+  const round = currentRound(list, NOW);
+  assert.equal(round.matchday, 17);
+  assert.deepEqual(round.matches.map(m => m.id), [1, 2]);
+  assert.deepEqual(currentRound([list[0]], NOW).matches, []);
+});

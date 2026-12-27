@@ -1,10 +1,15 @@
 import { standings, teamCrest, leagueDotHtml, compLogoHtml, showToast, buildTeamLogoMap, normTeamName, compId, sameCompId, escapeHtml, displayTeamName } from './api.js';
 import { openMatchPage } from './footballPages.js';
 import { onLiveUpdate } from './liveWatch.js';
+import { createLeagueDesk } from './desktopLeagues.js';
+import { isDesktop, onDesktopChange } from './layout.js';
 
 /** Choix de l'utilisateur, gardé d'une ligue à l'autre. */
 let showLive = true;
 let stopLiveUpdates = null;
+let leagueDesk = null;
+/** Écran affiché, pour changer de mise en page avec la fenêtre. */
+let shownScreen = null;
 
 const ZONE_LEGEND = [
   { id: 'cl', label: 'LDC' },
@@ -61,9 +66,9 @@ export function formStripHtml(form, { hidden = true, longVenue = false, openable
   }).join('')}</div>`;
 }
 
-function bindFormOpponentHover(card) {
+function bindFormOpponentHover(card, cells = card) {
   const clear = () => {
-    card.querySelectorAll('.league-row.is-form-target').forEach((row) => {
+    card.querySelectorAll('.is-form-target').forEach((row) => {
       row.classList.remove('is-form-target');
     });
     card.querySelectorAll('.league-form-cell.is-hot').forEach((cell) => {
@@ -71,14 +76,14 @@ function bindFormOpponentHover(card) {
     });
   };
 
-  card.querySelectorAll('.league-form-cell').forEach((cell) => {
+  cells.querySelectorAll('.league-form-cell').forEach((cell) => {
     const highlight = (on) => {
       clear();
       if (!on) return;
       const oppId = cell.dataset.oppId;
       const oppKey = cell.dataset.oppKey;
       cell.classList.add('is-hot');
-      card.querySelectorAll('.league-row[data-team-key]').forEach((row) => {
+      card.querySelectorAll('[data-team-key]').forEach((row) => {
         const byId = oppId && row.dataset.teamId
           ? row.dataset.teamId === oppId
           : false;
@@ -151,6 +156,20 @@ function liveMoveHtml(row) {
   return `<span class="live-move ${gained > 0 ? 'is-up' : 'is-down'}" role="img" aria-label="${gained > 0 ? 'Gagne' : 'Perd'} ${places} place${places > 1 ? 's' : ''}">${gained > 0 ? '▲' : '▼'}${places}</span>`;
 }
 
+const isLdcComp = comp => String(comp.code ?? '').toUpperCase() === 'LDC';
+
+function rowZone(comp, row) {
+  return isLdcComp(comp) ? ldcZoneFromRow(row) : zoneBucket(row.zone_key, row.zone_label);
+}
+
+function legendHtml(comp, rows) {
+  const present = new Set(rows.map(r => rowZone(comp, r)).filter(Boolean));
+  const legend = (isLdcComp(comp) ? ZONE_LEGEND_LDC : ZONE_LEGEND).filter(z => present.has(z.id));
+  return legend.length ? `<div class="league-legend">${legend.map(z =>
+    `<span><span class="legend-dot zone-${z.id}"></span> ${z.label}</span>`
+  ).join('')}</div>` : '';
+}
+
 function renderLeagueTable(comp, officialRows, logoMap, live = null) {
   const isLive = Boolean(live) && showLive;
   const rows = isLive ? live.rows : officialRows;
@@ -164,10 +183,7 @@ function renderLeagueTable(comp, officialRows, logoMap, live = null) {
     </div>`;
   }
 
-  const isLdc = String(comp.code ?? '').toUpperCase() === 'LDC';
-  const presentZones = new Set(rows.map(r => (isLdc ? ldcZoneFromRow(r) : zoneBucket(r.zone_key, r.zone_label))).filter(Boolean));
-  const legendSrc = isLdc ? ZONE_LEGEND_LDC : ZONE_LEGEND;
-  const legend = legendSrc.filter(z => presentZones.has(z.id));
+  const isLdc = isLdcComp(comp);
 
   // Deux moitiés à la suite sur téléphone, côte à côte sur tablette couchée.
   const middle = Math.ceil(rows.length / 2);
@@ -186,7 +202,7 @@ function renderLeagueTable(comp, officialRows, logoMap, live = null) {
     ${half.map(r => {
       const gd = (r.goals_for ?? 0) - (r.goals_against ?? 0);
       const gdStr = gd > 0 ? `+${gd}` : String(gd);
-      const zone = isLdc ? ldcZoneFromRow(r) : zoneBucket(r.zone_key, r.zone_label);
+      const zone = rowZone(comp, r);
       const teamId = r.team_id ?? logoMap.get(normTeamName(r.team_name));
       const zoneLabel = isLdc
         ? (ZONE_LEGEND_LDC.find(z => z.id === zone)?.label ?? '')
@@ -218,10 +234,22 @@ function renderLeagueTable(comp, officialRows, logoMap, live = null) {
       </div>`;
     }).join('')}
     </div>`).join('')}</div>
-    ${legend.length ? `<div class="league-legend">${legend.map(z =>
-      `<span><span class="legend-dot zone-${z.id}"></span> ${z.label}</span>`
-    ).join('')}</div>` : ''}
+    ${legendHtml(comp, rows)}
   </div>`;
+}
+
+/** Redessine des lignes en les faisant glisser de leur ancienne place vers la nouvelle. */
+function glide(root, selector, draw) {
+  const boxes = () => new Map([...root.querySelectorAll(selector)].map(n => [n.dataset.teamKey, [n, n.getBoundingClientRect()]]));
+  const before = boxes();
+  draw();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const [key, [node, box]] of boxes()) {
+    const old = before.get(key)?.[1];
+    const [dx, dy] = old ? [old.left - box.left, old.top - box.top] : [0, 0];
+    if (!dx && !dy) continue;
+    node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  }
 }
 
 /** Redessine un tableau en faisant glisser les clubs vers leur nouvelle place. */
@@ -268,6 +296,9 @@ function liveSignature(list, competitionId) {
 export async function renderChampionships(el, state) {
   stopLiveUpdates?.();
   stopLiveUpdates = null;
+  leagueDesk?.destroy();
+  leagueDesk = null;
+  const screen = shownScreen = { el, state };
   el.innerHTML = '<div class="empty-state">Chargement des classements…</div>';
 
   try {
@@ -275,6 +306,7 @@ export async function renderChampionships(el, state) {
       standings.allOfficial(state.group.id),
       buildTeamLogoMap(state.group.id),
     ]);
+    if (shownScreen !== screen) return; // un rendu plus récent a pris la suite
     const activeId = compId(state.activeComp) ?? compId(state.competitions[0]?.id);
     const filtered = activeId
       ? data.filter(d => sameCompId(d.competition.id, activeId))
@@ -289,7 +321,24 @@ export async function renderChampionships(el, state) {
       return;
     }
 
-    el.innerHTML = `
+    const single = shown.size === 1 ? [...shown.values()][0] : null;
+    const onDesk = isDesktop() && Boolean(single?.rows.length);
+    if (onDesk) {
+      leagueDesk = createLeagueDesk({
+        el, groupId, data: single, logoMap,
+        tools: {
+          showLive: () => showLive,
+          zone: rowZone,
+          legendHtml,
+          switchHtml: liveSwitchHtml,
+          moveHtml: liveMoveHtml,
+          formHtml: form => formStripHtml(form, { hidden: false, openable: true }),
+          bindForm: (cells, root) => { bindFormOpponentHover(root, cells); bindFormMatchLinks(cells, groupId); },
+          glide,
+        },
+      });
+    } else {
+      el.innerHTML = `
       <div class="section-card league-intro" style="padding-bottom:12px">
         <div class="section-head" style="margin-bottom:0">
           <div class="jn">Classements</div>
@@ -298,10 +347,12 @@ export async function renderChampionships(el, state) {
       </div>
       ${[...shown.values()].map(cardHtml).join('')}
     `;
-    bindLeagueFormToggles(el);
-    bindFormMatchLinks(el, groupId);
+      bindLeagueFormToggles(el);
+      bindFormMatchLinks(el, groupId);
+    }
 
     const redraw = (d, options) => {
+      if (onDesk) { leagueDesk?.redraw(options); return; }
       const card = el.querySelector(`[data-league-card="${Number(d.competition.id)}"]`);
       if (card) redrawCard(card, cardHtml(d), groupId, options);
     };
@@ -325,7 +376,7 @@ export async function renderChampionships(el, state) {
         standings.allOfficial(groupId, id).then(([fresh]) => {
           if (!fresh || !marker.isConnected || signatures.get(id) !== signature) return;
           Object.assign(d, fresh);
-          redraw(d, { animate: true });
+          redraw(d, { animate: true, fresh: true });
         }).catch(() => signatures.delete(id)); // nouvel essai au prochain relevé
       }
     });
@@ -335,3 +386,8 @@ export async function renderChampionships(el, state) {
     showToast(err.message);
   }
 }
+
+// Fenêtre élargie ou réduite : on passe d'une mise en page à l'autre.
+onDesktopChange(() => {
+  if (shownScreen?.el.isConnected) renderChampionships(shownScreen.el, shownScreen.state);
+});

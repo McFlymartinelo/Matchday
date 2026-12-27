@@ -11,7 +11,7 @@ import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
 import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
 import { startBackNav } from './backNav.js';
-import { isTablet } from './layout.js';
+import { isDesktop, isTablet } from './layout.js';
 import { footballPagesDepth, goBack as closeTopFootballPage, openMatchPage, openSearchPage } from './footballPages.js';
 import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
 import { renderAuthScreen, renderPublicGroupOptions, formatMemberCount } from './authUi.js';
@@ -724,6 +724,8 @@ async function renderApp() {
         renderApp();
         return;
       }
+      // Ligues, sur ordinateur, montre toujours un championnat : le retoucher ne change rien.
+      if (state.screen === 'championships' && isDesktop() && sameCompId(state.activeComp, btn.dataset.comp)) return;
       if (state.activeComp != null && sameCompId(state.activeComp, btn.dataset.comp)) {
         state.activeComp = null;
       } else {

@@ -1,7 +1,7 @@
 import { standings, specialBets, groups, leagueDotHtml, compLogoHtml, compId, sameCompId, findCompetition, loadSavedCompId, saveCompId, escapeHtml, normTeamName } from './api.js';
 import { renderAvatarHtml, clubCrestLetters } from './avatars.js';
 import { mountRankingChart } from './rankingChart.js';
-import { isTablet } from './layout.js';
+import { isTablet, isDesktop } from './layout.js';
 
 const ARROW_UP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 const ARROW_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -780,6 +780,8 @@ export function compPillsHtml(state) {
   // Sur Actus, elles ont aussi leur propre filtre : tout est affiché par défaut.
   let selected = state.activeComp;
   if (state.screen === 'news') selected = state.newsComp;
+  // Sur ordinateur, Ligues montre toujours un championnat : le premier si aucun n'est choisi.
+  else if (state.screen === 'championships' && isDesktop()) selected ??= state.competitions[0].id;
   else if (state.screen === 'matches' && state.matchesTab === 'direct') selected = state.liveComp;
   return `<div class="comp-grid">${state.competitions.map(c => {
     const active = selected != null && sameCompId(c.id, selected) ? 'active' : '';

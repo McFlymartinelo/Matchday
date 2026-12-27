@@ -15,7 +15,7 @@ import { renderChatScreen } from './chatUi.js';
 import { isUltrawide } from './layout.js';
 
 const PARIS_TZ = 'Europe/Paris';
-const COLON = '<span class="score-colon" aria-hidden="true">:</span>';
+export const COLON = '<span class="score-colon" aria-hidden="true">:</span>';
 /** Un prono tout juste enregistré prime sur une liste demandée avant lui. */
 const LOCAL_PREDICTION_MS = 60_000;
 /** Matchs déjà joués de la journée en cours gardés dans la frise. */
@@ -163,6 +163,22 @@ export function raceLanes(groups, trackWidth) {
   return placed;
 }
 
+export function deskCrestHtml(name, compCode, teamId, isWhite) {
+  return `<span class="desk-crest${isWhite ? ' is-white' : ''}">${teamCrest(name, compCode, teamId)}</span>`;
+}
+
+/** Réduit le nom d'un club jusqu'à ce qu'aucun mot ne déborde, sur deux lignes au plus. */
+export function fitDeskNames(root) {
+  root.querySelectorAll('.desk-name').forEach((node) => {
+    node.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(node).fontSize);
+    while (size > 26 && (node.scrollWidth > node.clientWidth + 1 || node.offsetHeight > size * 2.2)) {
+      size -= 2;
+      node.style.fontSize = `${size}px`;
+    }
+  });
+}
+
 function dayLabel(date, short) {
   if (!date) return 'Date à venir';
   const s = new Intl.DateTimeFormat('fr-FR', {
@@ -245,7 +261,7 @@ export function createDesk({ el, state, list, limited = false, direct = false, e
   function crest(m, side) {
     const id = teamId(m, side);
     const name = side === 'home' ? m.home_team_name : m.away_team_name;
-    return `<span class="desk-crest${hasWhiteCrest(id) ? ' is-white' : ''}">${teamCrest(name, m.comp_code, id)}</span>`;
+    return deskCrestHtml(name, m.comp_code, id, hasWhiteCrest(id));
   }
 
   const pairLabel = m => `${displayTeamName(m.home_team_name)} – ${displayTeamName(m.away_team_name)}`;
@@ -377,17 +393,7 @@ export function createDesk({ el, state, list, limited = false, direct = false, e
     }
   }
 
-  /** Réduit le nom d'un club jusqu'à ce qu'aucun mot ne déborde, sur deux lignes au plus. */
-  function fitNames() {
-    el.querySelectorAll('.desk-name').forEach((node) => {
-      node.style.fontSize = '';
-      let size = parseFloat(getComputedStyle(node).fontSize);
-      while (size > 26 && (node.scrollWidth > node.clientWidth + 1 || node.offsetHeight > size * 2.2)) {
-        size -= 2;
-        node.style.fontSize = `${size}px`;
-      }
-    });
-  }
+  const fitNames = () => fitDeskNames(el);
 
   async function fillPlaces(m) {
     await Promise.all(['home', 'away'].map(async (side) => {
