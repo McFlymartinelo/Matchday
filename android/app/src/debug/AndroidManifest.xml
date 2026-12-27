@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:networkSecurityConfig="@xml/network_debug"
+        tools:ignore="UnusedAttribute">
+        <!-- Écran d'essai des notifications, absent de la version finale. -->
+        <activity
+            android:name=".TrialActivity"
+            android:exported="true"
+            android:label="Essai notifications"
+            android:taskAffinity=".essai">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

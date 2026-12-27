@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingVertical="4dp">
+
+    <TextView
+        android:id="@+id/home"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textColor="@color/notif_ink"
+        android:textSize="13sp"
+        android:layout_weight="1"
+        android:gravity="end"
+        android:ellipsize="end"
+        android:maxLines="1" />
+    <ImageView
+        android:id="@+id/home_crest"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:layout_marginStart="7dp" />
+    <TextView
+        android:id="@+id/time"
+        android:layout_width="48dp"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textColor="@color/notif_soft"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:maxLines="1" />
+    <ImageView
+        android:id="@+id/away_crest"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:layout_marginEnd="7dp" />
+    <TextView
+        android:id="@+id/away"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textColor="@color/notif_ink"
+        android:textSize="13sp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1" />
+</LinearLayout>

@@ -37,7 +37,7 @@ const BUILDERS = {
 
 export function buildPreview(type) {
   if (!Object.hasOwn(BUILDERS, type)) return null;
-  const payload = BUILDERS[type]();
+  const { android, ...payload } = BUILDERS[type]();
   // Pas de match réel derrière : le clic ouvre simplement l'écran des matchs.
   return { ...payload, url: '/?screen=matches', matchId: null, tag: 'apercu', renotify: true };
 }

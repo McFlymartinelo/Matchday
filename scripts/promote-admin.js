@@ -118,6 +118,7 @@ async function deleteUser(user, { force = false } = {}) {
   await tryRun('DELETE FROM chat_messages WHERE user_id = ?', [user.id]);
   await tryRun('DELETE FROM notification_log WHERE user_id = ?', [user.id]);
   await tryRun('DELETE FROM push_subscriptions WHERE user_id = ?', [user.id]);
+  await tryRun('DELETE FROM android_devices WHERE user_id = ?', [user.id]);
   await tryRun('DELETE FROM email_otps WHERE user_id = ?', [user.id]);
   await tryRun('DELETE FROM season_xi_points WHERE user_id = ?', [user.id]);
   await tryRun('DELETE FROM season_xi WHERE user_id = ?', [user.id]);

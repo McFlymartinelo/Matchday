@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nuit">#0B1524</color>
+    <color name="corail">#FF4F6E</color>
+    <color name="on_nuit">#EEF2F7</color>
+    <color name="on_nuit_soft">#94A3B8</color>
+
+    <!-- Contenu des notifications : le fond est celui d'Android, clair ou sombre. -->
+    <color name="notif_ink">#12181F</color>
+    <color name="notif_soft">#59616C</color>
+    <color name="notif_accent">#C8243F</color>
+    <color name="notif_box">#14000000</color>
+</resources>

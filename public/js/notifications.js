@@ -1,4 +1,7 @@
 import { api, showToast } from './api.js';
+import {
+  isAndroidApp, androidPushStatus, requestAndroidPush, openAndroidPushSettings, savedAndroidToken, saveAndroidToken,
+} from './androidApp.js';
 
 const SW_URL = '/sw.js?v=18';
 const PENDING_NAV_KEY = 'matchday_pending_nav';
@@ -203,6 +206,8 @@ export function pushUnavailableMessage(ctx = detectPushContext()) {
       return 'Sur iPhone, Safari ne gère pas les push. Ajoute Matchday à l’écran d’accueil (Partager → Sur l’écran d’accueil), puis ouvre l’icône.';
     case 'ios-outdated':
       return `Les push iPhone demandent iOS 16.4 ou plus${version ? ` (ton iPhone : iOS ${version})` : ''}. Mets à jour iOS dans Réglages → Général → Mise à jour logicielle.`;
+    case 'app-unavailable':
+      return 'Les notifications ne sont pas encore disponibles dans cette version de l’app. Vérifie ta connexion ou installe la dernière version.';
     case 'unsupported':
       return ctx.ios
         ? 'Matchday ne reçoit pas encore les push. Ferme complètement l’app, rouvre-la depuis l’icône de l’écran d’accueil, puis réessaie.'
@@ -251,7 +256,23 @@ export function showSystemNotification(title, body, clickUrl) {
   return true;
 }
 
+async function getAndroidStatus() {
+  const app = await androidPushStatus();
+  const ready = !!app?.configured;
+  return {
+    ...detectPushContext(),
+    android: true,
+    supported: ready,
+    pushSupported: ready,
+    reason: ready ? 'ok' : 'app-unavailable',
+    permission: app?.permission ?? 'default',
+    enabled: notificationsEnabled(),
+    subscription: !!savedAndroidToken(),
+  };
+}
+
 export async function getNotificationStatus() {
+  if (isAndroidApp()) return getAndroidStatus();
   const ctx = detectPushContext();
   const status = {
     supported: ctx.canSubscribe,
@@ -295,7 +316,79 @@ const PUSH_SHORT_REASON = {
   unsupported: 'Push indisponible sur ce navigateur',
 };
 
+async function registerAndroidDevice(token) {
+  await api('/notifications/android', { method: 'POST', body: JSON.stringify({ token }) });
+  saveAndroidToken(token);
+}
+
+async function enableAndroidPush() {
+  const app = await requestAndroidPush();
+  if (!app.configured) {
+    showToast('Notifications indisponibles dans cette version de l’app');
+    return false;
+  }
+  if (app.permission !== 'granted') {
+    localStorage.setItem('matchday_notifications', 'off');
+    showToast('Permission refusée : autorise les notifications de Matchday');
+    return false;
+  }
+  if (!app.token) {
+    showToast('Google ne répond pas. Vérifie ta connexion puis réessaie');
+    return false;
+  }
+  try {
+    await registerAndroidDevice(app.token);
+  } catch (err) {
+    showToast(err.message || 'Activation impossible');
+    return false;
+  }
+  localStorage.setItem('matchday_notifications', 'on');
+  await sendAndroidTest();
+  return true;
+}
+
+async function sendAndroidTest() {
+  try {
+    await api('/notifications/test', { method: 'POST' });
+    showToast('Notification de test envoyée');
+  } catch (err) {
+    showToast(`Test non envoyé : ${err.message}`);
+  }
+}
+
+async function disableAndroidPush() {
+  const token = savedAndroidToken();
+  if (token) {
+    try {
+      await api('/notifications/android', { method: 'DELETE', body: JSON.stringify({ token }) });
+    } catch (err) {
+      showToast(err.message || 'Désactivation impossible');
+      return;
+    }
+    saveAndroidToken(null);
+  }
+  localStorage.setItem('matchday_notifications', 'off');
+  showToast('Notifications désactivées');
+}
+
+/** Google peut changer le jeton : on le renvoie au serveur à chaque ouverture. */
+async function syncAndroidPush() {
+  const app = await androidPushStatus();
+  if (!app?.configured) return;
+  if (app.permission !== 'granted') {
+    localStorage.setItem('matchday_notifications', 'off');
+    return;
+  }
+  if (!app.token) return;
+  try {
+    await registerAndroidDevice(app.token);
+  } catch (err) {
+    console.warn('Sync push Android:', err.message);
+  }
+}
+
 export async function enablePushNotifications() {
+  if (isAndroidApp()) return enableAndroidPush();
   const ctx = detectPushContext();
   if (ctx.reason !== 'ok') {
     showToast(PUSH_SHORT_REASON[ctx.reason] || pushUnavailableMessage(ctx));
@@ -361,6 +454,7 @@ export async function enablePushNotifications() {
 }
 
 export async function disablePushNotifications() {
+  if (isAndroidApp()) return disableAndroidPush();
   localStorage.setItem('matchday_notifications', 'off');
   try {
     const reg = await navigator.serviceWorker.ready;
@@ -387,6 +481,11 @@ function applicationServerKeyMatches(subscription, publicKey) {
 
 export async function syncPushIfEnabled() {
   if (!notificationsEnabled()) return;
+  if (isAndroidApp()) {
+    // Sans attendre : la réponse de Google ne doit pas retarder l'affichage.
+    syncAndroidPush();
+    return;
+  }
   const ctx = detectPushContext();
   // Sur iPhone hors PWA / iOS trop ancien : on garde le réglage, rien à synchroniser.
   if (ctx.reason === 'ios-needs-install' || ctx.reason === 'ios-outdated') return;
@@ -419,6 +518,10 @@ export async function syncPushIfEnabled() {
 }
 
 export async function sendTestPushFromApp() {
+  if (isAndroidApp()) {
+    await syncAndroidPush();
+    return sendAndroidTest();
+  }
   await syncPushIfEnabled();
   await showLocalTestNotification();
   try {
@@ -440,7 +543,7 @@ const PREVIEWS = [
 
 /** Aperçus réservés à la préprod et au local : inutiles aux joueurs. */
 function previewHtml() {
-  if (!/^(preprod[.-]|localhost$|127\.0\.0\.1$)/.test(location.hostname)) return '';
+  if (isAndroidApp() || !/^(preprod[.-]|localhost$|127\.0\.0\.1$)/.test(location.hostname)) return '';
   const buttons = PREVIEWS.map(([type, label]) => `<button type="button" class="rem-link" data-preview="${type}">${label}</button>`);
   return `<div>Voir une notif : ${buttons.join(' · ')}</div>`;
 }
@@ -575,6 +678,15 @@ function inactiveHtml(kind, status) {
       <button type="button" class="btn btn-primary" id="notif-on">Activer les rappels</button>
     </div>`;
   }
+  if (kind === 'denied' && status.android) {
+    return `<div class="rem-state">
+      <span class="rem-state-kicker is-alert">Bloqués par Android</span>
+      <h3 class="rem-state-title">Autorise Matchday</h3>
+      <ol><li>Ouvre les réglages</li><li>Active <b>les notifications</b></li><li>Reviens ici</li></ol>
+      <button type="button" class="btn btn-primary" id="notif-settings">Ouvrir les réglages</button>
+      <button type="button" class="btn btn-secondary" id="notif-recheck">J’ai autorisé, vérifier</button>
+    </div>`;
+  }
   if (kind === 'denied') {
     return `<div class="rem-state">
       <span class="rem-state-kicker is-alert">Bloqués par ${status.ios ? 'l’iPhone' : 'le navigateur'}</span>
@@ -599,7 +711,7 @@ function inactiveHtml(kind, status) {
 }
 
 function diagnosticHtml(status) {
-  const context = [
+  const context = status.android ? 'app Android' : [
     status.ios ? `iOS ${formatIosVersion(status.iosVersion) ?? '?'}` : 'hors iOS',
     status.standalone ? 'écran d’accueil' : 'navigateur',
     status.secure ? 'HTTPS' : 'HTTP',
@@ -610,7 +722,7 @@ function diagnosticHtml(status) {
     <div class="rem-diag-body">
       <div>Permission : <b>${escapeText(status.permission)}</b></div>
       <div>Abonnement push : <b>${status.subscription ? 'oui' : 'non'}</b></div>
-      <div>Serveur (VAPID) : <b>${status.vapidConfigured ? 'ok' : 'manquant'}</b></div>
+      ${status.android ? '' : `<div>Serveur (VAPID) : <b>${status.vapidConfigured ? 'ok' : 'manquant'}</b></div>`}
       <div>Contexte : ${escapeText(context)}</div>
       ${previewHtml()}
       ${status.enabled ? '<button type="button" class="rem-link" id="notif-off">Désactiver sur cet appareil</button>' : ''}
@@ -791,8 +903,9 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFoll
       }
       paint();
     });
+    body.querySelector('#notif-settings')?.addEventListener('click', openAndroidPushSettings);
     body.querySelector('#notif-recheck')?.addEventListener('click', async () => {
-      if (Notification.permission === 'denied') {
+      if (!status.android && Notification.permission === 'denied') {
         showToast('Toujours bloqué : autorise Matchday puis réessaie');
         return;
       }

@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+# Clés de signature et Firebase : jamais dans le dépôt
+*.jks
+*.keystore
+keystore.properties
+google-services.json

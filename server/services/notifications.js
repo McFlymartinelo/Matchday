@@ -1,6 +1,7 @@
 import webpush from 'web-push';
 import { all, get, run } from '../db/connection.js';
-import { reminderCard, morningCard } from '../lib/androidCards.js';
+import { isFcmConfigured, sendFcm } from './fcm.js';
+import { reminderCard, morningCard, noticeCard } from '../lib/androidCards.js';
 import { displayTeamName } from '../../public/js/teamNames.js';
 import { matchNotification, morningNotification } from '../lib/webCards.js';
 
@@ -122,7 +123,56 @@ async function getUserSubscriptions(userId) {
   return all('SELECT * FROM push_subscriptions WHERE user_id = ?', [userId]);
 }
 
+/* ---------- Téléphones Android ---------- */
+
+/** Un téléphone n'appartient qu'au dernier joueur connecté dessus. */
+export async function saveAndroidDevice(userId, token) {
+  await run(
+    `INSERT INTO android_devices (token, user_id) VALUES (?, ?)
+     ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, updated_at = datetime('now')`,
+    [token, userId]
+  );
+}
+
+export async function removeAndroidDevice(userId, token) {
+  await run('DELETE FROM android_devices WHERE user_id = ? AND token = ?', [userId, token]);
+}
+
+async function sendToAndroid(userId, { android, tag }) {
+  if (!android || !isFcmConfigured()) return null;
+  const devices = await all('SELECT token FROM android_devices WHERE user_id = ?', [userId]);
+  if (!devices.length) return null;
+  const result = { sent: 0, failed: 0, errors: [] };
+  for (const { token } of devices) {
+    try {
+      await sendFcm(token, android, { collapseKey: tag });
+      result.sent++;
+    } catch (err) {
+      result.failed++;
+      result.errors.push({ host: 'fcm', status: err.status, message: err.message });
+      if (err.unregistered) await run('DELETE FROM android_devices WHERE token = ?', [token]);
+    }
+  }
+  return result;
+}
+
+/** Envoie au navigateur et à l'app Android ; `payload.android` décrit la notification de l'app. */
 export async function sendPushToUser(userId, payload) {
+  const { android, ...web } = payload;
+  const [browser, phone] = await Promise.all([
+    sendToBrowsers(userId, web),
+    sendToAndroid(userId, { android, tag: payload.tag }),
+  ]);
+  if (!phone) return browser;
+  return {
+    sent: browser.sent + phone.sent,
+    failed: browser.failed + phone.failed,
+    skipped: false,
+    errors: [...(browser.errors ?? []), ...phone.errors],
+  };
+}
+
+async function sendToBrowsers(userId, payload) {
   if (!isPushConfigured()) {
     return { sent: 0, failed: 0, skipped: true, reason: 'VAPID non configuré' };
   }
@@ -168,10 +218,13 @@ export async function sendPushToUser(userId, payload) {
 }
 
 export async function sendTestPush(userId) {
+  const title = 'Matchday · test';
+  const body = 'Les rappels fonctionnent. Tu seras prévenu le matin des jours de match et 1 h avant si tu n’as pas pronostiqué.';
   return sendPushToUser(userId, {
-    title: 'Matchday · test',
-    body: 'Les rappels fonctionnent. Tu seras prévenu le matin des jours de match et 1 h avant si tu n’as pas pronostiqué.',
+    title,
+    body,
     url: '/?screen=matches',
+    android: noticeCard({ title, body, url: '/?screen=matches' }),
     tag: `test-${Date.now()}`,
   });
 }
@@ -198,6 +251,7 @@ export function buildReminderPayload(target) {
     groupId: target.group_id,
     competitionId: target.competition_id,
     tag: `prono-${target.match_id}`,
+    android: card,
   };
 }
 
@@ -336,6 +390,7 @@ export function buildMorningReminderPayload(target) {
     groupId: target.group_id,
     competitionId: target.competition_id,
     tag: `morning-${target.group_id}-${getParisCalendarDay()}`,
+    android: card,
   };
 }
 

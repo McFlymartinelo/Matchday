@@ -9,6 +9,7 @@ import {
   findPendingReminderTargets,
   cleanupTestReminderMatch,
 } from '../services/notifications.js';
+import { isFcmConfigured } from '../services/fcm.js';
 import bcrypt from 'bcryptjs';
 
 const router = Router();
@@ -123,7 +124,7 @@ router.post('/notifications/simulate-reminder', authRequired, adminRequired, asy
 
   let delivery = null;
   if (send) {
-    if (!vapid.ok) {
+    if (!vapid.ok && !isFcmConfigured()) {
       if (!keep) await cleanupTestReminderMatch();
       return res.status(503).json({ error: vapid.error, seeded, targets });
     }

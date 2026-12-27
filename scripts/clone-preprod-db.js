@@ -62,6 +62,7 @@ const PREFERRED_ORDER = [
   'chat_reactions',
   'prediction_reactions',
   'push_subscriptions',
+  'android_devices',
   'notification_log',
   'sync_log',
   'official_standings',

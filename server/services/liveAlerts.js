@@ -173,6 +173,7 @@ export function buildLiveAlertPayload(match, event, target = {}) {
     // Un seul tag par match : chaque alerte remplace la précédente.
     tag: `live-${match.id}`,
     renotify: true,
+    android: card,
   };
 }
 

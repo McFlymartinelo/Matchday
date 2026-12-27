@@ -1,4 +1,5 @@
 import { normTeamName, displayTeamName } from './teamNames.js';
+import { savedAndroidToken, saveAndroidToken } from './androidApp.js';
 
 export { normTeamName, displayTeamName };
 
@@ -114,6 +115,16 @@ export async function apiPublic(path) {
   return data;
 }
 
+/** Le téléphone ne doit plus recevoir les alertes du joueur qui se déconnecte. */
+function forgetAndroidDevice() {
+  const device = savedAndroidToken();
+  if (!device || !getToken()) return;
+  // keepalive : la page est rechargée juste après.
+  api('/notifications/android', { method: 'DELETE', body: JSON.stringify({ token: device }), keepalive: true })
+    .catch(() => {});
+  saveAndroidToken(null);
+}
+
 export const auth = {
   register: (body) => api('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body) => api('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
@@ -123,7 +134,10 @@ export const auth = {
   changePassword: (body) => api('/auth/change-password', { method: 'POST', body: JSON.stringify(body) }),
   me: () => api('/auth/me'),
   updateProfile: (body) => api('/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
-  logout: () => setToken(null),
+  logout: () => {
+    forgetAndroidDevice();
+    setToken(null);
+  },
   setToken,
   getToken,
   isLoggedIn: () => !!getToken(),

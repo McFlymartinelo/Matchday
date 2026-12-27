@@ -9,6 +9,8 @@ import {
   sendPredictionReminders,
   sendMorningReminders,
   sendTestPush,
+  saveAndroidDevice,
+  removeAndroidDevice,
   getNotificationPreferences,
   setNotificationPreferences,
   findUpcomingReminders,
@@ -23,6 +25,7 @@ import { renderCard } from '../services/cardImage.js';
 import { buildPreview } from '../services/notificationPreview.js';
 import { isPreprod } from '../middleware/preprod.js';
 import { get } from '../db/connection.js';
+import { isFcmConfigured } from '../services/fcm.js';
 
 const router = Router();
 
@@ -70,7 +73,7 @@ router.get('/preview/:type', authRequired, (req, res) => {
 /** Envoie une notification test immédiate (auth requis). */
 router.post('/test', authRequired, async (req, res) => {
   const cfg = configureWebPush();
-  if (!cfg.ok) return res.status(503).json({ error: cfg.error });
+  if (!cfg.ok && !isFcmConfigured()) return res.status(503).json({ error: cfg.error });
 
   const result = await sendTestPush(req.user.id);
   if (result.skipped) return res.status(400).json({ error: result.reason, result });
@@ -90,6 +93,28 @@ router.post('/unsubscribe', authRequired, async (req, res) => {
   } else {
     await removeAllPushSubscriptions(req.user.id);
   }
+  res.json({ ok: true });
+});
+
+/** Jeton Firebase : opaque, on vérifie seulement qu'il a une forme plausible. */
+function androidToken(req) {
+  const token = req.body?.token;
+  return typeof token === 'string' && /^[\w:.-]{20,4096}$/.test(token) ? token : null;
+}
+
+/** L'app Android enregistre (ou retire) le téléphone du joueur connecté. */
+router.post('/android', authRequired, async (req, res) => {
+  const token = androidToken(req);
+  if (!token) return res.status(400).json({ error: 'Jeton invalide' });
+  if (!isFcmConfigured()) return res.status(503).json({ error: 'Envoi Android non configuré sur le serveur' });
+  await saveAndroidDevice(req.user.id, token);
+  res.json({ ok: true });
+});
+
+router.delete('/android', authRequired, async (req, res) => {
+  const token = androidToken(req);
+  if (!token) return res.status(400).json({ error: 'Jeton invalide' });
+  await removeAndroidDevice(req.user.id, token);
   res.json({ ok: true });
 });
 

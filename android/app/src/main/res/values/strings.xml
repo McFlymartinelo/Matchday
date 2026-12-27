@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Matchday</string>
+    <string name="offline_title">Connexion impossible</string>
+    <string name="offline_text">Vérifie ta connexion internet, puis réessaie.</string>
+    <string name="retry">Réessayer</string>
+    <string name="channel_live">Matchs suivis</string>
+    <string name="channel_reminders">Rappels de prono</string>
+    <string name="predict">Pronostiquer</string>
+</resources>

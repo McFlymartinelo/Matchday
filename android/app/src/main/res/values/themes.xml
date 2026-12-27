@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Le parent clair ou sombre décide du prefers-color-scheme vu par le site. -->
+    <style name="Theme.Matchday" parent="Base.Matchday" />
+    <style name="Base.Matchday" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/nuit</item>
+    </style>
+</resources>
