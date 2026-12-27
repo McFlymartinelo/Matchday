@@ -54,8 +54,8 @@ export function alertForMatch(match, onGo) {
   const mins = Math.max(1, Math.round((new Date(match.kickoff_at) - Date.now()) / 60000));
   const time = new Date(match.kickoff_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const lead = mins >= 50 ? 'Plus qu’1 h' : `Plus que ${mins} min`;
-  const title = `${lead} · ${match.home_team_name} – ${match.away_team_name}`;
-  const body = `Coup d’envoi ${time}, tu n’as pas encore pronostiqué.`;
+  const title = `⏰ ${lead}`;
+  const body = `${match.home_team_name} – ${match.away_team_name} à ${time}, tu n’as pas encore pronostiqué.`;
   const clickUrl = match.id && match.groupId
     ? `/?screen=matches&group=${match.groupId}${match.competition_id ? `&comp=${match.competition_id}` : ''}&match=${match.id}`
     : '/?screen=matches';

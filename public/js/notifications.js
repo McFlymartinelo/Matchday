@@ -234,7 +234,7 @@ export function showSystemNotification(title, body, clickUrl) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
 
   const openUrl = clickUrl || '/?screen=matches';
-  const options = { body, tag: `md-${Date.now()}`, data: { url: openUrl } };
+  const options = { body, icon: '/icons/icon-192.png', tag: `md-${Date.now()}`, data: { url: openUrl } };
 
   if (!isIosDevice()) {
     try {
