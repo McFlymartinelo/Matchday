@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchday — Maquette radar des joueurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/css/styles.css">
+<style>
+/* ---------- Plateau de présentation ---------- */
+.board { margin: 0; min-height: 100vh; padding: 32px 24px 48px; background: #0B1524; color: #EEF2F7; font-family: var(--font-text); }
+.board-wrap { max-width: 1320px; margin: 0 auto; }
+.board-title { margin: 0 0 10px; font: 800 clamp(34px, 4.4vw, 54px)/.95 var(--font-display); font-stretch: 75%; text-transform: uppercase; }
+.board-sub { margin: 0 0 22px; max-width: 700px; font-size: 14.5px; line-height: 1.55; color: #94A3B8; }
+.board-tools { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 30px; }
+.board-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.board-seg button { min-height: 44px; padding: 0 14px; border: 1px solid #2A3850; border-radius: 6px; background: #16233A; color: #CBD5E1; font: 600 13px var(--font-text); cursor: pointer; }
+.board-seg button[aria-pressed="true"] { background: #FF4F6E; border-color: #FF4F6E; color: #0B1524; }
+.board button:focus-visible, .rd-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.board-seg button:focus-visible { outline-color: #fff; }
+.board-grid { display: grid; grid-template-columns: repeat(3, 410px); gap: 28px; justify-content: center; align-items: start; }
+.board-grid > div, .wide-wrap { min-width: 0; }
+.board h2.opt { margin: 0 0 4px; font: 800 24px/1 var(--font-display); font-stretch: 75%; text-transform: uppercase; }
+.opt-sub { margin: 0 0 14px; min-height: 38px; font-size: 13px; line-height: 1.45; color: #94A3B8; }
+.phone-frame { padding: 10px; border-radius: 46px; background: #1B2940; }
+.phone-screen { height: 860px; border-radius: 36px; overflow: hidden auto; background: var(--bg); color: var(--ink); scrollbar-width: none; }
+.phone-screen::-webkit-scrollbar { display: none; }
+.phone-screen .fp-hero { padding-top: 16px; }
+.phone-screen .fp-tabs { position: static; }
+.wide-wrap { margin-top: 44px; }
+.wide { border-radius: 10px; padding: 20px; background: var(--bg); color: var(--ink); }
+@media (max-width: 1340px) { .board-grid { grid-template-columns: repeat(2, 410px); } }
+@media (max-width: 900px) { .board { padding: 24px 12px; } .board-grid { grid-template-columns: minmax(0, 410px); } .phone-frame { padding: 0; border-radius: 0; background: none; } .phone-screen { height: auto; border-radius: 10px; } }
+
+/* ---------- PROPOSITION : ce qui entrerait dans styles.css ---------- */
+:root { --radar-b: #2F6BDB; }
+html[data-theme="dark"] { --radar-b: #4C82EE; }
+.rd-card { padding: 14px 14px 12px; }
+.rd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rd-head span:last-child { font-size: 12px; color: var(--ink-soft); }
+.rd-svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 4px auto 0; overflow: visible; }
+.rd-ring { fill: none; stroke: var(--border-soft); }
+.rd-ring.is-mid { stroke: var(--ink-soft); stroke-dasharray: 3 4; }
+.rd-spoke { stroke: var(--border-soft); }
+.rd-lab { font: 500 11px var(--font-text); fill: var(--ink-soft); }
+.rd-lab.is-on { font-weight: 700; fill: var(--ink); }
+.rd-a { fill: var(--accent); fill-opacity: .2; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.rd-b { fill: var(--radar-b); fill-opacity: .16; stroke: var(--radar-b); stroke-width: 2; stroke-linejoin: round; }
+.rd-dot-a { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.rd-dot-b { fill: var(--radar-b); stroke: var(--card); stroke-width: 2; }
+.rd-bg { fill: var(--card-soft); }
+.rd-wedge { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.rd-wedge.is-low { fill: var(--ink-soft); }
+.rd-wedge.is-off { fill-opacity: .45; }
+.rd-val { font: 800 15px var(--font-display); font-stretch: 75%; fill: var(--ink); }
+.rd-hit { fill: transparent; cursor: pointer; }
+.rd-read { display: flex; align-items: center; gap: 12px; min-height: 58px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border-soft); font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+.rd-read .fpl-num { flex: none; min-width: 52px; font-size: 30px; color: var(--ink); }
+.rd-read strong { display: block; font-size: 14px; color: var(--ink); }
+.rd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rd-table th, .rd-table td { padding: 0 6px; height: 44px; text-align: right; font-weight: 400; border-top: 1px solid var(--border-soft); white-space: nowrap; }
+.rd-table thead th { height: 34px; border-top: 0; font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+.rd-table th:first-child { padding-left: 12px; text-align: left; white-space: normal; }
+.rd-table td:last-child, .rd-table th:last-child { padding-right: 12px; }
+.rd-table .fpl-num { font-size: 17px; }
+.rd-table tr.is-on { background: var(--card-soft); }
+.rd-table tbody tr { cursor: pointer; }
+.rd-track { display: block; width: 84px; height: 6px; background: var(--border-soft); }
+.rd-track i { display: block; height: 6px; background: var(--accent); }
+.rd-track i.is-low { background: var(--ink-soft); }
+.rd-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rd-who { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 10px; }
+.rd-who i { flex: none; width: 10px; height: 26px; transform: skewX(-9deg); background: var(--accent); }
+.rd-who.is-b i { background: var(--radar-b); }
+.rd-who div { min-width: 0; font-size: 11px; color: var(--ink-soft); }
+.rd-who strong { display: block; font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-table td.rd-best { font-weight: 800; }
+.rd-cta { min-height: 46px; border: 1px solid var(--border-soft); border-radius: 6px; background: var(--card); color: var(--ink); font: 600 14px var(--font-text); }
+.rd-wide .rd-track { width: 100%; min-width: 120px; }
+.rd-wide .rd-table td:nth-child(3) { width: 45%; }
+.rd-wide { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .rd-wide { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body class="board">
+<div class="board-wrap">
+  <h1 class="board-title">Le radar des joueurs</h1>
+  <p class="board-sub">Chaque joueur est situé par rapport à ceux de son poste dans son championnat : 90 veut dire « mieux que 90 % d’entre eux ». Vraies stats BSD de la saison 2026/27. Touchez une stat pour lire son détail.</p>
+  <div class="board-tools">
+    <div class="board-seg" id="who" role="group" aria-label="Joueur"></div>
+    <div class="board-seg" id="theme" role="group" aria-label="Thème"><button data-t="light">Clair</button><button data-t="dark">Sombre</button></div>
+  </div>
+  <div class="board-grid">
+    <div><h2 class="opt">A. Le disque</h2><p class="opt-sub">Une part par stat, façon StatsBomb. Le plus lisible pour un joueur seul.</p><div class="phone-frame"><div class="phone-screen" data-view="disc"></div></div></div>
+    <div><h2 class="opt">B. La toile</h2><p class="opt-sub">Une forme pleine, façon DataMB. Donne une silhouette au joueur.</p><div class="phone-frame"><div class="phone-screen" data-view="web"></div></div></div>
+    <div><h2 class="opt">C. Le face-à-face</h2><p class="opt-sub">Deux joueurs du même poste superposés, ouvert par «&nbsp;Comparer&nbsp;».</p><div class="phone-frame"><div class="phone-screen" data-view="duel"></div></div></div>
+  </div>
+  <div class="wide-wrap"><h2 class="opt">Sur ordinateur</h2><p class="opt-sub">Le graphique et le tableau côte à côte.</p><div class="wide" data-view="wide"></div></div>
+</div>
+<script>
+const DATA = [{"league":"Liga","pos":"F","n":47,"a":{"id":594,"name":"Kylian Mbappé","team":"Real Madrid","teamId":57,"min":1528},"b":{"id":770,"name":"Julián Alvarez","team":"Atlético Madrid","teamId":null,"min":714},"stats":[{"name":"Buts","lab":["Buts"],"pct":false,"a":{"v":1.001,"p":99},"b":{"v":0.252,"p":39}},{"name":"Buts attendus (xG)","lab":["xG"],"pct":false,"a":{"v":1.093,"p":99},"b":{"v":0.336,"p":48}},{"name":"Tirs","lab":["Tirs"],"pct":false,"a":{"v":5.242,"p":99},"b":{"v":4.16,"p":98}},{"name":"Dribbles réussis","lab":["Dribbles","réussis"],"pct":false,"a":{"v":2.238,"p":87},"b":{"v":2.395,"p":89}},{"name":"Duels gagnés","lab":["Duels","gagnés"],"pct":true,"a":{"v":47.134,"p":78},"b":{"v":51.923,"p":87}},{"name":"Courses vers l’avant","lab":["Courses","vers l’avant"],"pct":false,"a":{"v":5.419,"p":89},"b":{"v":2.773,"p":78}},{"name":"Passes clés","lab":["Passes","clés"],"pct":false,"a":{"v":2.062,"p":87},"b":{"v":3.025,"p":99}},{"name":"Passes déc. attendues (xA)","lab":["xA"],"pct":false,"a":{"v":0.196,"p":87},"b":{"v":0.345,"p":99}}]},{"league":"Ligue 1","pos":"M","n":103,"a":{"id":2248,"name":"Vitinha","team":"Paris Saint-Germain","teamId":114,"min":905},"b":{"id":1928,"name":"Pierre-Emile Højbjerg","team":"Olympique de Marseille","teamId":null,"min":990},"stats":[{"name":"Passes clés","lab":["Passes","clés"],"pct":false,"a":{"v":1.89,"p":78},"b":{"v":0.909,"p":31}},{"name":"Passes déc. attendues (xA)","lab":["xA"],"pct":false,"a":{"v":0.235,"p":90},"b":{"v":0.109,"p":49}},{"name":"Dribbles réussis","lab":["Dribbles","réussis"],"pct":false,"a":{"v":0.497,"p":34},"b":{"v":0.636,"p":45}},{"name":"Courses vers l’avant","lab":["Courses","vers l’avant"],"pct":false,"a":{"v":1.691,"p":59},"b":{"v":0.727,"p":21}},{"name":"Duels gagnés","lab":["Duels","gagnés"],"pct":true,"a":{"v":52.632,"p":59},"b":{"v":53.846,"p":68}},{"name":"Ballons récupérés","lab":["Ballons","récupérés"],"pct":false,"a":{"v":5.669,"p":80},"b":{"v":5.091,"p":65}},{"name":"Tacles et interceptions","lab":["Tacles +","intercept."],"pct":false,"a":{"v":2.287,"p":27},"b":{"v":3.909,"p":79}},{"name":"Passes réussies","lab":["Passes","réussies"],"pct":true,"a":{"v":93.184,"p":98},"b":{"v":90.06,"p":80}}]},{"league":"Ligue 1","pos":"D","n":80,"a":{"id":2244,"name":"Marquinhos","team":"Paris Saint-Germain","teamId":114,"min":722},"b":{"id":4729,"name":"Alexsandro","team":"LOSC Lille","teamId":null,"min":1080},"stats":[{"name":"Duels gagnés","lab":["Duels","gagnés"],"pct":true,"a":{"v":45.455,"p":9},"b":{"v":70.833,"p":94}},{"name":"Duels aériens gagnés","lab":["Duels","aériens"],"pct":true,"a":{"v":45.161,"p":27},"b":{"v":65.714,"p":62}},{"name":"Tacles","lab":["Tacles"],"pct":false,"a":{"v":0.499,"p":1},"b":{"v":1.167,"p":28}},{"name":"Interceptions","lab":["Intercep-","tions"],"pct":false,"a":{"v":0.374,"p":3},"b":{"v":1,"p":35}},{"name":"Dégagements","lab":["Dégagements"],"pct":false,"a":{"v":2.867,"p":37},"b":{"v":6.083,"p":91}},{"name":"Ballons récupérés","lab":["Ballons","récupérés"],"pct":false,"a":{"v":5.111,"p":82},"b":{"v":3.083,"p":16}},{"name":"Courses vers l’avant","lab":["Courses","vers l’avant"],"pct":false,"a":{"v":0.125,"p":10},"b":{"v":0.5,"p":34}},{"name":"Passes réussies","lab":["Passes","réussies"],"pct":true,"a":{"v":90.966,"p":70},"b":{"v":90.428,"p":66}}]},{"league":"Liga","pos":"G","n":23,"a":{"id":585,"name":"Thibaut Courtois","team":"Real Madrid","teamId":57,"min":1536},"b":{"id":562,"name":"Unai Simón","team":"Athletic Club","teamId":null,"min":1530},"stats":[{"name":"Tirs arrêtés","lab":["Tirs arrêtés"],"pct":true,"a":{"v":79.032,"p":95},"b":{"v":73.134,"p":91}},{"name":"Buts évités","lab":["Buts","évités"],"pct":false,"a":{"v":0.235,"p":91},"b":{"v":0.099,"p":82}},{"name":"Arrêts","lab":["Arrêts"],"pct":false,"a":{"v":2.871,"p":32},"b":{"v":2.882,"p":41}},{"name":"Ballons captés en l’air","lab":["Ballons","captés"],"pct":false,"a":{"v":0.293,"p":9},"b":{"v":1.471,"p":95}},{"name":"Sorties réussies","lab":["Sorties réussies"],"pct":false,"a":{"v":0.352,"p":14},"b":{"v":1.588,"p":91}},{"name":"Longs ballons réussis","lab":["Longs","ballons"],"pct":true,"a":{"v":42.466,"p":59},"b":{"v":44.727,"p":77}},{"name":"Passes réussies","lab":["Passes","réussies"],"pct":true,"a":{"v":82.591,"p":91},"b":{"v":74.225,"p":68}},{"name":"Buts encaissés","lab":["Buts","encaissés"],"pct":false,"a":{"v":0.762,"p":95},"b":{"v":1.059,"p":86}}]}];
+const POS = { G: ['Gardien', 'gardiens'], D: ['Défenseur', 'défenseurs'], M: ['Milieu', 'milieux'], F: ['Attaquant', 'attaquants'] };
+const state = { i: 0, sel: 0 };
+const CX = 179, CY = 158, R = 104;
+const pt = (i, n, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; };
+const f1 = v => v.toFixed(1);
+const fmt = (s, v) => v == null ? '–' : s.pct ? `${Math.round(v)} %` : v.toFixed(2).replace('.', ',').replace('-', '−');
+const unit = s => s.pct ? '' : ' / 90 min';
+const shortName = n => n.split(' ').length > 1 ? n.split(' ').slice(1).join(' ') : n;
+
+function labels(d, withVal) {
+  const n = d.stats.length;
+  return d.stats.map((s, i) => {
+    const [x, y] = pt(i, n, R + 15), c = Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n), sn = Math.sin(-Math.PI / 2 + i * 2 * Math.PI / n);
+    const anchor = c > .2 ? 'start' : c < -.2 ? 'end' : 'middle';
+    const lines = s.lab, count = lines.length + (withVal ? 1 : 0);
+    const top = sn < -.9 ? y - (count - 1) * 13 : sn > .9 ? y + 9 : y - (count - 1) * 6.5 + 4;
+    return `<text class="rd-lab${i === state.sel ? ' is-on' : ''}" text-anchor="${anchor}">${withVal ? `<tspan class="rd-val" x="${f1(x)}" y="${f1(top)}">${s.a.p}</tspan>` : ''}${lines.map((l, k) => `<tspan x="${f1(x)}" y="${f1(top + (k + (withVal ? 1 : 0)) * 13)}">${l}</tspan>`).join('')}</text>`;
+  }).join('');
+}
+const sector = (i, n, r) => { const [x1, y1] = pt(i - .5, n, r), [x2, y2] = pt(i + .5, n, r); return `M${CX} ${CY}L${f1(x1)} ${f1(y1)}A${r} ${r} 0 0 1 ${f1(x2)} ${f1(y2)}Z`; };
+const hits = d => d.stats.map((s, i) => `<path class="rd-hit" data-sel="${i}" tabindex="0" role="button" aria-label="${s.name} : ${s.a.p} sur 100" d="${sector(i, d.stats.length, R + 34)}"/>`).join('');
+const rings = () => [25, 50, 75, 100].map(p => `<circle class="rd-ring${p === 50 ? ' is-mid' : ''}" cx="${CX}" cy="${CY}" r="${R * p / 100}"/>`).join('');
+
+function chart(d, kind) {
+  const n = d.stats.length, k = kind === 'disc';
+  const poly = w => `<polygon class="rd-${w}" points="${d.stats.map((s, i) => pt(i, n, R * s[w].p / 100).map(f1).join()).join(' ')}"/>`;
+  const dots = w => d.stats.map((s, i) => { const [x, y] = pt(i, n, R * s[w].p / 100); return `<circle class="rd-dot-${w}" cx="${f1(x)}" cy="${f1(y)}" r="${i === state.sel ? 6.5 : 4.5}"/>`; }).join('');
+  const body = k
+    ? `<circle class="rd-bg" cx="${CX}" cy="${CY}" r="${R}"/>${d.stats.map((s, i) => `<path class="rd-wedge${s.a.p < 50 ? ' is-low' : ''}${i === state.sel ? '' : ' is-off'}" d="${sector(i, n, Math.max(4, R * s.a.p / 100))}"/>`).join('')}${rings()}`
+    : `${rings()}${d.stats.map((s, i) => { const [x, y] = pt(i, n, R); return `<line class="rd-spoke" x1="${CX}" y1="${CY}" x2="${f1(x)}" y2="${f1(y)}"/>`; }).join('')}${kind === 'duel' ? poly('b') : ''}${poly('a')}${kind === 'duel' ? dots('b') : ''}${dots('a')}`;
+  return `<svg class="rd-svg" viewBox="0 0 358 318" role="group" aria-label="Radar de ${d.a.name}">${body}${labels(d, kind !== 'duel')}${hits(d)}</svg>`;
+}
+function read(d, duel) {
+  const s = d.stats[state.sel];
+  if (duel) return `<div class="rd-read" aria-live="polite"><div><strong>${s.name}</strong>${shortName(d.a.name)} ${fmt(s, s.a.v)} · ${shortName(d.b.name)} ${fmt(s, s.b.v)}${unit(s)}</div></div>`;
+  return `<div class="rd-read" aria-live="polite"><span class="fpl-num">${s.a.p}</span><div><strong>${s.name} : ${fmt(s, s.a.v)}${unit(s)}</strong>Mieux que ${s.a.p} % des ${POS[d.pos][1]} de ${d.league}</div></div>`;
+}
+const card = (d, kind) => `<div class="fp-card rd-card"><div class="rd-head"><span class="fp-label">${kind === 'duel' ? 'Comparaison' : 'Profil de jeu'}</span><span>${d.n} ${POS[d.pos][1]} · ${d.league}</span></div>${chart(d, kind)}${read(d, kind === 'duel')}</div>`;
+const row = (i, inner) => `<tr data-sel="${i}"${i === state.sel ? ' class="is-on"' : ''}>${inner}</tr>`;
+const table = d => `<div class="fp-card"><table class="rd-table"><thead><tr><th scope="col">Stat</th><th scope="col">Valeur</th><th scope="col"></th><th scope="col">Sur 100</th></tr></thead><tbody>${d.stats.map((s, i) => row(i, `<th scope="row">${s.name}</th><td>${fmt(s, s.a.v)}</td><td><span class="rd-track"><i class="${s.a.p < 50 ? 'is-low' : ''}" style="width:${s.a.p}%"></i></span></td><td><span class="fpl-num">${s.a.p}</span></td>`)).join('')}</tbody></table></div>`;
+const duelTable = d => `<div class="fp-card"><table class="rd-table"><thead><tr><th scope="col">Stat</th><th scope="col">${shortName(d.a.name)}</th><th scope="col">${shortName(d.b.name)}</th></tr></thead><tbody>${d.stats.map((s, i) => row(i, `<th scope="row">${s.name}</th><td class="${s.a.p > s.b.p ? 'rd-best' : ''}">${fmt(s, s.a.v)}</td><td class="${s.b.p > s.a.p ? 'rd-best' : ''}">${fmt(s, s.b.v)}</td>`)).join('')}</tbody></table></div>`;
+const note = d => `<p class="fpl-note">Valeurs ramenées à 90 minutes · joueurs à 450 minutes ou plus · données BSD</p>`;
+const who = d => `<div class="rd-vs">${['a', 'b'].map(w => `<div class="fp-card rd-who is-${w}"><i></i><div><strong>${d[w].name}</strong>${d[w].team} · ${d[w].min} min</div></div>`).join('')}</div>`;
+const hero = d => `<header class="fp-hero fpl-hero" data-photo><div class="fpl-id"><div class="fpl-top"><div class="fpl-portrait"><img src="https://sports.bzzoiro.com/img/player/${d.a.id}/?bg=transparent" alt=""></div><div class="fpl-top-text"><div class="fpl-kicker"><span class="league-dot fpl-mark"></span>${POS[d.pos][0]}</div><div class="fpl-club"><img class="crest-img" src="https://sports.bzzoiro.com/img/team/${d.a.teamId}/?bg=transparent" alt=""><span>${d.a.team}</span></div></div></div><h3 class="fpl-name">${d.a.name}</h3></div></header>`;
+const tabs = `<div class="fp-tabs fpl-tabs">${['Stats', 'Matchs', 'Carrière', 'Transferts'].map((t, i) => `<span class="fp-tab${i ? '' : ' is-active'}" style="display:grid;place-items:center">${t}</span>`).join('')}</div>`;
+
+function render() {
+  const d = DATA[state.i];
+  const views = {
+    disc: () => hero(d) + tabs + `<div class="fp-body">${card(d, 'disc')}<button type="button" class="rd-cta" data-duel>Comparer avec un autre joueur</button>${table(d)}${note(d)}</div>`,
+    web: () => hero(d) + tabs + `<div class="fp-body">${card(d, 'web')}<button type="button" class="rd-cta" data-duel>Comparer avec un autre joueur</button>${table(d)}${note(d)}</div>`,
+    duel: () => `<div class="fp-body">${who(d)}${card(d, 'duel')}${duelTable(d)}${note(d)}</div>`,
+    wide: () => `<div class="rd-wide">${card(d, 'disc')}${table(d)}</div>`,
+  };
+  document.querySelectorAll('[data-view]').forEach(el => { el.innerHTML = views[el.dataset.view](); });
+  document.querySelector('#who').innerHTML = DATA.map((x, i) => `<button data-i="${i}" aria-pressed="${i === state.i}">${x.a.name} · ${POS[x.pos][0].toLowerCase()}</button>`).join('');
+  document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === document.documentElement.dataset.theme));
+}
+function pick(el) {
+  const view = el.closest('[data-view]')?.dataset.view, svg = el.matches('.rd-hit');
+  state.sel = Number(el.dataset.sel); render();
+  if (svg) document.querySelector(`[data-view="${view}"] .rd-hit[data-sel="${state.sel}"]`)?.focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('[data-sel]'), p = e.target.closest('[data-i]'), t = e.target.closest('[data-t]');
+  if (s) return pick(s);
+  if (e.target.closest('[data-duel]')) return document.querySelector('[data-view="duel"]').scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  if (p) { state.i = Number(p.dataset.i); state.sel = 0; render(); }
+  if (t) { document.documentElement.dataset.theme = t.dataset.t; render(); }
+});
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.rd-hit')) { e.preventDefault(); pick(e.target); } });
+document.documentElement.dataset.theme = 'light';
+render();
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import { overlayLiveMatches, overlayLiveMatch } from '../services/liveScores.js'
 import { getLiveBoard } from '../services/liveBoard.js';
 import { searchGroup, searchPlayers, MAX_QUERY_LENGTH } from '../services/search.js';
 import { getPlayerProfile, getPlayerCareer, getPlayerRecent } from '../services/playerInfo.js';
+import { getPlayerRadar } from '../services/playerRadar.js';
 import { getFollowedMatchIds } from '../services/liveAlerts.js';
 
 const router = Router();
@@ -353,10 +354,12 @@ const PLAYER_PARTS = {
   profile: getPlayerProfile,
   career: getPlayerCareer,
   recent: getPlayerRecent,
+  radar: getPlayerRadar,
 };
 
-// Fiche joueur en trois parties, pour afficher chacune dès qu'elle est prête :
-// profile (identité, transferts), career (saisons), recent (derniers matchs).
+// Fiche joueur en plusieurs parties, pour afficher chacune dès qu'elle est prête :
+// profile (identité, transferts), career (saisons), recent (derniers matchs),
+// radar (notes par rapport aux joueurs de son poste).
 router.get('/:groupId/players/:playerId/:part', authRequired, groupMemberRequired, async (req, res) => {
   const playerId = parseId(req.params.playerId);
   const { part } = req.params;
@@ -371,6 +374,7 @@ router.get('/:groupId/players/:playerId/:part', authRequired, groupMemberRequire
   }
   if (!data) return res.status(404).json({ error: 'Joueur introuvable' });
   if (part === 'profile') return res.json(data);
+  if (part === 'radar') return res.json({ radar: data });
 
   const competitions = await all('SELECT code, bsd_league_id FROM competitions WHERE bsd_league_id IS NOT NULL');
   const codes = Object.fromEntries(competitions.map(c => [c.bsd_league_id, c.code]));

@@ -177,6 +177,8 @@ export const football = {
   club: (groupId, teamId) => cachedApi(`/groups/${groupId}/teams/${teamId}`),
   /** part : 'profile' | 'career' | 'recent' */
   player: (groupId, playerId, part) => cachedApi(`/groups/${groupId}/players/${playerId}/${part}`),
+  /** Sans cache : la réponse peut être « calcul en cours ». */
+  playerRadar: (groupId, playerId) => api(`/groups/${groupId}/players/${playerId}/radar`),
   search: (groupId, q) => api(`/groups/${groupId}/search?${new URLSearchParams({ q })}`),
   searchPlayers: (groupId, q) => api(`/groups/${groupId}/search?${new URLSearchParams({ q, part: 'players' })}`),
   insights: (groupId, matchId, kind) => api(`/groups/${groupId}/matches/${matchId}/insights/${kind}`),

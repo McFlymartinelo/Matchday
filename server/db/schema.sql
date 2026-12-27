@@ -258,6 +258,12 @@ CREATE TABLE IF NOT EXISTS official_standings (
   UNIQUE(competition_id, season, team_name)
 );
 
+-- Stats des joueurs d'un match terminé (tableau JSON), pour le radar des fiches joueur
+CREATE TABLE IF NOT EXISTS match_player_stats (
+  bsd_event_id INTEGER PRIMARY KEY,
+  stats TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS email_otps (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,

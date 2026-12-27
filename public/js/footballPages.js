@@ -8,6 +8,7 @@ import {
   formatKickoffLabel, formatCountdown, kickoffClockParts, parseKickoffDate, showToast,
 } from './api.js';
 import { playerPageHtml, bindPlayerPage, updatePlayerSection } from './playerPage.js';
+import { pickerHtml, pickerListHtml, duelHtml, bindRadarAxes } from './playerRadar.js';
 import { countryNameFr } from './countries.js';
 import { SEARCH_MIN_LENGTH, searchHeaderHtml, searchBodyHtml } from './searchPage.js';
 
@@ -98,6 +99,7 @@ function renderTop() {
   root.scrollTop = 0;
   if (page.type === 'club') renderClub(root, page, seq);
   else if (page.type === 'player') renderPlayer(root, page, seq);
+  else if (page.type === 'compare') renderCompare(root, page);
   else if (page.type === 'search') renderSearch(root, page);
   else renderMatch(root, page, seq);
 }
@@ -129,7 +131,7 @@ function bindShell(root, page) {
     btn.addEventListener('click', () => {
       if (page.tab === btn.dataset.fpTab) return;
       page.tab = btn.dataset.fpTab;
-      // Sur la fiche joueur les onglets sont sous la saison : on ne remonte pas.
+      // Sur la fiche joueur les onglets sont sous un grand en-tête : on ne remonte pas.
       const scroller = document.getElementById('fp-page');
       const keep = page.type === 'player' ? scroller.scrollTop : 0;
       renderTop();
@@ -314,7 +316,9 @@ function openSearchResult(page, kind, item) {
 export function openPlayerPage({ groupId, playerId, playerName }) {
   const id = Number(playerId);
   if (!Number.isFinite(id) || id <= 0) return;
-  push({ type: 'player', groupId, playerId: id, playerName, tab: 'recent', season: null, data: null });
+  const page = { type: 'player', groupId, playerId: id, playerName, tab: 'stats', axis: 0, season: null, data: null };
+  page.onCompare = () => push({ type: 'compare', playerId: id, radar: page.data.radar, otherId: null, query: '', axis: page.axis });
+  push(page);
 }
 
 async function renderPlayer(root, page, seq) {
@@ -329,20 +333,21 @@ async function renderPlayer(root, page, seq) {
   }
   const shell = (state) => `<header class="fp-hero">${backBarHtml('Fiche joueur')}<h2 class="fp-club-head fp-club-name" id="fp-title">${escapeHtml(page.playerName ?? 'Joueur')}</h2></header><div class="fp-body">${state}</div>`;
   draw(shell(loadingHtml()));
-  // Les trois parties partent ensemble : l'en-tête s'affiche sans attendre les deux plus lentes.
+  // Toutes les parties partent ensemble : l'en-tête s'affiche sans attendre les plus lentes.
   const sections = {};
-  const loadSection = async (part) => {
-    try {
-      sections[part] = (await football.player(page.groupId, page.playerId, part))[part];
-    } catch {
-      sections[part] = null;
-    }
+  const showSection = (part, value) => {
+    sections[part] = value;
     if (!page.data) return;
-    page.data[part] = sections[part];
+    page.data[part] = value;
     if (stack.at(-1) === page && overlay()) updatePlayerSection(root, page, part);
+  };
+  const loadSection = async (part) => {
+    const data = await football.player(page.groupId, page.playerId, part).catch(() => null);
+    showSection(part, data?.[part] ?? null);
   };
   loadSection('career');
   loadSection('recent');
+  loadRadar(page, value => showSection('radar', value));
   try {
     const profile = await football.player(page.groupId, page.playerId, 'profile');
     if (!isCurrent(seq)) return;
@@ -352,6 +357,49 @@ async function renderPlayer(root, page, seq) {
     if (!isCurrent(seq)) return;
     draw(shell(emptyHtml(escapeHtml(err.message))));
   }
+}
+
+const RADAR_RETRY_MS = 4000;
+const RADAR_TRIES = 20;
+
+/** Le tout premier calcul d'un championnat dépasse une requête : on redemande tant que la fiche est ouverte. */
+async function loadRadar(page, show) {
+  for (let i = 0; i < RADAR_TRIES; i += 1) {
+    const radar = (await football.playerRadar(page.groupId, page.playerId).catch(() => null))?.radar ?? null;
+    if (radar?.status !== 'pending') {
+      show(radar);
+      return;
+    }
+    if (i === 0) show(radar);
+    await new Promise(resolve => setTimeout(resolve, RADAR_RETRY_MS));
+    if (!stack.includes(page)) return;
+  }
+  show(null);
+}
+
+/** Face-à-face : choix de l'autre joueur, puis les deux profils superposés. */
+function renderCompare(root, page) {
+  root.innerHTML = `<header class="fp-hero">${backBarHtml('Comparer')}<h2 class="fp-visually-hidden" id="fp-title">Comparer deux joueurs</h2></header><div class="fp-body" id="fp-body"></div>`;
+  bindShell(root, page);
+  const body = root.querySelector('#fp-body');
+  if (page.otherId) {
+    const draw = () => {
+      body.innerHTML = duelHtml(page.radar, page.playerId, page.otherId, page.axis);
+      bindRadarAxes(body, (axis) => { page.axis = axis; draw(); });
+      body.querySelector('[data-rd-change]').addEventListener('click', () => { page.otherId = null; renderTop(); });
+    };
+    draw();
+    return;
+  }
+  body.innerHTML = pickerHtml(page.radar, page.playerId, page.query);
+  const list = body.querySelector('#rd-list');
+  const bindList = () => bindActivate(list, '[data-rd-pick]', (node) => { page.otherId = Number(node.dataset.rdPick); renderTop(); });
+  body.querySelector('#rd-query').addEventListener('input', (e) => {
+    page.query = e.target.value;
+    list.innerHTML = pickerListHtml(page.radar, page.playerId, page.query);
+    bindList();
+  });
+  bindList();
 }
 
 function bindPlayerLinks(root, groupId) {

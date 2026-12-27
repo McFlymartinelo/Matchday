@@ -11,6 +11,7 @@ import { scoreChampionBetsForCompetition } from './lib/championBets.js';
 import { getCompetitionSeason } from './lib/season.js';
 import { sendPredictionReminders, sendMorningReminders, configureWebPush } from './services/notifications.js';
 import { assertJwtSecret } from './middleware/auth.js';
+import { syncPlayerStats } from './services/playerRadar.js';
 import { isPreprod } from './middleware/preprod.js';
 import { getGroupTeamMap } from './services/groupTeams.js';
 
@@ -25,6 +26,7 @@ function scheduleJobs() {
   });
   cron.schedule('*/30 * * * * *', () => syncLiveScores().catch(console.error));
   cron.schedule('20 * * * *', () => syncAllStandings().catch(console.error));
+  cron.schedule('40 * * * *', () => syncPlayerStats().catch(err => console.error('Stats joueurs :', err.message)));
   const vapid = configureWebPush();
   if (!vapid.ok && process.env.NODE_ENV === 'production') {
     console.warn('⚠️  Push notifications désactivées :', vapid.error);
