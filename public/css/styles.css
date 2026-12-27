@@ -4120,7 +4120,7 @@ html[data-theme="dark"] .live-move.is-down { color: #FF8A9D; }
 .desk-crest .crest-sm.hidden { display: none; }
 .desk-crest.is-white .crest-img { filter: brightness(0) invert(1); }
 
-.match-card.desk-slab {
+.match-card.desk-slab, .rank-slab {
   position: relative; isolation: isolate; width: clamp(340px, 26cqw, 620px); margin: 0; padding: 10px 40px;
   align-items: center; justify-content: safe center; gap: 1.8cqh;
   border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--on-nuit); cursor: default; text-align: center;
@@ -4401,10 +4401,60 @@ html[data-theme="dark"] .desk-line .desk-crest.is-white .crest-img { filter: bri
 .league-track .crest-sm { font-size: 9px; }
 .league-track > button:hover, .league-track > button[aria-pressed="true"] { z-index: 1; outline: 3px solid var(--accent); outline-offset: 1px; }
 
+/* Classement : toi face à un joueur, le groupe, ta place au fil des journées (js/desktopRanking.js) */
+#screen-content.desk.is-rank { display: flex; flex-direction: column; }
+.is-rank > * { flex: none; }
+.is-rank > .desk-poster { flex: 1; min-height: 0; }
+.is-rank > .desk-race { display: none; }
+.tabs[hidden] { display: none; }
+.rank-comps { display: flex; gap: 4px; padding: 8px 20px; overflow-x: auto; scrollbar-width: none; }
+.rank-comps button {
+  flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 7px;
+  background: none; color: var(--on-nuit-soft); font-size: 14.5px; font-weight: 600; cursor: pointer;
+}
+.rank-comps button:hover { color: var(--on-nuit); }
+.rank-comps button[aria-pressed="true"] { background: var(--on-nuit); color: var(--brand-nuit); }
+.is-rank .desk-half { cursor: default; gap: 2.5cqh; }
+.rank-big, .rank-mate b, .rank-season b, .rank-season h3, .rank-compare b { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.rank-big { font-size: clamp(90px, min(48cqh, 17cqw), 440px); line-height: .82; font-variant-numeric: normal; }
+.rank-big sup { font-size: .34em; line-height: 1; vertical-align: 1.15em; }
+.is-rank .desk-name { font-size: clamp(34px, min(14cqh, 5cqw), 130px); }
+.rank-slab { display: flex; flex-direction: column; }
+.rank-slab .desk-day { font-size: 16px; }
+.rank-slab .desk-score { font-size: clamp(60px, min(24cqh, 7cqw), 200px); white-space: nowrap; }
+.rank-compare { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 1.4cqh 20px; margin-top: 1cqh; font-size: 14.5px; color: var(--on-nuit-soft); }
+.rank-compare b { font-size: clamp(22px, 5.4cqh, 40px); color: var(--on-nuit); white-space: nowrap; }
+.rank-compare b.is-low { color: var(--on-nuit-soft); }
+
+.rank-mates { display: flex; gap: 3px; padding-top: 3px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--desk-line) transparent; }
+.rank-mate {
+  flex: 1 0 184px; min-width: 0; display: flex; align-items: center; gap: 12px; height: clamp(72px, 10.5dvh, 140px); padding: 0 18px; border: 0;
+  background: var(--c); color: var(--c-ink); font-size: 17px; font-weight: 700; text-align: left; cursor: pointer;
+}
+.rank-mate:disabled { cursor: default; opacity: 1; }
+.rank-mate:not(:disabled):hover { box-shadow: inset 0 -4px var(--on-nuit-soft); }
+.rank-mate[aria-pressed="true"] { box-shadow: inset 0 -7px var(--on-nuit); }
+.rank-mate b { font-size: clamp(32px, 4.6dvh, 58px); }
+.rank-mate-name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-mate-pts { margin-left: auto; }
+html .rank-mate .rank-delta[class] { flex: none; padding: 0; background: none; color: inherit; }
+
+.rank-season { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 34px; padding: 16px 28px 14px; }
+.rank-season[hidden] { display: none; }
+.rank-season h3 { margin: 0; max-width: 7em; font-size: 22px; text-transform: uppercase; }
+.rank-season ol { --drop: 64px; display: flex; margin: 0; padding: 0; list-style: none; }
+.rank-season li { position: relative; flex: 1; height: calc(var(--drop) + 84px); padding-top: calc(var(--level) * var(--drop) + 24px); }
+.rank-season li::before { content: ''; position: absolute; inset: calc(var(--level) * var(--drop) + 5px) 0 auto; height: 8px; background: var(--accent); }
+.rank-season li:last-child::before { background: linear-gradient(90deg, var(--accent), var(--desk-line)); }
+.rank-season li::after { content: ''; position: absolute; left: 0; top: calc(var(--level) * var(--drop)); width: 13px; height: 18px; border-radius: 2px; background: var(--on-nuit); transform: skewX(-9deg); }
+.rank-season b { font-size: 34px; }
+.rank-season sup { font-size: .5em; }
+.rank-season small { display: block; margin-top: 3px; font-size: 13.5px; color: var(--on-nuit-soft); }
+
 /* Fenêtre basse (ordinateur portable) : la course laisse la place à l'affiche */
 @media (max-height: 799.98px) {
   .desk:not(.is-open) .desk-race { display: none; }
-  .league-race { display: none; }
+  .league-race, .rank-season { display: none; }
   #screen-content.desk { min-height: 500px; }
   .match-card.desk-slab { gap: 3px; padding-block: 4px; }
   .desk-actions { gap: 0; }
@@ -4428,6 +4478,11 @@ html[data-theme="dark"] .desk-line .desk-crest.is-white .crest-img { filter: bri
   }
   .desk-side .chat-msg { max-width: 88%; }
 
+  .is-rank > .desk-race { display: grid; }
+  .rank-season ol { --drop: 110px; }
+  .rank-mate { flex-basis: 270px; gap: 20px; padding: 0 28px; font-size: 24px; }
+  .rank-compare { gap: 1.8cqh 32px; font-size: 19px; }
+  .rank-slab .desk-day { font-size: 21px; }
   #screen-content.desk.is-league { grid-template-columns: 760px minmax(0, 1fr) 560px; }
   .league-hero p { font-size: 19px; }
   .league-board { padding: 20px 40px 18px 12px; }

@@ -1,7 +1,8 @@
 import { standings, specialBets, groups, leagueDotHtml, compLogoHtml, compId, sameCompId, findCompetition, loadSavedCompId, saveCompId, escapeHtml, normTeamName } from './api.js';
 import { renderAvatarHtml, clubCrestLetters } from './avatars.js';
 import { mountRankingChart } from './rankingChart.js';
-import { isTablet, isDesktop } from './layout.js';
+import { isTablet, isDesktop, onDesktopChange } from './layout.js';
+import { createRankingDesk } from './desktopRanking.js';
 
 const ARROW_UP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 const ARROW_DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -547,8 +548,78 @@ async function renderWinnersTab(body, state) {
   } catch { /* noms complets */ }
 }
 
+let rankingDesk = null;
+/** Écran affiché, pour changer de mise en page avec la fenêtre. */
+let shownScreen = null;
+
+const STANDINGS_TABS = [['general', 'Général'], ['byComp', 'Par championnat'], ['stats', 'Stats'], ['duel', 'Duel'], ['winners', 'Vainqueurs']];
+
+/** Sur ordinateur, les onglets rejoignent la barre du haut, comme ceux de Matchs. */
+function placeStandingsTabs(state, open) {
+  const bar = document.querySelector('.app-top');
+  bar?.querySelector('.matches-tabs')?.remove();
+  if (!bar || !isDesktop()) return;
+  const tabs = document.createElement('div');
+  tabs.className = 'matches-tabs';
+  tabs.innerHTML = STANDINGS_TABS.map(([id, label]) =>
+    `<button type="button" class="matches-tab${state.standingsTab === id ? ' active' : ''}" data-tab="${id}" aria-pressed="${state.standingsTab === id}">${label}</button>`).join('');
+  tabs.onclick = (e) => {
+    const tab = e.target.closest('[data-tab]')?.dataset.tab;
+    if (!tab) return;
+    open(tab);
+    bar.querySelector(`.matches-tabs [data-tab="${tab}"]`)?.focus({ preventScroll: true });
+  };
+  bar.append(tabs);
+}
+
+/** « Général » ou « Par championnat » à l'affiche. Faux s'il n'y a personne à qui se comparer. */
+async function renderRankingDesk(el, state, screen) {
+  const comps = state.competitions ?? [];
+  const byComp = state.standingsTab === 'byComp';
+  if (byComp && !comps.length) return false;
+  const comp = byComp ? resolveStandingsComp(state, comps) : null;
+  const [rows, history] = await Promise.all([
+    standings.general(state.group.id, comp?.id),
+    standings.history(state.group.id, comp?.id).catch(() => null),
+  ]);
+  if (shownScreen !== screen) return true; // un rendu plus récent a pris la suite
+  if (rows.length < 2) return false;
+  rankingDesk = createRankingDesk({
+    el, state, rows, history, comp, comps: byComp ? comps : null,
+    tools: {
+      deltaHtml,
+      deltas: rankDeltas(history),
+      onComp: (id) => {
+        state.standingsCompId = compId(id);
+        saveCompId(standingsCompStorageKey(state.group.id), state.standingsCompId);
+        renderStandingsScreen(el, state);
+      },
+      onDuel: (a, b) => {
+        Object.assign(state, { standingsTab: 'duel', duelUserA: a, duelUserB: b });
+        renderStandingsScreen(el, state);
+      },
+    },
+  });
+  return true;
+}
+
 export async function renderStandingsScreen(el, state) {
-  el.innerHTML = `<div class="tabs">
+  rankingDesk?.destroy();
+  rankingDesk = null;
+  const screen = shownScreen = { el, state };
+  placeStandingsTabs(state, (tab) => { state.standingsTab = tab; renderStandingsScreen(el, state); });
+  if (isDesktop() && ['general', 'byComp'].includes(state.standingsTab)) {
+    if (!el.childElementCount) el.innerHTML = '<div class="empty-state">Chargement…</div>';
+    try {
+      if (await renderRankingDesk(el, state, screen)) return;
+    } catch (err) {
+      if (shownScreen === screen) el.innerHTML = `<div class="empty-state">${escapeHtml(err.message || 'Erreur de chargement')}</div>`;
+      return;
+    }
+    if (shownScreen !== screen) return;
+  }
+
+  el.innerHTML = `<div class="tabs"${isDesktop() ? ' hidden' : ''}>
     <button class="tab ${state.standingsTab === 'general' ? 'active' : ''}" data-tab="general">Général</button>
     <button class="tab ${state.standingsTab === 'byComp' ? 'active' : ''}" data-tab="byComp">Par championnat</button>
     <button class="tab ${state.standingsTab === 'stats' ? 'active' : ''}" data-tab="stats">Stats</button>
@@ -790,3 +861,8 @@ export function compPillsHtml(state) {
     </button>`;
   }).join('')}</div>`;
 }
+
+// Fenêtre élargie ou réduite : on passe d'une mise en page à l'autre.
+onDesktopChange(() => {
+  if (shownScreen?.el.isConnected) renderStandingsScreen(shownScreen.el, shownScreen.state);
+});

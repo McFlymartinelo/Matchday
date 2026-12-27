@@ -132,3 +132,23 @@ test('la journée affichée est celle en cours, sans se laisser tromper par un r
   assert.deepEqual(round.matches.map(m => m.id), [1, 2]);
   assert.deepEqual(currentRound([list[0]], NOW).matches, []);
 });
+
+const { pickRival, placeSteps } = await import('../public/js/rankingData.js');
+
+test("l'adversaire à l'affiche est celui choisi, sinon le joueur juste devant", () => {
+  const rows = [1, 2, 3].map(userId => ({ userId }));
+  assert.equal(pickRival(rows, rows[2]).userId, 2);
+  assert.equal(pickRival(rows, rows[0]).userId, 2);
+  assert.equal(pickRival(rows, rows[2], 1).userId, 1);
+  // Soi-même, ou un joueur parti du groupe : retour au choix par défaut.
+  assert.equal(pickRival(rows, rows[2], 3).userId, 2);
+  assert.equal(pickRival(rows, rows[2], 99).userId, 2);
+});
+
+test('la place au fil des journées garde les huit dernières', () => {
+  const rounds = Array.from({ length: 10 }, (_, i) => ({ label: `J${i + 1}`, rankings: [{ userId: 1, rank: 2 }] }));
+  const steps = placeSteps({ rounds }, 1);
+  assert.deepEqual([steps.length, steps[0]], [8, { label: 'J3', rank: 2 }]);
+  assert.deepEqual(placeSteps({ rounds }, 9), []);
+  assert.deepEqual(placeSteps(null, 1), []);
+});

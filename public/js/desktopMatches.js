@@ -163,6 +163,22 @@ export function raceLanes(groups, trackWidth) {
   return placed;
 }
 
+/** Couleur de profil d'un joueur, ou le violet par défaut de l'app. */
+export function memberColor(r) {
+  return /^#[0-9a-f]{6}$/i.test(r.profileColor ?? '') ? r.profileColor : '#6B3FD6';
+}
+
+export function groupRaceHtml(rows, userId, width) {
+  return raceLanes(raceGroups(rows, userId), width).map((g) => {
+    const color = memberColor(g.lead);
+    const initial = String(g.lead.displayName ?? '?').trim().charAt(0).toUpperCase();
+    return `<div class="desk-runner${g.mine ? ' is-me' : ''}" style="left:${g.x * 100}%" title="${escapeHtml(`${g.all.join(', ')} : ${g.points} pts`)}">
+      <i style="background:${color};color:${inkOn(color)}">${escapeHtml(initial)}</i>
+      ${g.lane ? `<span class="is-${g.lane}">${escapeHtml(g.label)} <b>${g.points}</b></span>` : ''}
+    </div>`;
+  }).join('');
+}
+
 export function deskCrestHtml(name, compCode, teamId, isWhite) {
   return `<span class="desk-crest${isWhite ? ' is-white' : ''}">${teamCrest(name, compCode, teamId)}</span>`;
 }
@@ -537,14 +553,7 @@ export function createDesk({ el, state, list, limited = false, direct = false, e
     const track = el.querySelector('.desk-track');
     const rows = raceCache.groupId === groupId ? raceCache.rows : null;
     if (!track || !rows?.length) return;
-    track.innerHTML = raceLanes(raceGroups(rows, state.user?.id), track.clientWidth).map((g) => {
-      const color = /^#[0-9a-f]{6}$/i.test(g.lead.profileColor ?? '') ? g.lead.profileColor : '#6B3FD6';
-      const initial = String(g.lead.displayName ?? '?').trim().charAt(0).toUpperCase();
-      return `<div class="desk-runner${g.mine ? ' is-me' : ''}" style="left:${g.x * 100}%" title="${escapeHtml(`${g.all.join(', ')} : ${g.points} pts`)}">
-        <i style="background:${color};color:${inkOn(color)}">${escapeHtml(initial)}</i>
-        ${g.lane ? `<span class="is-${g.lane}">${escapeHtml(g.label)} <b>${g.points}</b></span>` : ''}
-      </div>`;
-    }).join('');
+    track.innerHTML = groupRaceHtml(rows, state.user?.id, track.clientWidth);
   }
 
   async function loadRace() {
