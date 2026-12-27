@@ -1,5 +1,5 @@
 import { auth, groups, matches, showToast, compId, sameCompId, loadSavedCompId, saveCompId, escapeHtml } from './api.js';
-import { renderChatScreen } from './chatUi.js';
+import { renderChatPage } from './chatUi.js';
 import './theme.js';
 import { openAccountMenu, closeAccountMenu, userBadgeHtml } from './accountMenu.js';
 import { renderProfile } from './profile.js';
@@ -8,7 +8,7 @@ import { startLiveWatch } from './liveWatch.js';
 import { renderSeasonXi } from './seasonXi.js';
 import { renderNews } from './newsPage.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
-import { renderMatches, resetMatchesUi, configurePages } from './matchesUi.js';
+import { renderMatches, resetMatchesUi, configurePages, mountNextMatch, closeDesk } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
 import { startBackNav } from './backNav.js';
 import { isDesktop, isTablet } from './layout.js';
@@ -755,7 +755,10 @@ async function renderApp() {
       await renderChampionships(content, state);
       break;
     case 'standings': await renderStandingsScreen(content, state); break;
-    case 'chat': await renderChatScreen(content, state); break;
+    case 'chat':
+      configurePages(state, predictFromElsewhere);
+      await renderChatPage(content, state, { mount: mountNextMatch, close: closeDesk });
+      break;
     case 'news': await renderNews(content, state); break;
     case 'seasonxi': await renderSeasonXi(content, state); break;
     case 'profile': await renderProfile(content, state, renderApp, { onSeasonXi: openSeasonXi }); break;

@@ -4451,6 +4451,56 @@ html .rank-mate .rank-delta[class] { flex: none; padding: 0; background: none; c
 .rank-season sup { font-size: .5em; }
 .rank-season small { display: block; margin-top: 3px; font-size: 13.5px; color: var(--on-nuit-soft); }
 
+/* Chat : la conversation sur une ligne du temps, le prochain match à l'affiche (js/desktopChat.js) */
+#screen-content.desk.is-chat { display: flex; }
+.talk { flex: 0 0 43%; min-width: 0; display: flex; flex-direction: column; padding: 24px 48px 26px 32px; }
+.talk:has(+ .chat-next[hidden]) { flex: 1; }
+.talk h2, .talk h3, .talk time { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 800; line-height: 1; }
+.talk h2 { margin: 0; font-size: 44px; text-transform: uppercase; overflow-wrap: anywhere; }
+.talk-sub { margin: 6px 0 0; color: var(--on-nuit-soft); }
+.talk-list { flex: 1; min-height: 0; margin: 14px 0 0; padding-right: 8px; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--desk-line) transparent; }
+.talk-list:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.talk-list::before { content: ''; margin-top: auto; }
+.talk-list ol { margin: 0; padding: 0; list-style: none; }
+.talk-list h3, .talk-msg { --rail: 78px; position: relative; padding-left: calc(var(--rail) + 38px); }
+.talk-list h3 { margin: 0; padding-block: 18px 10px; font-size: 21px; }
+.talk-list h3::before, .talk-msg::before { content: ''; position: absolute; left: calc(var(--rail) + 12px); top: 0; bottom: 0; width: 6px; background: var(--desk-line); }
+.talk-list section:first-child h3::before { top: 26px; }
+.talk-msg { padding-block: 7px; }
+.talk-msg::after { content: ''; position: absolute; left: calc(var(--rail) + 6px); top: 27px; width: 18px; height: 14px; border-radius: 2px; background: var(--c); transform: skewX(-9deg); }
+.talk-msg time { position: absolute; left: 0; top: 23px; width: calc(var(--rail) - 8px); font-size: 24px; text-align: right; color: var(--on-nuit-soft); font-variant-numeric: tabular-nums; }
+.talk-msg p { width: fit-content; max-width: min(100%, 68ch); margin: 0; padding: 12px 20px; border-radius: 8px; background: var(--brand-nuit-2); font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.talk-msg p b { display: block; font-size: 14px; font-weight: 600; color: var(--on-nuit-soft); }
+.talk-msg.is-me p { background: var(--c); color: var(--c-ink); }
+.talk-msg.is-me p b { color: inherit; }
+.talk-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 34px; }
+.talk-reactions button { min-width: 34px; min-height: 34px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--on-nuit-soft); font-size: 17px; cursor: pointer; }
+.talk-reactions button:hover { background: var(--brand-nuit-2); color: var(--on-nuit); }
+.talk-reactions button[aria-pressed="true"] { background: var(--brand-nuit-3); color: var(--on-nuit); }
+.talk-reactions button b { margin-left: 5px; font-size: 14px; }
+.talk-reactions .talk-react { font-size: 13.5px; font-weight: 600; opacity: 0; }
+.talk-msg:hover .talk-react, .talk-react:focus-visible, .talk-react[aria-expanded="true"] { opacity: 1; }
+.talk-empty { margin: 0; padding: 20px 0 20px 116px; font-size: 17px; color: var(--on-nuit-soft); }
+.talk-send { display: flex; gap: 10px; margin-top: 16px; padding-left: 116px; }
+.talk-send input { flex: 1; min-width: 0; min-height: 54px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--brand-nuit-2); color: var(--on-nuit); font: inherit; font-size: 17px; }
+.talk-send input::placeholder { color: var(--on-nuit-soft); opacity: 1; }
+.talk-send input:focus-visible { outline: 3px solid var(--accent); }
+.chat-next { flex: 1; min-width: 0; display: grid; }
+.chat-next[hidden] { display: none; }
+.chat-next .match-card.desk-slab { width: clamp(270px, 40cqw, 560px); padding-inline: 20px; }
+.chat-next .desk-half .desk-crest { width: clamp(64px, min(34cqh, 19cqw), 320px); height: clamp(64px, min(34cqh, 19cqw), 320px); }
+.chat-next .desk-name { font-size: clamp(26px, min(15cqh, 6.4cqw), 130px); }
+.chat-next .desk-slab .score-pill { width: clamp(76px, min(19cqh, 13cqw), 170px); height: clamp(88px, min(23cqh, 15.5cqw), 204px); }
+.chat-next .desk-slab .score-pill input { font-size: clamp(64px, min(18cqh, 12cqw), 160px); }
+.chat-next .desk-slab .score-mid > .score-colon { font-size: clamp(54px, min(15cqh, 10cqw), 120px); }
+.chat-next .desk-score { font-size: clamp(60px, min(28cqh, 15cqw), 200px); }
+
+@media (max-width: 1499.98px) {
+  .talk { padding-inline: 20px; }
+  .talk-list h3, .talk-msg { --rail: 66px; }
+  .talk-send, .talk-empty { padding-left: 0; }
+}
+
 /* Fenêtre basse (ordinateur portable) : la course laisse la place à l'affiche */
 @media (max-height: 799.98px) {
   .desk:not(.is-open) .desk-race { display: none; }
@@ -4477,6 +4527,10 @@ html .rank-mate .rank-delta[class] { flex: none; padding: 0; background: none; c
     width: 100%; height: 100%; min-height: 0; max-width: none; border: 0; border-radius: 0; box-shadow: none;
   }
   .desk-side .chat-msg { max-width: 88%; }
+
+  .talk { flex-basis: 36%; padding: 34px 64px 36px 44px; }
+  .talk h2 { font-size: 64px; }
+  .talk-msg p, .talk-send input { font-size: 20px; }
 
   .is-rank > .desk-race { display: grid; }
   .rank-season ol { --drop: 110px; }

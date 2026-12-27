@@ -1,14 +1,13 @@
 import { chat, escapeHtml } from './api.js';
 import { renderAvatarHtml } from './avatars.js';
+import { chatDate } from './chatData.js';
+import { createChatDesk } from './desktopChat.js';
+import { isDesktop, onDesktopChange } from './layout.js';
 
 export const CHAT_REACTIONS = ['👍', '🔥', '😂', '🎯', '💪', '😱', '❤️', '🏆'];
 
 function formatChatTime(iso) {
-  if (!iso) return '';
-  const raw = String(iso).includes('T') ? iso : `${iso.replace(' ', 'T')}Z`;
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return chatDate(iso)?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) ?? '';
 }
 
 function reactionBar(messageId, reactions = [], myReactions = [], mine = false) {
@@ -40,6 +39,34 @@ function messageHtml(m, userId) {
     ${mine && time ? `<div class="chat-msg-time mine">${time}</div>` : ''}
     ${reactionBar(m.id, m.reactions, m.myReactions ?? [], mine)}
   </div>`;
+}
+
+/** Écran Chat affiché (pas le chat latéral de Matchs) : à redessiner si la fenêtre change de mise en page. */
+let shownScreen = null;
+
+/** @param poster  { mount, close } : le match à l'affiche à côté du chat, sur ordinateur seulement */
+export async function renderChatPage(el, state, poster, draft = '') {
+  const screen = shownScreen = { el, state, poster };
+  poster.close();
+  const messages = isDesktop() ? await chat.list(state.group.id) : null;
+  if (shownScreen !== screen || !el.isConnected) return;
+  if (messages && isDesktop()) {
+    screen.desk = createChatDesk({ el, state, messages, reactions: CHAT_REACTIONS, draft, mountPoster: poster.mount });
+    return;
+  }
+  await renderChatScreen(el, state);
+  const input = el.querySelector('#chat-input');
+  if (input && draft) input.value = draft;
+}
+
+if (typeof document !== 'undefined') {
+  onDesktopChange(() => {
+    const { el, state, poster, desk } = shownScreen ?? {};
+    if (!el?.isConnected) return;
+    const draft = el.querySelector('#chat-input')?.value ?? '';
+    desk?.destroy();
+    renderChatPage(el, state, poster, draft).catch(() => {});
+  });
 }
 
 export async function renderChatScreen(el, state) {

@@ -31,11 +31,12 @@ const MATCH_MS = 4 * 3600_000;
 /** Match affiché, vue ouverte et jours dépliés, conservés d'un rendu à l'autre. */
 const pronosMemory = { groupId: null, selectedId: null, open: false, days: DAYS_STEP };
 const directMemory = { ...pronosMemory };
+const soloMemory = { ...pronosMemory };
 let raceCache = { groupId: null, rows: null };
 
 /** En quittant l'écran : au retour, l'affiche repart du prochain match à pronostiquer. */
 export function resetDesk() {
-  for (const m of [pronosMemory, directMemory]) Object.assign(m, { selectedId: null, open: false, days: DAYS_STEP });
+  for (const m of [pronosMemory, directMemory, soloMemory]) Object.assign(m, { selectedId: null, open: false, days: DAYS_STEP });
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -216,12 +217,13 @@ function progress(ms) {
  * @param ctx.list     matchs de l'écran (voir pickStrip)
  * @param ctx.limited  frise limitée aux prochains jours, à déplier par paquets
  * @param ctx.direct   onglet Direct : matchs en cours ou tout juste finis, rien à saisir
+ * @param ctx.solo     l'affiche seule, sans frise ni course (écran Chat)
  * @param ctx.emptyHtml  message de l'onglet Direct quand rien ne se joue
  * @param ctx.relevantIds  matchs comptés dans « pronos à poser »
  * @param ctx.tools    aides de matchesUi.js (état d'un match, boutons, branchements)
  */
-export function createDesk({ el, state, list, limited = false, direct = false, emptyHtml = '', relevantIds = new Set(), logoMap, tabsHtml, tools }) {
-  const memory = direct ? directMemory : pronosMemory;
+export function createDesk({ el, state, list, limited = false, direct = false, solo = false, emptyHtml = '', relevantIds = new Set(), logoMap, tabsHtml, tools }) {
+  const memory = solo ? soloMemory : direct ? directMemory : pronosMemory;
   const groupId = state.group.id;
   if (memory.groupId !== groupId) Object.assign(memory, { groupId, selectedId: null, open: false, days: DAYS_STEP });
 
@@ -351,7 +353,7 @@ export function createDesk({ el, state, list, limited = false, direct = false, e
           <button type="button" class="desk-next" data-desk-next${nextMatch(m.id) ? '' : ' hidden'}>Match suivant</button>
           <div class="desk-links">
             ${p === 'open' ? '' : '<button type="button" class="desk-link" data-desk-pronos>Pronos du groupe</button>'}
-            <button type="button" class="desk-link" data-desk-open>Tous les matchs</button>
+            ${solo ? '' : '<button type="button" class="desk-link" data-desk-open>Tous les matchs</button>'}
           </div>
         </div>`}
       </div>
@@ -557,6 +559,7 @@ export function createDesk({ el, state, list, limited = false, direct = false, e
   }
 
   async function loadRace() {
+    if (solo) return;
     try {
       const rows = await standings.general(groupId);
       raceCache = { groupId, rows };
@@ -671,7 +674,7 @@ export function createDesk({ el, state, list, limited = false, direct = false, e
 
   el.classList.add('desk');
   el.classList.toggle('is-direct', direct);
-  el.innerHTML = `${tabsHtml}<div class="desk-bar"><button type="button" class="desk-back" data-desk-close>Revenir à l'affiche</button></div>
+  el.innerHTML = solo ? '<div class="desk-stage"></div>' : `${tabsHtml}<div class="desk-bar"><button type="button" class="desk-back" data-desk-close>Revenir à l'affiche</button></div>
     <div class="desk-stage"></div>
     <aside class="desk-side" aria-label="Chat du groupe"></aside>
     <div class="desk-strip"></div>

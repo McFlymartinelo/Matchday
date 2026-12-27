@@ -88,7 +88,7 @@ export function resetMatchesUi() {
   resetDesk();
 }
 
-function closeDesk() {
+export function closeDesk() {
   desk?.destroy();
   desk = null;
 }
@@ -461,26 +461,7 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
       return String(mdA).localeCompare(String(mdB), 'fr');
     });
 
-    const relevantPronoIds = new Set();
-    {
-      const byCompId = {};
-      for (const m of matchList) (byCompId[m.competition_id] ??= []).push(m);
-      for (const compMatches of Object.values(byCompId)) {
-        const openByMd = {}, hasLockedInMd = {};
-        for (const m of compMatches) {
-          const md = m.matchday ?? '?';
-          if (!m.isLocked) (openByMd[md] ??= []).push(m);
-          else hasLockedInMd[md] = true;
-        }
-        const openMds = Object.keys(openByMd).sort((a, b) => Number(a) - Number(b));
-        if (!openMds.length) continue;
-        const currentMd = openMds[0];
-        for (const m of openByMd[currentMd]) relevantPronoIds.add(m.id);
-        if (hasLockedInMd[currentMd] && openMds[1]) {
-          for (const m of openByMd[openMds[1]]) relevantPronoIds.add(m.id);
-        }
-      }
-    }
+    const relevantPronoIds = relevantMatchIds(matchList);
 
     const currentDayOpen = matchList.filter(m => !m.isLocked && relevantPronoIds.has(m.id));
     const totalOpen = currentDayOpen.length;
@@ -541,6 +522,29 @@ export async function renderMatches(el, state, hooks = {}, options = {}) {
   }
 }
 
+/** Matchs à pronostiquer maintenant : la journée en cours de chaque championnat, et la suivante si elle a commencé. */
+function relevantMatchIds(matchList) {
+  const ids = new Set();
+  const byCompId = {};
+  for (const m of matchList) (byCompId[m.competition_id] ??= []).push(m);
+  for (const compMatches of Object.values(byCompId)) {
+    const openByMd = {}, hasLockedInMd = {};
+    for (const m of compMatches) {
+      const md = m.matchday ?? '?';
+      if (!m.isLocked) (openByMd[md] ??= []).push(m);
+      else hasLockedInMd[md] = true;
+    }
+    const openMds = Object.keys(openByMd).sort((a, b) => Number(a) - Number(b));
+    if (!openMds.length) continue;
+    const currentMd = openMds[0];
+    for (const m of openByMd[currentMd]) ids.add(m.id);
+    if (hasLockedInMd[currentMd] && openMds[1]) {
+      for (const m of openByMd[openMds[1]]) ids.add(m.id);
+    }
+  }
+  return ids;
+}
+
 /** Grand écran : l'affiche et la frise remplacent la liste de cartes. */
 function renderDesk(el, state, hooks, options, { matchList, relevantIds, logoMap, tabsHtml }) {
   const list = pickStrip(matchList, relevantIds, {
@@ -552,6 +556,33 @@ function renderDesk(el, state, hooks, options, { matchList, relevantIds, logoMap
     tools: deskTools(state),
   });
   bindMatchesView(el, state, hooks, options, { scrollToFirstOpen: false });
+}
+
+/**
+ * L'affiche seule, à côté du chat : le prochain match à pronostiquer, tous championnats confondus.
+ * Faux s'il n'y a aucun match à montrer.
+ */
+export async function mountNextMatch(el, appState) {
+  // L'onglet et le championnat choisis dans Matchs ne comptent pas ici.
+  const state = { ...appState, matchesTab: 'pronostiquer', activeComp: null };
+  const [raw, logoMap] = await Promise.all([
+    matches.list(state.group.id, {}),
+    buildTeamLogoMap(state.group.id, { maxWaitMs: 1000 }),
+  ]);
+  if (!el.isConnected) return true;
+  const matchList = dedupeMatchesForDisplay(raw);
+  const relevantIds = relevantMatchIds(matchList);
+  const list = pickStrip(matchList, relevantIds);
+  if (!list.length) return false;
+  closeDesk();
+  desk = createDesk({
+    el, state, list, relevantIds, logoMap, solo: true,
+    tools: { ...deskTools(state), onPending: () => {} },
+  });
+  startMatchLockRefresh(state);
+  startLiveRefresh(el, state, {});
+  liveRefreshCtx.solo = true;
+  return true;
 }
 
 /** Ce que l'affiche emprunte aux cartes de match. */
@@ -1136,6 +1167,7 @@ async function refreshLiveScores() {
       decorateLiveCards(ctx.el);
       // Un match fini change les points et, parfois, la journée à pronostiquer.
       if ((isDirect ? directChanged : ended) && canRerenderMatches(ctx.el)) {
+        if (ctx.solo) { await mountNextMatch(ctx.el, ctx.state); return; }
         stopLiveRefresh();
         await renderMatches(ctx.el, ctx.state, ctx.hooks, { background: true });
       }
@@ -1192,7 +1224,7 @@ if (typeof document !== 'undefined') {
   // Fenêtre élargie ou réduite : on passe d'une mise en page à l'autre, sauf saisie en cours.
   onDesktopChange(() => {
     const ctx = liveRefreshCtx;
-    if (ctx?.el.isConnected && canRerenderMatches(ctx.el)) {
+    if (ctx?.el.isConnected && !ctx.solo && canRerenderMatches(ctx.el)) {
       renderMatches(ctx.el, ctx.state, ctx.hooks, { background: true });
     }
   });

@@ -152,3 +152,18 @@ test('la place au fil des journées garde les huit dernières', () => {
   assert.deepEqual(placeSteps({ rounds }, 9), []);
   assert.deepEqual(placeSteps(null, 1), []);
 });
+
+const { chatDate, chatDays } = await import('../public/js/chatData.js');
+
+test('les messages du chat se rangent par jour', () => {
+  const now = new Date(2026, 11, 27, 12);
+  const at = (...d) => new Date(...d).toISOString();
+  const days = chatDays([
+    { id: 1, created_at: at(2025, 11, 27, 10) }, { id: 2, created_at: at(2026, 11, 26, 9) },
+    { id: 3, created_at: at(2026, 11, 26, 18) }, { id: 4, created_at: null }, { id: 5, created_at: at(2026, 11, 27, 8) },
+  ], now);
+  assert.deepEqual(days.map(d => [d.label, d.messages.map(m => m.id)]),
+    [['Samedi 27 décembre 2025', [1]], ['Hier', [2, 3, 4]], ["Aujourd'hui", [5]]]);
+  assert.equal(chatDate('2026-12-27 08:00:00').toISOString(), '2026-12-27T08:00:00.000Z');
+  assert.equal(chatDate('?'), null);
+});
