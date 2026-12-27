@@ -6,6 +6,7 @@ import { chat, escapeHtml, showToast } from './api.js';
 import { inkOn } from './clubColors.js';
 import { memberColor } from './desktopMatches.js';
 import { chatDate, chatDays } from './chatData.js';
+import { CHAT_LIVE_HTML, liveChat } from './chatLive.js';
 
 /** Corail de la marque : la couleur du joueur connecté. */
 const MY_COLOR = '#FF4F6E';
@@ -44,22 +45,10 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
     </li>`;
   }
 
-  const list = () => el.querySelector('.talk-list');
-
-  function draw({ toEnd = false } = {}) {
-    const box = list();
-    const { scrollTop } = box;
-    box.innerHTML = messages.length
+  function draw(messages) {
+    el.querySelector('.talk-list').innerHTML = messages.length
       ? chatDays(messages).map(d => `<section><h3>${escapeHtml(d.label)}</h3><ol>${d.messages.map(messageHtml).join('')}</ol></section>`).join('')
       : '<p class="talk-empty">Aucun message pour l\'instant. Lance la conversation !</p>';
-    box.scrollTop = toEnd ? box.scrollHeight : scrollTop;
-  }
-
-  async function reload(options) {
-    const fresh = await chat.list(groupId);
-    if (!el.isConnected) return;
-    messages = fresh;
-    draw(options);
   }
 
   async function send(e) {
@@ -68,11 +57,12 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
     const text = input.value.trim();
     if (!text || busy) return;
     busy = true;
+    live.touch();
     try {
       await chat.send(groupId, text);
       // Ce qui a été tapé pendant l'envoi reste dans le champ.
       if (input.value.trim() === text) input.value = '';
-      await reload({ toEnd: true });
+      await live.reload({ follow: true });
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -83,7 +73,7 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
   /** Ouvre ou ferme le choix d'émojis, puis rend le focus au message. */
   function pick(id, focusId = id) {
     picking = id;
-    draw();
+    live.redraw();
     const row = el.querySelector(`[data-chat-msg="${focusId}"]`);
     row?.scrollIntoView({ block: 'nearest' });
     row?.querySelector(id ? '.talk-picker button' : '[data-chat-pick]')?.focus({ preventScroll: true });
@@ -96,9 +86,10 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
     const emoji = e.target.closest('[data-chat-react]')?.dataset.chatReact;
     if (!emoji || busy) return;
     busy = true;
+    live.touch();
     try {
       await chat.react(groupId, id, emoji);
-      await reload();
+      await live.reload();
       if (el.isConnected) pick(null, id);
     } catch (err) {
       showToast(err.message, 'error');
@@ -117,7 +108,8 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
   el.innerHTML = `<section class="talk" aria-label="Chat du groupe">
       <h2>${escapeHtml(state.group.name)}</h2>
       ${players ? `<p class="talk-sub">${players} joueur${players > 1 ? 's' : ''}</p>` : ''}
-      <div class="talk-list" tabindex="0" role="log" aria-label="Messages"></div>
+      <div class="talk-list" tabindex="0" role="group" aria-label="Messages"></div>
+      ${CHAT_LIVE_HTML}
       <form class="talk-send">
         <input id="chat-input" type="text" placeholder="Écrire un message…" aria-label="Écrire un message" maxlength="500" autocomplete="off">
         <button type="submit" class="desk-next">Envoyer</button>
@@ -129,7 +121,9 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
   talk.addEventListener('click', onClick);
   talk.addEventListener('keydown', onKeydown);
   el.querySelector('.talk-send').addEventListener('submit', send);
-  draw({ toEnd: true });
+  const live = liveChat({
+    root: talk, box: talk.querySelector('.talk-list'), messages, me, draw, load: () => chat.list(groupId),
+  });
 
   // Sans match à montrer, la conversation prend toute la place.
   const poster = el.querySelector('.chat-next');

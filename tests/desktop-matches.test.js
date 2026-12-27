@@ -214,3 +214,18 @@ test('Mon 11 propose d\'abord les joueurs libres du poste et bloque un club déj
     [5, false, null], [3, true, null], [4, false, 'Club déjà pris'], [1, true, 'Déjà dans ton 11'],
   ]);
 });
+
+const { chatSignature, newFromOthers, pollDelay } = await import('../public/js/chatLive.js');
+
+test('le chat se redessine seulement quand la conversation change', () => {
+  const m = (id, user, extra = {}) => ({ id, user_id: user, display_name: 'A', content: 'x', reactions: [], myReactions: [], ...extra });
+  const before = [m(1, 1), m(2, 2, { reactions: [{ emoji: '🔥', count: 1 }, { emoji: '👍', count: 2 }] })];
+  const reordered = [m(1, 1), m(2, 2, { reactions: [{ emoji: '👍', count: 2 }, { emoji: '🔥', count: 1 }] })];
+  assert.equal(chatSignature(before), chatSignature(reordered));
+  assert.notEqual(chatSignature(before), chatSignature([m(1, 1), m(2, 2)]));
+  assert.notEqual(chatSignature(before), chatSignature([...before, m(3, 1)]));
+  // Mes propres messages, envoyés d'un autre appareil, ne comptent pas comme nouveaux.
+  assert.deepEqual(newFromOthers(before, [...before, m(3, 1), m(4, 2)], '1').map(x => x.id), [4]);
+  assert.deepEqual(newFromOthers([], [m(1, 2)], 1).map(x => x.id), [1]);
+  assert.ok(pollDelay(0) < pollDelay(10 * 60_000));
+});

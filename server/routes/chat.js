@@ -15,7 +15,7 @@ router.get('/:groupId/chat', authRequired, groupMemberRequired, async (req, res)
   const messages = await all(
     `SELECT cm.*, u.display_name, u.avatar, u.profile_color FROM chat_messages cm
      JOIN users u ON u.id = cm.user_id
-     WHERE cm.group_id = ? ORDER BY cm.created_at DESC LIMIT 100`,
+     WHERE cm.group_id = ? ORDER BY cm.created_at DESC, cm.id DESC LIMIT 100`,
     [req.groupId]
   );
 

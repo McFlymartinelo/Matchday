@@ -1,6 +1,7 @@
-import { chat, escapeHtml } from './api.js';
+import { chat, escapeHtml, showToast } from './api.js';
 import { renderAvatarHtml } from './avatars.js';
 import { chatDate } from './chatData.js';
+import { CHAT_LIVE_HTML, liveChat } from './chatLive.js';
 import { createChatDesk } from './desktopChat.js';
 import { isDesktop, onDesktopChange } from './layout.js';
 
@@ -29,7 +30,7 @@ function messageHtml(m, userId) {
   const time = formatChatTime(m.created_at);
 
 
-  return `<div class="chat-msg ${mine ? 'mine' : 'other'}">
+  return `<div class="chat-msg ${mine ? 'mine' : 'other'}" data-chat-msg="${m.id}">
     ${!mine ? `<div class="chat-msg-head">
       <span class="chat-msg-avatar">${renderAvatarHtml(m.avatar, m.display_name, m.profile_color, 'sm')}</span>
       <span class="chat-msg-name">${escapeHtml(m.display_name)}</span>
@@ -70,7 +71,9 @@ if (typeof document !== 'undefined') {
 }
 
 export async function renderChatScreen(el, state) {
-  const messages = await chat.list(state.group.id);
+  const groupId = state.group.id;
+  const messages = await chat.list(groupId);
+  if (!el.isConnected) return;
 
   el.innerHTML = `
     <div class="chat-screen">
@@ -78,38 +81,63 @@ export async function renderChatScreen(el, state) {
         <div class="chat-header-label">Chat du groupe</div>
         <div class="chat-header-title">${escapeHtml(state.group.name)}</div>
       </div>
-      <div class="chat-msgs" id="chat-msgs">
-        ${messages.length
-          ? messages.map(m => messageHtml(m, state.user.id)).join('')
-          : '<div class="empty-state chat-empty">Aucun message — lance la conversation !</div>'}
-      </div>
+      <div class="chat-msgs" id="chat-msgs"></div>
+      ${CHAT_LIVE_HTML}
       <div class="chat-compose">
         <input id="chat-input" type="text" placeholder="Écrire un message…" maxlength="500" autocomplete="off">
         <button type="button" class="chat-send-btn" id="chat-send">Envoyer</button>
       </div>
     </div>`;
 
-  const msgsEl = document.getElementById('chat-msgs');
-  msgsEl.scrollTop = msgsEl.scrollHeight;
+  const root = el.querySelector('.chat-screen');
+  const box = root.querySelector('#chat-msgs');
+  const input = root.querySelector('#chat-input');
+  let busy = false;
 
-  const send = async () => {
-    const input = document.getElementById('chat-input');
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = '';
-    await chat.send(state.group.id, text);
-    await renderChatScreen(el, state);
-  };
-
-  document.getElementById('chat-send').onclick = send;
-  document.getElementById('chat-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); send(); }
+  const live = liveChat({
+    root,
+    box,
+    messages,
+    me: state.user.id,
+    load: () => chat.list(groupId),
+    draw: (list) => {
+      box.innerHTML = list.length
+        ? list.map(m => messageHtml(m, state.user.id)).join('')
+        : '<div class="empty-state chat-empty">Aucun message — lance la conversation !</div>';
+    },
   });
 
-  el.querySelectorAll('.chat-react-btn').forEach(btn => {
-    btn.onclick = async () => {
-      await chat.react(state.group.id, Number(btn.dataset.msg), btn.dataset.emoji);
-      await renderChatScreen(el, state);
-    };
+  /** Une seule action à la fois ; la liste est relue ensuite, le champ de saisie ne bouge pas. */
+  async function act(action, options) {
+    if (busy) return;
+    busy = true;
+    live.touch();
+    try {
+      await action();
+      await live.reload(options);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      busy = false;
+    }
+  }
+
+  const send = () => {
+    const text = input.value.trim();
+    if (!text) return;
+    act(async () => {
+      await chat.send(groupId, text);
+      // Ce qui a été tapé pendant l'envoi reste dans le champ.
+      if (input.value.trim() === text) input.value = '';
+    }, { follow: true });
+  };
+
+  root.querySelector('#chat-send').onclick = send;
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); send(); }
+  });
+  box.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chat-react-btn');
+    if (btn) act(() => chat.react(groupId, Number(btn.dataset.msg), btn.dataset.emoji));
   });
 }

@@ -1949,6 +1949,15 @@ html[data-theme="dark"] .prono-pts.is-scored { color: #4FD1B0; }
 
 .chat-empty { padding: 32px 12px; }
 
+/* Arrivé pendant qu'on lit plus haut : flotte au-dessus du champ sans prendre de place */
+.chat-new {
+  position: relative; z-index: 1; align-self: center; flex: none; height: 44px; margin: -52px 0 8px; padding: 0 18px;
+  border: 0; border-radius: 99px; background: var(--accent); color: var(--on-accent);
+  font: 700 14px var(--font-text); cursor: pointer;
+}
+.chat-new[hidden] { display: none; }
+.chat-new:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
 .chat-msg { display: flex; flex-direction: column; max-width: 92%; }
 .chat-msg.mine { align-self: flex-end; align-items: flex-end; }
 .chat-msg.other { align-self: flex-start; align-items: flex-start; }
@@ -4481,6 +4490,8 @@ html .rank-mate .rank-delta[class] { flex: none; padding: 0; background: none; c
 .talk-reactions .talk-react { font-size: 13.5px; font-weight: 600; opacity: 0; }
 .talk-msg:hover .talk-react, .talk-react:focus-visible, .talk-react[aria-expanded="true"] { opacity: 1; }
 .talk-empty { margin: 0; padding: 20px 0 20px 116px; font-size: 17px; color: var(--on-nuit-soft); }
+/* Clair : mes bulles sont déjà corail */
+.talk .chat-new { background: var(--on-nuit); color: #0B1524; }
 .talk-send { display: flex; gap: 10px; margin-top: 16px; padding-left: 116px; }
 .talk-send input { flex: 1; min-width: 0; min-height: 54px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--brand-nuit-2); color: var(--on-nuit); font: inherit; font-size: 17px; }
 .talk-send input::placeholder { color: var(--on-nuit-soft); opacity: 1; }
