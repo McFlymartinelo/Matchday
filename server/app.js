@@ -5,6 +5,7 @@ import { get } from './db/connection.js';
 import { syncAllCompetitions, syncAllStandings, syncLeagueIds } from './services/sync.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { preprodGate, isPreprod } from './middleware/preprod.js';
+import { publicFiles } from './lib/publicFiles.js';
 
 import authRoutes from './routes/auth.js';
 import groupRoutes from './routes/groups.js';
@@ -78,27 +79,7 @@ export function createApp() {
     }
   });
 
-  const publicDir = join(__dirname, '../public');
-  app.get('/manifest.json', (_req, res) => {
-    res.type('application/manifest+json');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(join(publicDir, 'manifest.json'));
-  });
-  app.use(express.static(publicDir, {
-    setHeaders(res, filePath) {
-      const name = filePath.replace(/\\/g, '/');
-      // HTML, manifest, SW, JS et CSS sont toujours revalidés (ETag → 304 si
-      // inchangés). Plus besoin de `?v=` manuels : un module importé sous deux
-      // URL différentes était instancié deux fois par le navigateur.
-      if (/\/(index\.html|manifest\.json|sw\.js)$/.test(name) || /\.(js|css)$/.test(name)) {
-        res.setHeader('Cache-Control', 'no-cache');
-      }
-    },
-  }));
-  app.get('*', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(join(publicDir, 'index.html'));
-  });
+  app.use(publicFiles(join(__dirname, '../public')));
 
   // Filet global : toute erreur transmise à next() (y compris par les routes
   // async via asyncRouter) produit une réponse JSON au lieu d'un crash.
