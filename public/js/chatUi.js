@@ -2,6 +2,7 @@ import { chat, escapeHtml, showToast } from './api.js';
 import { renderAvatarHtml } from './avatars.js';
 import { chatDate } from './chatData.js';
 import { CHAT_LIVE_HTML, liveChat } from './chatLive.js';
+import { markChatSeen } from './chatUnread.js';
 import { createChatDesk } from './desktopChat.js';
 import { isDesktop, onDesktopChange } from './layout.js';
 
@@ -100,6 +101,7 @@ export async function renderChatScreen(el, state) {
     messages,
     me: state.user.id,
     load: () => chat.list(groupId),
+    onSeen: id => markChatSeen(state.user.id, groupId, id),
     draw: (list) => {
       box.innerHTML = list.length
         ? list.map(m => messageHtml(m, state.user.id)).join('')

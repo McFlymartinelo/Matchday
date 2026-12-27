@@ -1,5 +1,6 @@
 import { auth, groups, matches, showToast, compId, sameCompId, loadSavedCompId, saveCompId, escapeHtml } from './api.js';
 import { renderChatPage } from './chatUi.js';
+import { refreshChatBadge, startChatUnread } from './chatUnread.js';
 import './theme.js';
 import { openAccountMenu, closeAccountMenu, userBadgeHtml } from './accountMenu.js';
 import { renderProfile } from './profile.js';
@@ -626,7 +627,7 @@ function navHtml() {
     // « Mon 11 » s'ouvre depuis le profil : son onglet reste allumé.
     const active = (state.screen === 'seasonxi' ? 'profile' : state.screen) === i.id;
     return `<button type="button" class="nav-item ${active ? 'active' : ''}" data-nav="${i.id}"${active ? ' aria-current="page"' : ''}>
-      <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg></div><span class="nav-label">${i.label}</span>
+      <div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i.icon}</svg>${i.id === 'chat' ? '<b class="nav-badge" data-chat-badge hidden><span aria-hidden="true"></span><span class="sr-only"></span></b>' : ''}</div><span class="nav-label">${i.label}</span>
     </button>`;
   }).join('')}</nav>`;
 }
@@ -689,6 +690,7 @@ async function renderApp() {
   appTopObserver.disconnect();
   appTopObserver.observe(document.querySelector('.app-top'));
   syncAppTopOffset();
+  refreshChatBadge();
 
   document.querySelectorAll('[data-nav]').forEach(btn => {
     btn.onclick = () => {
@@ -802,6 +804,12 @@ startLiveWatch({
     if (state.screen !== 'matches') configurePages(state, predictFromElsewhere);
     openMatchPage({ groupId: state.group.id, matchId });
   },
+});
+
+startChatUnread({
+  getUserId: () => state.user?.id,
+  getGroupId: () => (document.querySelector('.app-shell') ? state.group?.id : null),
+  isChatOpen: () => state.screen === 'chat',
 });
 
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);

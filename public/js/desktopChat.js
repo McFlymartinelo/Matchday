@@ -7,6 +7,7 @@ import { inkOn } from './clubColors.js';
 import { memberColor } from './desktopMatches.js';
 import { chatDate, chatDays } from './chatData.js';
 import { CHAT_LIVE_HTML, liveChat } from './chatLive.js';
+import { markChatSeen } from './chatUnread.js';
 
 /** Corail de la marque : la couleur du joueur connecté. */
 const MY_COLOR = '#FF4F6E';
@@ -123,6 +124,7 @@ export function createChatDesk({ el, state, messages, reactions, draft = '', mou
   el.querySelector('.talk-send').addEventListener('submit', send);
   const live = liveChat({
     root: talk, box: talk.querySelector('.talk-list'), messages, me, draw, load: () => chat.list(groupId),
+    onSeen: id => markChatSeen(me, groupId, id),
   });
 
   // Sans match à montrer, la conversation prend toute la place.

@@ -54,6 +54,21 @@ router.get('/:groupId/chat', authRequired, groupMemberRequired, async (req, res)
   })));
 });
 
+/** Messages des autres après `after` (dernier message lu) ; sans repère, seulement le dernier identifiant. */
+router.get('/:groupId/chat/unread', authRequired, groupMemberRequired, async (req, res) => {
+  const last = await get('SELECT MAX(id) AS id FROM chat_messages WHERE group_id = ?', [req.groupId]);
+  const lastId = Number(last?.id) || 0;
+  const after = Number(req.query.after);
+  if (req.query.after === undefined || !Number.isInteger(after) || after >= lastId) {
+    return res.json({ count: 0, lastId });
+  }
+  const unread = await get(
+    'SELECT COUNT(*) AS n FROM chat_messages WHERE group_id = ? AND id > ? AND user_id <> ?',
+    [req.groupId, after, req.user.id]
+  );
+  res.json({ count: Number(unread?.n) || 0, lastId });
+});
+
 router.post('/:groupId/chat', authRequired, groupMemberRequired, async (req, res) => {
   const content = String(req.body.content ?? '').trim();
   if (!content) return res.status(400).json({ error: 'Message vide' });

@@ -229,3 +229,13 @@ test('le chat se redessine seulement quand la conversation change', () => {
   assert.deepEqual(newFromOthers([], [m(1, 2)], 1).map(x => x.id), [1]);
   assert.ok(pollDelay(0) < pollDelay(10 * 60_000));
 });
+
+const { badgeText, readUnread } = await import('../public/js/chatUnread.js');
+
+test('la pastille du chat part du premier passage, sans compter l\'historique', () => {
+  assert.deepEqual(readUnread(undefined, { count: 0, lastId: 40 }), { count: 0, seen: 40 });
+  assert.deepEqual(readUnread(40, { count: 3, lastId: 44 }), { count: 3, seen: null });
+  // Base restaurée : le repère de l'appareil est en avance.
+  assert.deepEqual(readUnread(90, { count: 0, lastId: 44 }), { count: 0, seen: 44 });
+  assert.deepEqual([badgeText(9), badgeText(10)], ['9', '9+']);
+});

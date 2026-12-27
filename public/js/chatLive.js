@@ -37,8 +37,9 @@ export const CHAT_LIVE_HTML = `<button type="button" class="chat-new" data-chat-
  * @param ctx.messages  messages déjà lus, du plus ancien au plus récent
  * @param ctx.load      () => Promise<messages>
  * @param ctx.draw      (messages) => void : remplit la liste
+ * @param ctx.onSeen    (id) => void : conversation lue jusqu'à ce message
  */
-export function liveChat({ root, box, messages, me, load, draw }) {
+export function liveChat({ root, box, messages, me, load, draw, onSeen }) {
   const jump = root.querySelector('[data-chat-new]');
   const status = root.querySelector('[data-chat-status]');
   let unseen = 0;
@@ -55,9 +56,14 @@ export function liveChat({ root, box, messages, me, load, draw }) {
     jump.textContent = n > 1 ? `${n} nouveaux messages` : 'Nouveau message';
   }
 
+  function seen() {
+    onSeen(Math.max(0, ...messages.map(m => Number(m.id))));
+  }
+
   function toEnd() {
     box.scrollTop = box.scrollHeight;
     setUnseen(0);
+    seen();
   }
 
   /** Redessine en gardant le message lu à sa place et le clavier sur le même bouton. */
@@ -119,7 +125,7 @@ export function liveChat({ root, box, messages, me, load, draw }) {
   }
 
   jump.onclick = () => { toEnd(); root.querySelector('#chat-input')?.focus({ preventScroll: true }); };
-  box.addEventListener('scroll', () => { if (unseen && atEnd()) setUnseen(0); });
+  box.addEventListener('scroll', () => { if (unseen && atEnd()) { setUnseen(0); seen(); } });
   document.addEventListener('visibilitychange', onVisible);
   draw(messages);
   toEnd();

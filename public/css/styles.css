@@ -1892,6 +1892,13 @@ html[data-theme="dark"] .prono-pts.is-scored { color: #4FD1B0; }
 .nav-item.active div:first-child { background: var(--accent-soft); }
 .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s ease; }
 .nav-icon { display: block; }
+.nav-item div:first-child:has(.nav-badge) { position: relative; }
+.nav-badge {
+  position: absolute; top: -3px; left: calc(50% + 4px); min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 99px; background: var(--accent); color: var(--on-accent);
+  font: 800 11.5px/19px var(--font-text); text-align: center; box-shadow: 0 0 0 2px var(--card);
+}
+.nav-badge[hidden] { display: none; }
 
 .bottom-nav.is-collapsed { width: var(--nav-bubble); }
 .bottom-nav.is-collapsed .nav-item:not(.active) { flex-grow: 0; opacity: 0; pointer-events: none; }
