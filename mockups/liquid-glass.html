@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette Liquid Glass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ================= Tokens ================= */
+    :root {
+      --nuit: #0B1524; --nuit-2: #16233A; --nuit-3: #2A3850;
+      --corail: #FF4F6E; --corail-text: #C8243F;
+      --font-display: 'Archivo', system-ui, sans-serif;
+      --font-text: 'Inter', system-ui, sans-serif;
+    }
+    /* Thème des téléphones : sombre par défaut, clair via .is-light sur <body> */
+    .phone {
+      --wall: #070D18;
+      --ink: #F2F5FA; --ink-soft: rgba(235, 241, 250, .62); --ink-faint: rgba(235, 241, 250, .38);
+      --glass: rgba(28, 40, 62, .42);
+      --glass-strong: rgba(24, 34, 54, .58);
+      --glass-edge: rgba(255, 255, 255, .16);
+      --glass-hi: rgba(255, 255, 255, .22);
+      --glass-shadow: 0 18px 40px -18px rgba(0, 0, 0, .75);
+      --accent: #FF4F6E; --on-accent: #0B1524; --accent-text: #FF7A92;
+      --ok: #4FD1B0; --sep: rgba(255, 255, 255, .08);
+    }
+    body.is-light .phone {
+      --wall: #E9EDF4;
+      --ink: #0B1524; --ink-soft: rgba(11, 21, 36, .62); --ink-faint: rgba(11, 21, 36, .38);
+      --glass: rgba(255, 255, 255, .48);
+      --glass-strong: rgba(255, 255, 255, .66);
+      --glass-edge: rgba(255, 255, 255, .85);
+      --glass-hi: rgba(255, 255, 255, .95);
+      --glass-shadow: 0 18px 40px -20px rgba(11, 21, 36, .35);
+      --accent: #FF4F6E; --on-accent: #0B1524; --accent-text: #C8243F;
+      --ok: #0F8F72; --sep: rgba(11, 21, 36, .08);
+    }
+
+    /* ================= Plateau ================= */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 36px 24px 56px;
+      font-family: var(--font-text); color: #EEF2F7;
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(255, 79, 110, .20), transparent 62%),
+        radial-gradient(820px 420px at 96% 4%, rgba(108, 140, 255, .16), transparent 60%),
+        var(--nuit);
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 34px; }
+    .tag {
+      display: inline-flex; gap: 7px; align-items: center; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--nuit-3); background: var(--nuit-2);
+      font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #94A3B8;
+    }
+    h1 {
+      margin: 14px 0 10px; font-family: var(--font-display); font-stretch: 75%; font-weight: 800;
+      font-size: clamp(38px, 4.8vw, 60px); line-height: .95; text-transform: uppercase; letter-spacing: -.01em;
+    }
+    h1 span { color: var(--corail); }
+    .sub { margin: 0; max-width: 640px; font-size: 14.5px; line-height: 1.55; color: #94A3B8; }
+    .toggle {
+      display: inline-flex; padding: 4px; border-radius: 999px; background: var(--nuit-2); border: 1px solid var(--nuit-3);
+    }
+    .toggle button {
+      border: 0; background: none; color: #94A3B8; font: 600 13px var(--font-text);
+      padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    }
+    .toggle button.on { background: var(--corail); color: var(--nuit); }
+    .grid { display: flex; gap: 34px; flex-wrap: wrap; justify-content: center; }
+    .col-label {
+      margin: 0 0 12px 10px; font-size: 11px; font-weight: 700; letter-spacing: .09em;
+      text-transform: uppercase; color: #94A3B8;
+    }
+    .notes {
+      margin-top: 44px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;
+    }
+    .note { padding: 18px 20px; border-radius: 14px; background: var(--nuit-2); border: 1px solid var(--nuit-3); }
+    .note b { display: block; margin-bottom: 6px; font-family: var(--font-display); font-stretch: 75%; font-size: 17px; text-transform: uppercase; letter-spacing: .01em; }
+    .note p { margin: 0; font-size: 13.5px; line-height: 1.55; color: #94A3B8; }
+
+    /* ================= Téléphone ================= */
+    .device {
+      padding: 11px; border-radius: 58px;
+      background: linear-gradient(160deg, #3A4660, #141C2C 45%, #0A0F1A);
+      box-shadow: 0 40px 80px -34px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .1);
+    }
+    .phone {
+      position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden;
+      background: var(--wall); color: var(--ink); isolation: isolate;
+    }
+    /* Fond « fond d'écran » : des taches de couleur que le verre floute */
+    .wallpaper { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+    .wallpaper i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .75; }
+    .wallpaper .a { width: 300px; height: 300px; background: #FF4F6E; top: -80px; left: -90px; }
+    .wallpaper .b { width: 280px; height: 280px; background: #3B5BFF; top: 230px; right: -120px; opacity: .55; }
+    .wallpaper .c { width: 260px; height: 260px; background: #13B38A; bottom: -60px; left: -60px; opacity: .4; }
+    body.is-light .wallpaper i { opacity: .45; }
+    body.is-light .wallpaper .b { opacity: .35; }
+    body.is-light .wallpaper .c { opacity: .28; }
+
+    .scroll {
+      position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none;
+      padding: 108px 16px 130px;
+    }
+    .scroll::-webkit-scrollbar { display: none; }
+
+    /* Matériau verre réutilisable */
+    .glass {
+      position: relative;
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-edge);
+      box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(255, 255, 255, .04);
+    }
+    /* Reflet spéculaire en haut à gauche */
+    .glass::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 38%);
+      mix-blend-mode: overlay;
+    }
+
+    /* Barre d'état + Dynamic Island */
+    .status {
+      position: absolute; top: 0; left: 0; right: 0; height: 54px; z-index: 30;
+      display: flex; justify-content: space-between; align-items: center; padding: 0 34px 0 40px;
+      font: 600 16px var(--font-text); color: var(--ink);
+    }
+    .island {
+      position: absolute; top: 11px; left: 50%; transform: translateX(-50%);
+      width: 124px; height: 36px; border-radius: 20px; background: #000; z-index: 31;
+    }
+    .island.live {
+      width: 170px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 10px;
+      font: 700 12px var(--font-text); color: #fff;
+    }
+    .island.live .s { font-family: var(--font-display); font-stretch: 75%; font-size: 16px; letter-spacing: .02em; }
+    .island.live .m { color: var(--corail); font-size: 11px; }
+    .sb-icons { display: flex; gap: 6px; align-items: center; }
+
+    /* En-tête flottant */
+    .topbar {
+      position: absolute; top: 54px; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 10px;
+    }
+    .topbar::after {
+      /* fondu progressif sous la barre d'état, façon iOS 26 */
+      content: ""; position: absolute; inset: -54px 0 -18px; z-index: -1; pointer-events: none;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      -webkit-mask-image: linear-gradient(#000 55%, transparent);
+      mask-image: linear-gradient(#000 55%, transparent);
+    }
+    .pill-btn {
+      height: 44px; min-width: 44px; padding: 0 14px; border-radius: 22px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font: 600 14px var(--font-text); color: var(--ink);
+    }
+    .group-btn .dot { width: 8px; height: 8px; background: var(--accent); transform: skewX(-9deg); }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%; padding: 0;
+      display: grid; place-items: center; font: 800 15px var(--font-display); font-stretch: 75%;
+    }
+    .avatar span {
+      width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--accent); color: var(--on-accent);
+    }
+
+    .large-title {
+      margin: 6px 4px 14px; font-family: var(--font-display); font-stretch: 75%; font-weight: 800;
+      font-size: 40px; line-height: .95; text-transform: uppercase; letter-spacing: -.005em;
+    }
+    .large-title small {
+      display: block; margin-bottom: 6px; font: 600 13px var(--font-text); letter-spacing: 0;
+      text-transform: none; color: var(--ink-soft);
+    }
+
+    /* Contrôle segmenté en verre */
+    .segmented {
+      display: flex; padding: 4px; border-radius: 22px; margin-bottom: 18px;
+    }
+    .segmented button {
+      flex: 1; height: 36px; border: 0; border-radius: 18px; background: none; cursor: pointer;
+      font: 600 13px var(--font-text); color: var(--ink-soft); position: relative; z-index: 1;
+      white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .segmented button:first-child { flex: 1.35; }
+    .segmented button.on {
+      color: var(--ink); background: rgba(255, 255, 255, .16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 4px 12px -6px rgba(0, 0, 0, .5);
+    }
+    body.is-light .segmented button.on { background: rgba(255, 255, 255, .9); }
+    .segmented .count {
+      display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 5px; padding: 0 5px;
+      border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 800;
+    }
+
+    .section-h {
+      display: flex; justify-content: space-between; align-items: baseline; margin: 22px 6px 10px;
+      font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft);
+    }
+    .section-h a { color: var(--accent-text); text-decoration: none; letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+    /* Carte direct (hero) */
+    .live-card { border-radius: 28px; padding: 18px 18px 16px; }
+    .live-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .league { display: inline-flex; align-items: center; gap: 7px; }
+    .league-dot { width: 9px; height: 9px; transform: skewX(-9deg); display: inline-block; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+      background: rgba(255, 79, 110, .18); color: var(--accent-text); font-weight: 800; font-size: 11px; letter-spacing: .05em;
+    }
+    .live-badge::before { content: ""; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 79, 110, .6); } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+    .live-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 16px 0 14px; }
+    .team { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; text-align: center; }
+    .crest {
+      width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+      font: 800 14px var(--font-display); font-stretch: 75%; color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 14px -6px rgba(0, 0, 0, .6);
+    }
+    .score-big { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: 52px; letter-spacing: .02em; line-height: 1; }
+    .score-big em { font-style: normal; color: var(--ink-faint); margin: 0 6px; }
+    .minute { text-align: center; font-size: 12px; font-weight: 700; color: var(--accent-text); margin-top: 4px; }
+    .my-prono {
+      display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: 16px;
+      background: rgba(255, 255, 255, .06); border: 1px solid var(--sep); font-size: 13px; color: var(--ink-soft);
+    }
+    body.is-light .my-prono { background: rgba(255, 255, 255, .5); }
+    .my-prono b { color: var(--ink); font-family: var(--font-display); font-stretch: 75%; font-size: 17px; }
+    .chip-ok { padding: 3px 8px; border-radius: 8px; background: rgba(79, 209, 176, .16); color: var(--ok); font-weight: 700; font-size: 11.5px; }
+
+    /* Cartes match à pronostiquer */
+    .list { border-radius: 26px; overflow: hidden; }
+    .row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--sep); }
+    .row:last-child { border-bottom: 0; }
+    .row .when { width: 46px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.3; }
+    .row .when b { display: block; color: var(--ink); font-family: var(--font-display); font-stretch: 75%; font-size: 17px; }
+    .row .teams { flex: 1; min-width: 0; display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
+    .row .teams span { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-crest { width: 20px; height: 20px; border-radius: 50%; flex: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+    .inputs { display: grid; gap: 6px; }
+    .inp {
+      width: 40px; height: 32px; border-radius: 11px; display: grid; place-items: center;
+      font: 800 17px var(--font-display); font-stretch: 75%;
+      background: rgba(255, 255, 255, .08); border: 1px solid var(--sep); color: var(--ink);
+    }
+    body.is-light .inp { background: rgba(255, 255, 255, .7); }
+    .inp.empty { color: var(--ink-faint); }
+    .inp.focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 79, 110, .22); }
+
+    /* Barre d'onglets flottante (Liquid Glass) */
+    .tabbar-wrap {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 25; padding: 0 14px 30px;
+      display: flex; gap: 10px; align-items: flex-end;
+    }
+    .tabbar-wrap::before {
+      content: ""; position: absolute; inset: -40px 0 0; z-index: -1; pointer-events: none;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      -webkit-mask-image: linear-gradient(transparent, #000 60%); mask-image: linear-gradient(transparent, #000 60%);
+    }
+    .tabbar { flex: 1; display: flex; padding: 5px; border-radius: 34px; height: 64px; }
+    .tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      border-radius: 28px; font-size: 10.5px; font-weight: 600; color: var(--ink);
+    }
+    .tab svg { width: 23px; height: 23px; }
+    .tab.on {
+      color: var(--accent-text);
+      background: rgba(255, 255, 255, .12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+    }
+    body.is-light .tab.on { background: rgba(11, 21, 36, .07); }
+    .fab {
+      width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); flex: none;
+    }
+    .fab svg { width: 24px; height: 24px; }
+    .home-ind {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 40;
+      width: 134px; height: 5px; border-radius: 3px; background: var(--ink); opacity: .85;
+    }
+
+    /* ===== Écran classement ===== */
+    .rank-hero { border-radius: 28px; padding: 20px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+    .rank-pos { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: 84px; line-height: .8; }
+    .rank-pos sup { font-size: 26px; color: var(--accent-text); vertical-align: top; margin-left: 2px; }
+    .rank-meta { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+    .rank-meta b { color: var(--ink); font-family: var(--font-display); font-stretch: 75%; font-size: 22px; display: block; }
+    .trend { color: var(--ok); font-weight: 700; }
+    .spark { grid-column: 1 / -1; height: 58px; width: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .stat { border-radius: 20px; padding: 13px 12px; }
+    .stat b { display: block; font-family: var(--font-display); font-stretch: 75%; font-size: 24px; }
+    .stat span { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+    .lb-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--sep); font-size: 14px; font-weight: 600; }
+    .lb-row:last-child { border-bottom: 0; }
+    .lb-row .p { width: 22px; font-family: var(--font-display); font-stretch: 75%; font-size: 18px; color: var(--ink-soft); }
+    .lb-row .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; }
+    .lb-row .n { flex: 1; }
+    .lb-row .pts { font-family: var(--font-display); font-stretch: 75%; font-size: 19px; }
+    .lb-row.me { background: rgba(255, 79, 110, .12); }
+    .lb-row.me .p { color: var(--accent-text); }
+
+    /* ===== Écran feuille de prono ===== */
+    .dimmed { filter: saturate(.9); }
+    .scrim { position: absolute; inset: 0; z-index: 26; background: rgba(0, 0, 0, .28); }
+    body.is-light .scrim { background: rgba(11, 21, 36, .16); }
+    .sheet {
+      position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 27;
+      border-radius: 40px; padding: 10px 20px 24px;
+      background: var(--glass-strong);
+    }
+    .grabber { width: 38px; height: 5px; border-radius: 3px; background: var(--ink-faint); margin: 0 auto 14px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .sheet-head .x { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+    .sheet h3 { margin: 0; font-family: var(--font-display); font-stretch: 75%; font-size: 24px; text-transform: uppercase; }
+    .sheet .kick { font-size: 13px; color: var(--ink-soft); margin-bottom: 18px; }
+    .steppers { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    .stepper { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .stepper .tn { font-size: 13px; font-weight: 600; }
+    .stepper .val { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: 64px; line-height: .9; }
+    .stepper .ctl { display: flex; border-radius: 20px; overflow: hidden; }
+    .stepper .ctl span { width: 50px; height: 38px; display: grid; place-items: center; font-size: 22px; font-weight: 500; }
+    .stepper .ctl span + span { border-left: 1px solid var(--sep); }
+    .vs { font-family: var(--font-display); font-stretch: 75%; font-size: 22px; color: var(--ink-faint); padding-top: 30px; }
+    .hint {
+      margin: 18px 0 16px; padding: 12px 14px; border-radius: 16px; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft);
+      background: rgba(255, 255, 255, .06); border: 1px solid var(--sep);
+    }
+    .hint b { color: var(--ink); }
+    .cta {
+      height: 54px; border-radius: 27px; display: grid; place-items: center;
+      background: var(--accent); color: var(--on-accent); font: 700 16px var(--font-text);
+      box-shadow: 0 12px 26px -12px rgba(255, 79, 110, .8), inset 0 1px 0 rgba(255, 255, 255, .45);
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <span class="tag">Maquette · exploration</span>
+      <h1>Matchday en <span>verre liquide</span></h1>
+      <p class="sub">L'app actuelle repensée façon iOS 26 : barres et contrôles flottants en verre translucide au-dessus du contenu, qui défile dessous. Identité v2.0 conservée (nuit, corail, Archivo / Inter).</p>
+    </div>
+    <div class="toggle" role="group" aria-label="Thème">
+      <button type="button" class="on" data-theme="dark">Sombre</button>
+      <button type="button" data-theme="light">Clair</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- ================= 1. Matchs ================= -->
+    <div>
+      <p class="col-label">01 · Matchs</p>
+      <div class="device"><div class="phone">
+        <div class="wallpaper"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+        <div class="status"><span>21:07</span><span class="sb-icons">●●●● ⌁ ▭</span></div>
+        <div class="island live"><span class="crest" style="width:22px;height:22px;font-size:9px;background:#1D3A8A">PSG</span><span class="s">2 – 1</span><span class="m">67'</span></div>
+
+        <div class="topbar">
+          <span class="pill-btn glass group-btn"><span class="dot"></span>Les Potos ▾</span>
+          <span class="avatar glass"><span>AL</span></span>
+        </div>
+
+        <div class="scroll">
+          <h2 class="large-title"><small>Journée 17 · dimanche 20 déc.</small>Matchs</h2>
+
+          <div class="segmented glass">
+            <button class="on">À pronostiquer<span class="count">4</span></button>
+            <button>Direct</button>
+            <button>Résultats</button>
+          </div>
+
+          <div class="section-h">En direct</div>
+          <div class="live-card glass">
+            <div class="live-top">
+              <span class="league"><i class="league-dot" style="background:#DAE025"></i>Ligue 1</span>
+              <span class="live-badge">LIVE</span>
+            </div>
+            <div class="live-score">
+              <div class="team"><span class="crest" style="background:#1D3A8A">PSG</span>Paris SG</div>
+              <div><div class="score-big">2<em>–</em>1</div><div class="minute">67'</div></div>
+              <div class="team"><span class="crest" style="background:#2FA8E0">OM</span>Marseille</div>
+            </div>
+            <div class="my-prono"><span>Mon prono <b>2 – 1</b></span><span class="chip-ok">Score exact · +3</span></div>
+          </div>
+
+          <div class="section-h">À pronostiquer <a href="#">Tout voir</a></div>
+          <div class="list glass">
+            <div class="row">
+              <div class="when"><b>21:00</b>Dim.</div>
+              <div class="teams">
+                <span><i class="mini-crest" style="background:#C8102E"></i>Liverpool</span>
+                <span><i class="mini-crest" style="background:#034694"></i>Chelsea</span>
+              </div>
+              <div class="inputs"><span class="inp focus">2</span><span class="inp empty">–</span></div>
+            </div>
+            <div class="row">
+              <div class="when"><b>18:30</b>Dim.</div>
+              <div class="teams">
+                <span><i class="mini-crest" style="background:#FFFFFF;box-shadow:inset 0 0 0 1px #ccc"></i>Real Madrid</span>
+                <span><i class="mini-crest" style="background:#CB3524"></i>Atlético</span>
+              </div>
+              <div class="inputs"><span class="inp empty">–</span><span class="inp empty">–</span></div>
+            </div>
+            <div class="row">
+              <div class="when"><b>20:45</b>Lun.</div>
+              <div class="teams">
+                <span><i class="mini-crest" style="background:#0068A8"></i>Inter</span>
+                <span><i class="mini-crest" style="background:#111"></i>Juventus</span>
+              </div>
+              <div class="inputs"><span class="inp empty">–</span><span class="inp empty">–</span></div>
+            </div>
+            <div class="row">
+              <div class="when"><b>17:30</b>Mar.</div>
+              <div class="teams">
+                <span><i class="mini-crest" style="background:#DC052D"></i>Bayern</span>
+                <span><i class="mini-crest" style="background:#FDE100"></i>Dortmund</span>
+              </div>
+              <div class="inputs"><span class="inp empty">–</span><span class="inp empty">–</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar-wrap">
+          <nav class="tabbar glass">
+            <span class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/></svg>Matchs</span>
+            <span class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/></svg>Ligues</span>
+            <span class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/></svg>Classement</span>
+            <span class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Mon 11</span>
+          </nav>
+          <span class="fab glass" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+        </div>
+        <div class="home-ind"></div>
+      </div></div>
+    </div>
+
+    <!-- ================= 2. Classement ================= -->
+    <div>
+      <p class="col-label">02 · Classement</p>
+      <div class="device"><div class="phone">
+        <div class="wallpaper"><i class="a" style="left:auto;right:-100px"></i><i class="b" style="right:auto;left:-120px;background:#7A4DFF"></i><i class="c"></i></div>
+        <div class="status"><span>21:07</span><span class="sb-icons">●●●● ⌁ ▭</span></div>
+        <div class="island"></div>
+
+        <div class="topbar">
+          <span class="pill-btn glass group-btn"><span class="dot"></span>Les Potos ▾</span>
+          <span class="avatar glass"><span>AL</span></span>
+        </div>
+
+        <div class="scroll">
+          <h2 class="large-title"><small>Saison 2026-27 · 12 joueurs</small>Classement</h2>
+
+          <div class="segmented glass">
+            <button class="on">Général</button>
+            <button>Journée</button>
+            <button>Mois</button>
+          </div>
+
+          <div class="rank-hero glass">
+            <div class="rank-pos">3<sup>e</sup></div>
+            <div class="rank-meta"><b>214 pts</b>à 9 pts du leader<br><span class="trend">▲ 2 places cette journée</span></div>
+            <svg class="spark" viewBox="0 0 320 58" preserveAspectRatio="none">
+              <defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FF4F6E" stop-opacity=".35"/><stop offset="1" stop-color="#FF4F6E" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 44 L40 40 L80 46 L120 30 L160 34 L200 22 L240 26 L280 12 L320 8 L320 58 L0 58Z" fill="url(#g1)"/>
+              <path d="M0 44 L40 40 L80 46 L120 30 L160 34 L200 22 L240 26 L280 12 L320 8" fill="none" stroke="#FF4F6E" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="320" cy="8" r="4" fill="#FF4F6E"/>
+            </svg>
+          </div>
+
+          <div class="stats">
+            <div class="stat glass"><b>18</b><span>Scores exacts</span></div>
+            <div class="stat glass"><b>61%</b><span>Bons résultats</span></div>
+            <div class="stat glass"><b>5</b><span>Série en cours</span></div>
+          </div>
+
+          <div class="section-h">Les Potos</div>
+          <div class="list glass">
+            <div class="lb-row"><span class="p">1</span><span class="av" style="background:#3B5BFF">JB</span><span class="n">Julien B.</span><span class="pts">223</span></div>
+            <div class="lb-row"><span class="p">2</span><span class="av" style="background:#13B38A">SM</span><span class="n">Sarah M.</span><span class="pts">219</span></div>
+            <div class="lb-row me"><span class="p">3</span><span class="av" style="background:#FF4F6E;color:#0B1524">AL</span><span class="n">Toi</span><span class="pts">214</span></div>
+            <div class="lb-row"><span class="p">4</span><span class="av" style="background:#E0892F">TK</span><span class="n">Théo K.</span><span class="pts">207</span></div>
+            <div class="lb-row"><span class="p">5</span><span class="av" style="background:#7A4DFF">NR</span><span class="n">Nina R.</span><span class="pts">198</span></div>
+            <div class="lb-row"><span class="p">6</span><span class="av" style="background:#5A6B85">MD</span><span class="n">Max D.</span><span class="pts">190</span></div>
+          </div>
+        </div>
+
+        <div class="tabbar-wrap">
+          <nav class="tabbar glass">
+            <span class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/></svg>Matchs</span>
+            <span class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/></svg>Ligues</span>
+            <span class="tab on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/></svg>Classement</span>
+            <span class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>Mon 11</span>
+          </nav>
+          <span class="fab glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+        </div>
+        <div class="home-ind"></div>
+      </div></div>
+    </div>
+
+    <!-- ================= 3. Feuille de prono ================= -->
+    <div>
+      <p class="col-label">03 · Saisie d'un prono (feuille)</p>
+      <div class="device"><div class="phone">
+        <div class="wallpaper"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+        <div class="status"><span>21:08</span><span class="sb-icons">●●●● ⌁ ▭</span></div>
+        <div class="island"></div>
+
+        <div class="topbar dimmed">
+          <span class="pill-btn glass group-btn"><span class="dot"></span>Les Potos ▾</span>
+          <span class="avatar glass"><span>AL</span></span>
+        </div>
+        <div class="scroll dimmed">
+          <h2 class="large-title"><small>Journée 17 · dimanche 20 déc.</small>Matchs</h2>
+          <div class="segmented glass"><button class="on">À pronostiquer<span class="count">4</span></button><button>Direct</button><button>Résultats</button></div>
+          <div class="list glass">
+            <div class="row"><div class="when"><b>21:00</b>Dim.</div><div class="teams"><span><i class="mini-crest" style="background:#C8102E"></i>Liverpool</span><span><i class="mini-crest" style="background:#034694"></i>Chelsea</span></div><div class="inputs"><span class="inp">2</span><span class="inp">1</span></div></div>
+            <div class="row"><div class="when"><b>18:30</b>Dim.</div><div class="teams"><span><i class="mini-crest" style="background:#fff"></i>Real Madrid</span><span><i class="mini-crest" style="background:#CB3524"></i>Atlético</span></div><div class="inputs"><span class="inp empty">–</span><span class="inp empty">–</span></div></div>
+            <div class="row"><div class="when"><b>20:45</b>Lun.</div><div class="teams"><span><i class="mini-crest" style="background:#0068A8"></i>Inter</span><span><i class="mini-crest" style="background:#111"></i>Juventus</span></div><div class="inputs"><span class="inp empty">–</span><span class="inp empty">–</span></div></div>
+          </div>
+        </div>
+        <div class="scrim"></div>
+
+        <div class="sheet glass">
+          <div class="grabber"></div>
+          <div class="sheet-head">
+            <span class="league" style="font-size:12px;font-weight:600;color:var(--ink-soft)"><i class="league-dot" style="background:#7B2CBF"></i>Premier League · J17</span>
+            <span class="x glass">✕</span>
+          </div>
+          <h3>Liverpool – Chelsea</h3>
+          <div class="kick">Dimanche 21:00 · Anfield · clôture dans 1 h 52</div>
+
+          <div class="steppers">
+            <div class="stepper">
+              <span class="crest" style="background:#C8102E">LIV</span>
+              <span class="val">2</span>
+              <span class="ctl glass"><span>−</span><span>+</span></span>
+            </div>
+            <div class="vs">–</div>
+            <div class="stepper">
+              <span class="crest" style="background:#034694">CHE</span>
+              <span class="val">1</span>
+              <span class="ctl glass"><span>−</span><span>+</span></span>
+            </div>
+          </div>
+
+          <div class="hint"><b>Le groupe a prono :</b> 58 % Liverpool · 25 % nul · 17 % Chelsea. Score le plus joué : 2 – 1.</div>
+          <div class="cta">Valider mon prono</div>
+        </div>
+        <div class="home-ind"></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><b>Barres flottantes</b><p>La barre d'onglets devient une capsule de verre détachée du bord ; le contenu défile dessous, flouté. Le Chat passe en bouton rond à part, comme la recherche dans iOS 26.</p></div>
+    <div class="note"><b>Profil dans l'avatar</b><p>Six onglets, c'est trop pour une capsule : Profil rejoint l'avatar en haut à droite, à côté du sélecteur de groupe.</p></div>
+    <div class="note"><b>Verre = navigation</b><p>Le verre est réservé aux couches au-dessus du contenu (barres, contrôles, feuilles). Les scores et chiffres gardent Archivo condensé, la marque reste lisible.</p></div>
+    <div class="note"><b>Faisabilité PWA</b><p>Tout repose sur <code>backdrop-filter</code>, supporté par Safari iOS. Pas de réfraction réelle comme en natif, mais flou + saturation + reflet donnent l'effet.</p></div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.toggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.toggle button').forEach(b => b.classList.toggle('on', b === btn));
+      document.body.classList.toggle('is-light', btn.dataset.theme === 'light');
+    });
+  });
+</script>
+</body>
+</html>

@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "mockups",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "3200", "--bind", "127.0.0.1"],
+      "port": 3200
+    },
+    {
       "name": "matchday-preview",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server/index.js"],

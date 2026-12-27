@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Notifications sur Android</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #EEF2F7; --soft: #A3AAB3; --display: 'Archivo', 'Arial Narrow', system-ui, sans-serif; --text: 'Inter', system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 36px 20px 56px; background: #07090B; color: var(--ink); font-family: var(--text); }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    h1, h2 { margin: 0; font-family: var(--display); font-stretch: 75%; font-weight: 800; line-height: 1; text-transform: uppercase; }
+    h1 { font-size: clamp(34px, 4.6vw, 52px); }
+    h2 { font-size: 26px; margin-bottom: 16px; }
+    .sub { margin: 12px 0 32px; max-width: 65ch; font-size: 14.5px; line-height: 1.55; color: var(--soft); }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr)); gap: 32px 28px; align-items: start; }
+    .item + .item { margin-top: 18px; }
+    .when { margin: 0 0 7px 4px; font-size: 12.5px; color: var(--soft); }
+    /* Proportions relevées sur les captures (OxygenOS / ColorOS) */
+    .n { display: flex; gap: 12px; padding: 14px 15px; border-radius: 22px; background: #202427; border: 1px solid #2C3134; }
+    .app { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; align-self: center; }
+    .open .app { align-self: flex-start; }
+    .c { flex: 1; min-width: 0; }
+    .top { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .top b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .site { min-width: 0; max-width: 58px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .time { margin-left: auto; padding-left: 6px; white-space: nowrap; color: var(--soft); font-size: 12px; }
+    .low { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+    .m { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+    .shut .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .big { display: block; font-size: 15px; font-weight: 600; }
+    .low img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+    .low img.logo { border-radius: 7px; }
+    .grey { width: 28px; height: 28px; border-radius: 50%; background: #97999B; display: grid; place-items: center; font-size: 12px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Notifications sur ton téléphone</h1>
+  <p class="sub">Le cadre, le nom du site et l’heure sont imposés par Android. Matchday choisit le titre, le texte et l’image de droite.</p>
+  <div class="cols" id="cols"></div>
+</main>
+<script>
+  const APP = '../public/icons/icon-192.png';
+  const club = id => `<img src="https://sports.bzzoiro.com/img/team/${id}/?bg=transparent" alt="">`;
+  const logo = `<img class="logo" src="${APP}" alt="">`;
+  const grey = '<span class="grey">M</span>';
+  const app = `<img class="app" src="${APP}" alt="">`;
+  const shut = (when, time, title, body, img) => `<div class="item"><div class="when">${when}</div><div class="n shut">${app}<div class="c">
+    <div class="top"><b>${title}</b><span>•</span><span class="site">matchday</span><span class="time">${time} ⌄</span></div><div class="low"><div class="m">${body}</div>${img}</div></div></div></div>`;
+  const open = (when, time, title, body, img) => `<div class="item"><div class="when">${when}</div><div class="n open">${app}<div class="c">
+    <div class="top"><span>Matchday</span><span>•</span><span class="site">matchday</span><span class="time">${time} ⌃</span></div><div class="low"><div class="m"><span class="big">${title}</span>${body}</div>${img}</div></div></div></div>`;
+  const col = (t, items) => `<section><h2>${t}</h2>${items.join('')}</section>`;
+  const goal = ['NEW 1–2 MCI', '⚽ Haaland 43\' pour Manchester City', club(12)];
+  document.getElementById('cols').innerHTML = [
+    col('Le même but', [
+      shut('Avant, repliée', 'À l’instant', '⚽ But ! Newcastle United 1–2 Manchester City', '43\'', grey),
+      shut('Maintenant, repliée', 'À l’instant', ...goal),
+      open('Maintenant, dépliée', '1 min', ...goal),
+      shut('Maintenant, avec un prono', 'À l’instant', 'NEW 1–2 MCI', '⚽ Haaland 43\' · Ton prono 1–3 : encore jouable', club(12)),
+    ]),
+    col('Pendant le match', [
+      shut('Coup d’envoi', '21:00', 'NEW – MCI', '🟢 C’est parti ! · Ton prono 1–3', logo),
+      shut('Mi-temps', '21:49', 'NEW 1–2 MCI', '⏸ Mi-temps · Ton prono 1–3 : encore jouable', club(12)),
+      shut('Fin', '22:55', 'NEW 1–3 MCI', '🏁 Fin · +3 pts · Ton prono 1–3 : pile dessus 🎯', club(12)),
+      shut('Fin, sans prono', '22:55', 'NEW 1–3 MCI', '🏁 Fin · Newcastle United – Manchester City', club(12)),
+    ]),
+    col('Rappels de prono', [
+      shut('Le matin', '08:00', '3 pronos à faire', 'Premier à 19:00 : RC Lens – LOSC Lille. Les Potes', logo),
+      shut('1 h avant', '20:00', '⏰ Plus qu’1 h', 'Newcastle United – Manchester City à 21:00, tu n’as pas encore pronostiqué. Les Potes', logo),
+      open('1 h avant, dépliée', '20:00', '⏰ Plus qu’1 h', 'Newcastle United – Manchester City à 21:00, tu n’as pas encore pronostiqué. Les Potes', logo),
+    ]),
+  ].join('');
+</script>
+</body>
+</html>

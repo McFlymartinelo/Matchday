@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette onglet En direct</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../public/css/styles.css">
+  <style>
+    /* ---------- Plateau de présentation ---------- */
+    .board {
+      margin: 0;
+      min-height: 100vh;
+      padding: 36px 24px 48px;
+      color: #EEF2F7;
+      font-family: var(--font-text);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(255, 79, 110, .20), transparent 62%),
+        radial-gradient(820px 420px at 96% 4%, rgba(108, 140, 255, .16), transparent 60%),
+        #0B1524;
+    }
+    .board-wrap { max-width: 1220px; margin: 0 auto; }
+    .board-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; margin-bottom: 30px;
+    }
+    .board-brand { display: flex; align-items: center; gap: 14px; }
+    .board-logo { height: 22px; width: auto; display: block; }
+    .board-tag {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 10px; border-radius: 6px;
+      border: 1px solid #2A3850; background: #16233A;
+      font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #94A3B8;
+    }
+    .board-tag .live-dot { width: 6px; height: 6px; background: #FF4F6E; animation: livePulse 1.6s ease-out infinite; }
+    .board-status {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border-radius: 999px;
+      background: rgba(22, 35, 58, .75); border: 1px solid #2A3850;
+      font-size: 12px; font-weight: 600; color: #CBD5E1;
+    }
+    .board-status strong { color: #FF4F6E; font-weight: 800; }
+    .board-title {
+      margin: 0 0 10px; max-width: 820px;
+      font-family: var(--font-display); font-stretch: 75%;
+      font-size: clamp(36px, 4.6vw, 58px); font-weight: 800; line-height: .95;
+      text-transform: uppercase; letter-spacing: -.01em;
+    }
+    .board-title span { color: #FF4F6E; }
+    .board-sub {
+      margin: 0 0 34px; max-width: 660px;
+      font-size: 14.5px; line-height: 1.55; color: #94A3B8;
+    }
+    .board-grid {
+      display: grid; grid-template-columns: 410px 410px minmax(0, 1fr);
+      gap: 28px; align-items: start;
+    }
+    .phone-col { min-width: 0; }
+    .phone-label {
+      display: flex; align-items: center; gap: 8px; margin: 0 0 12px 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #94A3B8;
+    }
+    .theme-swatch {
+      width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28);
+    }
+    .theme-swatch.is-light { background: #F3F4F6; }
+    .theme-swatch.is-dark { background: #121722; }
+    .phone-frame {
+      padding: 10px; border-radius: 46px;
+      background: linear-gradient(160deg, #27354D 0%, #141E30 45%, #0B1524 100%);
+      box-shadow: 0 34px 70px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .phone-screen {
+      width: 390px; height: 820px; border-radius: 36px; overflow-y: auto; overflow-x: hidden;
+      position: relative; transform: translateZ(0); background: var(--bg); color: var(--ink);
+      scrollbar-width: none; isolation: isolate;
+    }
+    .phone-screen::-webkit-scrollbar { display: none; }
+
+    /* Thème sombre appliqué au cadre de téléphone (les styles de l'app ciblent html[data-theme]) */
+    .theme-dark {
+      color-scheme: dark;
+      --bg: #0a0c14;
+      --card: #121722;
+      --card-soft: #1a2130;
+      --ink: #eef2f7;
+      --ink-soft: #94a3b8;
+      --border-soft: #2a3142;
+      --brand-nuit: #0B1524;
+      --brand-nuit-2: #16233A;
+      --brand-nuit-3: #2A3850;
+      --on-nuit: #EEF2F7;
+      --on-nuit-soft: #94A3B8;
+      --accent: #FF4F6E;
+      --on-accent: #0A0C14;
+      --accent-text: #FF4F6E;
+      --accent-soft: #2B1520;
+      --shadow-soft: 0 10px 32px -8px rgba(0, 0, 0, .45);
+      background: var(--bg); color: var(--ink);
+    }
+    .theme-dark .section-card { border: 1px solid var(--border-soft); box-shadow: var(--shadow-soft); }
+    .theme-dark .bottom-nav { border: 1px solid var(--border-soft); box-shadow: var(--shadow-soft); }
+    .theme-dark .matches-tab.active { border-color: var(--accent); }
+    .theme-dark .result-chip.is-ok { background: #123A33; color: #4FD1B0; }
+    .theme-dark .result-chip.is-miss { background: #3A1A1A; color: #FF8A80; }
+
+    /* ---------- Maquette : états "en direct" ---------- */
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+      70% { box-shadow: 0 0 0 5px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+      animation: livePulse 1.6s ease-out infinite;
+    }
+    .live-count {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+      background: var(--accent-soft); color: var(--accent-text);
+      border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+      font-size: 11px; font-weight: 800;
+    }
+    .live-count .live-dot { width: 6px; height: 6px; }
+
+    .match-card-live {
+      border-color: color-mix(in srgb, var(--accent) 36%, var(--border-soft));
+      box-shadow: 0 8px 18px -16px color-mix(in srgb, var(--accent) 75%, transparent);
+    }
+    .match-card-live.is-break {
+      border-color: var(--border-soft);
+      box-shadow: none;
+    }
+    .live-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 8px;
+      border-radius: 6px; white-space: nowrap;
+      background: var(--accent-soft); color: var(--accent-text);
+      font-size: 10px; font-weight: 800; letter-spacing: .045em; text-transform: uppercase;
+    }
+    .live-pill.is-break {
+      background: var(--card); color: var(--ink-soft);
+      border: 1px solid var(--border-soft); letter-spacing: .03em;
+    }
+    .live-pill.is-break .live-dot { background: var(--ink-soft); animation: none; opacity: .65; box-shadow: none; }
+    .live-clock {
+      font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+      font-size: 17px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .live-period { font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+    .live-result { color: var(--ink); }
+    .live-result .score-colon { color: var(--accent); }
+    .match-card-live .match-top { min-height: 46px; }
+    .match-card-live .match-info-btn { height: 24px; min-width: 44px; }
+    .match-card-finished .match-kickoff { white-space: nowrap; font-size: 10px; letter-spacing: 0; }
+    .live-progress {
+      height: 3px; border-radius: 99px; background: var(--border-soft);
+      overflow: hidden; margin: 9px 0 0;
+    }
+    .live-progress span {
+      display: block; height: 100%; border-radius: inherit; background: var(--accent);
+    }
+    .match-card-live.is-break .live-progress span { background: var(--ink-soft); opacity: .55; }
+    .live-ht {
+      font-size: 11px; font-weight: 600; color: var(--ink-soft); white-space: nowrap;
+    }
+    .crest-tile {
+      width: 30px; height: 30px; border-radius: 9px; border-color: transparent;
+      background: var(--crest-bg, var(--card)); color: var(--crest-fg, var(--ink));
+      font-size: 8px; font-weight: 800; letter-spacing: .03em;
+    }
+    html[data-theme="dark"] .crest-img { mix-blend-mode: normal; }
+
+    /* ---------- Panneau de notes ---------- */
+    .notes {
+      background: rgba(22, 35, 58, .62); border: 1px solid #24324A;
+      border-radius: 18px; padding: 22px; color: #EEF2F7;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    }
+    .notes-kicker {
+      margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: .11em;
+      text-transform: uppercase; color: #FF4F6E;
+    }
+    .notes-title {
+      margin: 0 0 18px; font-family: var(--font-display); font-stretch: 75%;
+      font-size: 27px; line-height: 1; text-transform: uppercase; font-weight: 800;
+    }
+    .notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 17px; }
+    .notes-list li { display: flex; gap: 11px; align-items: flex-start; }
+    .note-num {
+      flex-shrink: 0; width: 25px; height: 25px; border-radius: 7px;
+      display: grid; place-items: center;
+      background: #16233A; border: 1px solid #2A3850;
+      font-family: var(--font-display); font-stretch: 75%; font-size: 13px; font-weight: 800; color: #FF4F6E;
+    }
+    .notes-list strong { display: block; font-size: 12.5px; font-weight: 700; color: #F3F6FB; margin-bottom: 3px; }
+    .notes-list p { margin: 0; font-size: 12px; line-height: 1.5; color: #94A3B8; }
+    .notes-callout {
+      display: flex; gap: 11px; align-items: flex-start;
+      margin-top: 20px; padding: 13px 14px; border-radius: 12px;
+      background: rgba(255, 79, 110, .10); border: 1px solid rgba(255, 79, 110, .32);
+    }
+    .notes-callout .live-dot { margin-top: 4px; }
+    .notes-callout strong { display: block; font-size: 12px; color: #FF8FA2; margin-bottom: 2px; }
+    .notes-callout p { margin: 0; font-size: 11.5px; line-height: 1.45; color: #CBD5E1; }
+    .board-foot {
+      margin-top: 28px; font-size: 11px; color: #64748B;
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+
+    @media (max-width: 1160px) {
+      .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+      .notes { grid-column: 1 / -1; max-width: 850px; width: 100%; }
+      .notes-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+    }
+    @media (max-width: 880px) {
+      .board { padding: 28px 14px 40px; }
+      .board-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+      .notes-list { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 430px) {
+      .phone-frame { padding: 6px; border-radius: 32px; }
+      .phone-screen { width: calc(100vw - 54px); max-width: 390px; height: 760px; border-radius: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot, .board-tag .live-dot { animation: none; }
+    }
+
+    /* ---------- Maquette : onglet « En direct » ---------- */
+    .matches-tabs.has-live { flex-wrap: nowrap; gap: 4px; }
+    .matches-tabs.has-live .matches-tab { padding: 7px 9px; font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+    .matches-tabs.has-live .matches-tab-badge { min-width: 17px; height: 17px; font-size: 10.5px; }
+    .matches-tab-live { margin-left: auto; }
+    .matches-tab-live .live-dot { width: 6px; height: 6px; }
+    .matches-tab-live.is-idle .live-dot { background: var(--ink-soft); opacity: .5; animation: none; box-shadow: none; }
+    .matches-tab-live .matches-tab-badge { background: var(--accent-soft); color: var(--accent-text); }
+    .matches-tab-live.active .matches-tab-badge { background: var(--accent); color: var(--on-accent); }
+
+    .live-board-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 0 16px 12px; padding: 11px 13px; border-radius: 12px;
+      background: var(--brand-nuit); color: var(--on-nuit);
+    }
+    .live-board-title {
+      margin: 0; display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+      font-size: 19px; font-weight: 800; line-height: 1; text-transform: uppercase;
+    }
+    .live-board-title strong { color: var(--accent); }
+    .live-board-sub { margin: 4px 0 0; font-size: 11px; font-weight: 500; color: var(--on-nuit-soft); }
+    .live-board-sync {
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      font-size: 10.5px; font-weight: 600; color: var(--on-nuit-soft);
+    }
+    .live-board-sync svg { opacity: .8; }
+
+    .live-filter {
+      display: flex; gap: 6px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none;
+    }
+    .live-filter::-webkit-scrollbar { display: none; }
+    .live-chip {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-soft);
+      background: var(--card); color: var(--ink-soft);
+      font: 600 12px var(--font-text); cursor: pointer;
+    }
+    .live-chip b { font-weight: 800; color: var(--ink); }
+    .live-chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .live-chip.active b { color: var(--bg); }
+
+    .live-section-label {
+      display: flex; align-items: center; gap: 7px; margin: 2px 2px 10px;
+      font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text);
+    }
+    .no-prono { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+    .no-prono em { font-style: normal; color: var(--ink); }
+
+    .later-list { display: flex; flex-direction: column; }
+    .later-row {
+      display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+      padding: 10px 2px; border-top: 1px solid var(--border-soft);
+    }
+    .later-row:first-child { border-top: 0; }
+    .later-time {
+      font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+      font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink);
+    }
+    .later-teams { min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .later-comp { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 10.5px; font-weight: 600; color: var(--ink-soft); }
+    .later-cta {
+      font-size: 11px; font-weight: 700; color: var(--accent-text); white-space: nowrap;
+      padding: 4px 8px; border-radius: 6px; background: var(--accent-soft);
+    }
+    .later-cta.is-done { background: transparent; color: var(--ink-soft); font-weight: 600; }
+
+    .live-empty { text-align: center; padding: 26px 18px 22px; }
+    .live-empty-icon {
+      width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 16px;
+      display: grid; place-items: center; background: var(--card-soft); color: var(--ink-soft);
+    }
+    .live-empty h3 {
+      margin: 0 0 6px; font-family: var(--font-display); font-stretch: var(--font-display-stretch);
+      font-size: 22px; font-weight: 800; text-transform: uppercase; color: var(--ink);
+    }
+    .live-empty p { margin: 0 auto; max-width: 260px; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+    .live-empty-next {
+      display: inline-flex; align-items: center; gap: 7px; margin-top: 14px;
+      padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text);
+      font-size: 12.5px; font-weight: 700;
+    }
+    .nav-item { position: relative; }
+    .nav-live-dot {
+      position: absolute; top: 4px; right: calc(50% - 17px);
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 2px var(--card);
+    }
+  </style>
+</head>
+<body class="board">
+  <div class="board-wrap">
+    <header class="board-header">
+      <div class="board-brand">
+        <img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="board-logo">
+        <span class="board-tag"><span class="live-dot"></span>Maquette UI</span>
+      </div>
+      <span class="board-status">Écran <strong>Matchs</strong> · nouvel onglet</span>
+    </header>
+
+    <h1 class="board-title">Tous les matchs en cours,<br><span>sur un seul écran.</span></h1>
+    <p class="board-sub">
+      Un onglet « Direct » dans Matchs rassemble les matchs en cours de toutes les compétitions du groupe,
+      avec le score, la minute et ton prono. À gauche, un soir de match ; à droite, l’onglet quand rien ne se joue.
+      Maquette statique — données et noms d’exemple.
+    </p>
+
+    <div class="board-grid">
+      <div class="phone-col">
+        <div class="phone-label"><span class="theme-swatch is-light"></span>Thème clair · 4 matchs en cours</div>
+        <div class="phone-frame">
+          <div class="phone-screen theme-light">
+            <div class="app-shell">
+              <div class="app-top">
+                <div class="header">
+                  <div class="header-left"><div class="header-brand">
+                    <h1 class="title"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="header-wordmark"></h1>
+                    <button type="button" class="group-tag">Les Rois du Prono</button>
+                  </div></div>
+                  <div class="header-right">
+                    <button type="button" class="header-round-btn bell active" aria-label="Rappels de match"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></button>
+                    <button type="button" class="header-account" aria-label="Compte de Marty"><span class="user-badge user-badge-header" style="background:#2A3850;color:#EEF2F7">MA</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="matches-tabs has-live">
+                <button type="button" class="matches-tab">À pronostiquer <span class="matches-tab-badge">2</span></button>
+                <button type="button" class="matches-tab">Tous les matchs</button>
+                <button type="button" class="matches-tab matches-tab-live active"><span class="live-dot"></span>Direct<span class="matches-tab-badge">4</span></button>
+              </div>
+              <div class="live-board-head">
+                <div>
+                  <p class="live-board-title"><span class="live-dot"></span><strong>4</strong> matchs en direct</p>
+                  <p class="live-board-sub">Toutes les compétitions du groupe</p>
+                </div>
+                <span class="live-board-sync"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>il y a 12 s</span>
+              </div>
+              <div class="live-filter">
+                <button type="button" class="live-chip active">Tous <b>4</b></button>
+                <button type="button" class="live-chip"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1 <b>2</b></button>
+                <button type="button" class="live-chip"><span class="league-dot" style="--league:#8A64F0"></span>Premier League <b>1</b></button>
+                <button type="button" class="live-chip"><span class="league-dot" style="--league:#F0785A"></span>Liga <b>1</b></button>
+              </div>
+              <div class="section-card matchday-section matchday-open">
+                <div class="section-head">
+                  <div class="jn-wrap">
+                    <p class="jn-kicker"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1 · 2026-2027</p>
+                    <div class="jn">Journée 14</div>
+                  </div>
+                  <div class="countdown-bubble live-count"><span class="live-dot"></span>2 en direct</div>
+                </div>
+                <div class="match-card match-card-live is-followed">
+                  <div class="match-card-meta">
+                    <div class="live-status"><span class="live-pill"><span class="live-dot"></span>En direct</span><span class="live-clock">67'</span><span class="live-period">2e mi-temps</span></div>
+                    <span class="match-card-meta-end"><span class="follow-chip is-on" aria-label="Match suivi"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable"><span class="crest-sm crest-tile" style="--crest-bg:#1D2B5C;--crest-fg:#FFFFFF">PSG</span><span class="team-name">Paris SG</span></div>
+                    <div class="score-mid"><div class="finished-result live-result">2<span class="score-colon">:</span>1</div></div>
+                    <div class="team right team-clickable"><span class="team-name">Marseille</span><span class="crest-sm crest-tile" style="--crest-bg:#2BA7DF;--crest-fg:#062235">OM</span></div>
+                  </div>
+                  <div class="live-progress" aria-hidden="true"><span style="width:74%"></span></div>
+                  <div class="match-card-foot"><div class="finished-prono">Mon prono <strong>1–1</strong></div><span class="live-ht">Mi-temps 1–1</span></div>
+                </div><div class="match-card match-card-live is-break">
+                  <div class="match-card-meta">
+                    <div class="live-status"><span class="live-pill is-break"><span class="live-dot"></span>Mi-temps</span><span class="live-clock">45'</span><span class="live-period">Score à la pause</span></div>
+                    <span class="match-card-meta-end"><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable"><span class="crest-sm crest-tile" style="--crest-bg:#D7263D;--crest-fg:#FFFFFF">OL</span><span class="team-name">Lyon</span></div>
+                    <div class="score-mid"><div class="finished-result live-result">0<span class="score-colon">:</span>0</div></div>
+                    <div class="team right team-clickable"><span class="team-name">Lille</span><span class="crest-sm crest-tile" style="--crest-bg:#C8102E;--crest-fg:#FFFFFF">LIL</span></div>
+                  </div>
+                  <div class="live-progress" aria-hidden="true"><span style="width:50%"></span></div>
+                  <div class="match-card-foot"><div class="finished-prono">Mon prono <strong>1–0</strong></div><span class="live-ht">Mi-temps 0–0</span></div>
+                </div>
+              </div>
+              <div class="section-card matchday-section matchday-open">
+                <div class="section-head">
+                  <div class="jn-wrap">
+                    <p class="jn-kicker"><span class="league-dot" style="--league:#8A64F0"></span>Premier League · 2026-2027</p>
+                    <div class="jn">Journée 17</div>
+                  </div>
+                  <div class="countdown-bubble live-count"><span class="live-dot"></span>1 en direct</div>
+                </div>
+                <div class="match-card match-card-live">
+                  <div class="match-card-meta">
+                    <div class="live-status"><span class="live-pill"><span class="live-dot"></span>En direct</span><span class="live-clock">23'</span><span class="live-period">1re mi-temps</span></div>
+                    <span class="match-card-meta-end"><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable"><span class="crest-sm crest-tile" style="--crest-bg:#DB0007;--crest-fg:#FFFFFF">ARS</span><span class="team-name">Arsenal</span></div>
+                    <div class="score-mid"><div class="finished-result live-result">1<span class="score-colon">:</span>1</div></div>
+                    <div class="team right team-clickable"><span class="team-name">Chelsea</span><span class="crest-sm crest-tile" style="--crest-bg:#034694;--crest-fg:#FFFFFF">CHE</span></div>
+                  </div>
+                  <div class="live-progress" aria-hidden="true"><span style="width:26%"></span></div>
+                  <div class="match-card-foot"><div class="no-prono">Pas de prono · <em>suivi seulement</em></div><span class="live-ht"></span></div>
+                </div>
+              </div>
+              <div class="section-card matchday-section matchday-open">
+                <div class="section-head">
+                  <div class="jn-wrap">
+                    <p class="jn-kicker"><span class="league-dot" style="--league:#F0785A"></span>Liga · 2026-2027</p>
+                    <div class="jn">Journée 16</div>
+                  </div>
+                  <div class="countdown-bubble live-count"><span class="live-dot"></span>1 en direct</div>
+                </div>
+                <div class="match-card match-card-live">
+                  <div class="match-card-meta">
+                    <div class="live-status"><span class="live-pill"><span class="live-dot"></span>En direct</span><span class="live-clock">88'</span><span class="live-period">2e mi-temps</span></div>
+                    <span class="match-card-meta-end"><button type="button" class="match-info-btn" aria-label="Infos du match"><span class="match-info-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Infos</span></button></span>
+                  </div>
+                  <div class="match-top">
+                    <div class="team team-clickable"><span class="crest-sm crest-tile" style="--crest-bg:#F4F4F4;--crest-fg:#3D195B">RMA</span><span class="team-name">Real Madrid</span></div>
+                    <div class="score-mid"><div class="finished-result live-result">3<span class="score-colon">:</span>2</div></div>
+                    <div class="team right team-clickable"><span class="team-name">Atlético</span><span class="crest-sm crest-tile" style="--crest-bg:#CB3524;--crest-fg:#FFFFFF">ATM</span></div>
+                  </div>
+                  <div class="live-progress" aria-hidden="true"><span style="width:97%"></span></div>
+                  <div class="match-card-foot"><div class="finished-prono">Mon prono <strong>2–1</strong></div><span class="live-ht">Mi-temps 1–1</span></div>
+                </div>
+              </div>
+              <div class="section-card">
+                <div class="section-head"><div class="jn-wrap"><p class="jn-kicker">Aujourd’hui</p><div class="jn">Plus tard</div></div></div>
+                <div class="later-list"><div class="later-row"><span class="later-time">21h00</span>
+                    <div><div class="later-teams">Lens – Nice</div><div class="later-comp"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1</div></div>
+                    <span class="later-cta">Pronostiquer</span></div><div class="later-row"><span class="later-time">21h00</span>
+                    <div><div class="later-teams">Inter – Milan</div><div class="later-comp"><span class="league-dot" style="--league:#5A9BE8"></span>Serie A</div></div>
+                    <span class="later-cta is-done">Prono 2–2</span></div></div>
+              </div>
+            </div>
+            <nav class="bottom-nav" aria-label="Navigation principale"><button type="button" class="nav-item active"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/></svg></div><span class="nav-live-dot" aria-hidden="true"></span><span class="nav-label">Matchs</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/></svg></div><span class="nav-label">Ligues</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/></svg></div><span class="nav-label">Classement</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></div><span class="nav-label">Chat</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg></div><span class="nav-label">Mon 11</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><span class="nav-label">Profil</span></button></nav>
+          </div>
+        </div>
+      </div>
+      <div class="phone-col">
+        <div class="phone-label"><span class="theme-swatch is-dark"></span>Thème sombre · aucun match en cours</div>
+        <div class="phone-frame">
+          <div class="phone-screen theme-dark">
+            <div class="app-shell">
+              <div class="app-top">
+                <div class="header">
+                  <div class="header-left"><div class="header-brand">
+                    <h1 class="title"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="header-wordmark"></h1>
+                    <button type="button" class="group-tag">Les Rois du Prono</button>
+                  </div></div>
+                  <div class="header-right">
+                    <button type="button" class="header-round-btn bell active" aria-label="Rappels de match"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></button>
+                    <button type="button" class="header-account" aria-label="Compte de Marty"><span class="user-badge user-badge-header" style="background:#2A3850;color:#EEF2F7">MA</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="matches-tabs has-live">
+                <button type="button" class="matches-tab">À pronostiquer <span class="matches-tab-badge">2</span></button>
+                <button type="button" class="matches-tab">Tous les matchs</button>
+                <button type="button" class="matches-tab matches-tab-live active is-idle"><span class="live-dot"></span>Direct</button>
+              </div>
+              <div class="section-card">
+                <div class="live-empty">
+                  <div class="live-empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></div>
+                  <h3>Aucun match en direct</h3>
+                  <p>Les matchs apparaîtront ici dès le coup d’envoi, toutes compétitions confondues.</p>
+                  <span class="live-empty-next"><span class="live-dot"></span>Prochain : Lens – Nice · dans 2 h 14</span>
+                </div>
+              </div>
+              <div class="section-card">
+                <div class="section-head"><div class="jn-wrap"><p class="jn-kicker">Aujourd’hui</p><div class="jn">À venir</div></div></div>
+                <div class="later-list"><div class="later-row"><span class="later-time">21h00</span>
+                    <div><div class="later-teams">Lens – Nice</div><div class="later-comp"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1</div></div>
+                    <span class="later-cta">Pronostiquer</span></div><div class="later-row"><span class="later-time">21h00</span>
+                    <div><div class="later-teams">Inter – Milan</div><div class="later-comp"><span class="league-dot" style="--league:#5A9BE8"></span>Serie A</div></div>
+                    <span class="later-cta is-done">Prono 2–2</span></div><div class="later-row"><span class="later-time">22h00</span>
+                    <div><div class="later-teams">Barça – Séville</div><div class="later-comp"><span class="league-dot" style="--league:#F0785A"></span>Liga</div></div>
+                    <span class="later-cta">Pronostiquer</span></div></div>
+              </div>
+              <div class="section-card">
+                <div class="section-head"><div class="jn-wrap"><p class="jn-kicker">Plus tôt aujourd’hui</p><div class="jn">Terminés</div></div></div>
+                <div class="later-list"><div class="later-row"><span class="later-time">FIN</span>
+                    <div><div class="later-teams">Monaco 3–1 Rennes</div><div class="later-comp"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1</div></div>
+                    <span class="later-cta">+3 pts</span></div><div class="later-row"><span class="later-time">FIN</span>
+                    <div><div class="later-teams">Liverpool 0–2 City</div><div class="later-comp"><span class="league-dot" style="--league:#8A64F0"></span>Premier League</div></div>
+                    <span class="later-cta is-done">0 pt</span></div></div>
+              </div>
+            </div>
+            <nav class="bottom-nav" aria-label="Navigation principale"><button type="button" class="nav-item active"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/></svg></div><span class="nav-label">Matchs</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/></svg></div><span class="nav-label">Ligues</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/></svg></div><span class="nav-label">Classement</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></div><span class="nav-label">Chat</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3"/></svg></div><span class="nav-label">Mon 11</span></button><button type="button" class="nav-item"><div><svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><span class="nav-label">Profil</span></button></nav>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">
+        <p class="notes-kicker">Lecture de la maquette</p>
+        <h2 class="notes-title">L’onglet<br>« Direct »</h2>
+        <ol class="notes-list"><li><span class="note-num">01</span><div><strong>Un 3e onglet « Direct »</strong><p>À côté de « À pronostiquer » et « Tous les matchs ». Le point corail pulse et le compteur s’affiche dès qu’un match est en cours.</p></div></li><li><span class="note-num">02</span><div><strong>Toutes compétitions</strong><p>Le sélecteur de compétition s’efface : on voit d’un coup tous les matchs en cours du groupe.</p></div></li><li><span class="note-num">03</span><div><strong>Filtre rapide</strong><p>Des pastilles par compétition, avec leur nombre de matchs, pour isoler une ligue sans quitter la vue.</p></div></li><li><span class="note-num">04</span><div><strong>Matchs suivis d’abord</strong><p>Les matchs de tes équipes suivies remontent en tête de leur ligue (liseré corail + étoile).</p></div></li><li><span class="note-num">05</span><div><strong>Même carte qu’ailleurs</strong><p>On réutilise la carte live existante : minute, mi-temps, barre de progression, mon prono.</p></div></li><li><span class="note-num">06</span><div><strong>Jamais vide</strong><p>Sans match en cours : le prochain coup d’envoi, les matchs à venir et les résultats du jour.</p></div></li></ol>
+        <div class="notes-callout">
+          <span class="live-dot"></span>
+          <div>
+            <strong>Point sur « Matchs »</strong>
+            <p>Option : un point corail sur l’icône Matchs de la barre du bas quand un match est en cours, pour attirer vers l’onglet depuis les autres écrans.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="board-foot">
+      <span>Matchday · maquette statique — aucune modification de l’application</span>
+      <span>Tokens, polices et composants repris de <code>public/css/styles.css</code></span>
+    </footer>
+  </div>
+</body>
+</html>

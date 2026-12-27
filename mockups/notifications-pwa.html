@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Notifications en PWA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@500;600;700&family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --page: #07090B; --page-ink: #EEF2F7; --page-soft: #A3AAB3; --line: #22282C;
+      --n: #202427; --ink: #F1F3F5; --soft: #A9AFB6; --accent: #FF6B85; --box: #2C3236;
+    }
+    :root.clair {
+      --page: #DDE2EA; --page-ink: #0B1524; --page-soft: #4D5665; --line: #C5CCD7;
+      --n: #FAFBFD; --ink: #12181F; --soft: #59616C; --accent: #C8243F; --box: #EDF0F5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px 56px; background: var(--page); color: var(--page-ink); font-family: Roboto, system-ui, sans-serif; }
+    .wrap { max-width: 840px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+    header > div { flex: 1 1 420px; }
+    h1, h2 { margin: 0; font-family: Archivo, 'Arial Narrow', sans-serif; font-stretch: 75%; font-weight: 800; line-height: 1; text-transform: uppercase; }
+    h1 { font-size: clamp(32px, 5vw, 46px); }
+    h2 { font-size: 23px; margin-bottom: 12px; }
+    .sub { margin: 12px 0 0; max-width: 62ch; font-size: 14.5px; line-height: 1.5; color: var(--page-soft); }
+    button { min-height: 44px; padding: 0 18px; border: 1px solid var(--page-soft); border-radius: 12px; background: none; color: inherit; font: 500 14px Roboto, sans-serif; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px 24px; align-items: start; }
+    .lab { margin: 0 0 6px 4px; font-size: 12.5px; color: var(--page-soft); }
+
+    /* Dessiné par Android : cadre, titre, texte, petite image, boutons */
+    .n { display: flex; gap: 12px; padding: 13px 14px; border-radius: 22px; background: var(--n); color: var(--ink); }
+    .app { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
+    .shut .app { align-self: center; }
+    .c { flex: 1; min-width: 0; }
+    .head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); white-space: nowrap; }
+    .head b { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+    .site { max-width: 64px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
+    .head time { margin-left: auto; padding-left: 6px; }
+    .low { display: flex; align-items: center; gap: 10px; margin-top: 3px; }
+    .txt { flex: 1; min-width: 0; font-size: 13.5px; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .open .txt { white-space: normal; }
+    .txt b { display: block; font-size: 15.5px; line-height: 21px; }
+    .ico { position: relative; width: 30px; height: 30px; flex-shrink: 0; }
+    .open .ico { width: 36px; height: 36px; }
+    .ico img { width: 100%; height: 100%; object-fit: contain; }
+    .ico.duo img { position: absolute; width: 66%; height: 66%; left: 0; top: 0; }
+    .ico.duo img + img { left: auto; top: auto; right: 0; bottom: 0; }
+    .acts { display: flex; gap: 26px; margin-top: 12px; font-size: 14px; font-weight: 500; }
+
+    /* Dessiné par Matchday : une image 2:1 (1350 × 675). 1em = 10 px pour 290 px de large */
+    .pic { container-type: inline-size; margin-top: 9px; }
+    .img { display: flex; flex-direction: column; justify-content: space-evenly; aspect-ratio: 2; padding: .6em 1em; border-radius: 1.2em; overflow: hidden;
+      font: 600 calc(100cqw / 29) Inter, sans-serif; background: #0B1524; color: #EEF2F7; }
+    .img .hit { color: #FF6B85; }
+    .bd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; }
+    .bd img { display: block; width: 3.9em; height: 3.9em; margin: 0 auto .3em; object-fit: contain; }
+    .img.roomy .bd img { width: 5em; height: 5em; }
+    .bd span { font-size: 1.2em; }
+    .bd b { display: block; font: 800 4.6em/1 Archivo, sans-serif; font-stretch: 75%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .bd b span { font-size: inherit; }
+    .bd small { display: block; margin-top: .2em; font-size: 1.2em; font-weight: 700; color: #FF6B85; }
+    .sc { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; text-align: center; font-size: 1.15em; line-height: 1.3; font-weight: 500; color: #B4BECC; }
+    .sc strong { color: #EEF2F7; }
+    .pr { display: flex; justify-content: space-between; padding: .45em .9em; border-radius: .7em; background: #1B2A40; font-size: 1.2em; }
+    .pr.mid { justify-content: center; }
+    .rw { display: grid; grid-template-columns: 1fr 4.4em 1fr; align-items: center; font-size: 1.35em; }
+    .rw span { display: flex; align-items: center; gap: .5em; }
+    .rw span:first-child { justify-content: flex-end; }
+    .rw img { width: 1.9em; height: 1.9em; object-fit: contain; }
+    .rw time { text-align: center; color: #FF6B85; font-weight: 700; }
+
+    /* Rappel de l'app Android, pour comparer */
+    .board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; margin-top: 6px; }
+    .team img { display: block; width: 46px; height: 46px; margin: 0 auto 5px; object-fit: contain; }
+    .team span { font-size: 13px; font-weight: 500; }
+    .mid2 b { display: block; font: 700 42px/44px 'Roboto Condensed', sans-serif; white-space: nowrap; }
+    .mid2 small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+    .board .hit { color: var(--accent); }
+    .scorers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; text-align: center; font-size: 12.5px; line-height: 17px; color: var(--soft); }
+    .scorers strong { color: var(--ink); }
+    .prono { display: flex; justify-content: space-between; margin-top: 11px; padding: 9px 12px; border-radius: 12px; background: var(--box); font-size: 13.5px; }
+
+    .ios .app { width: 38px; height: 38px; border-radius: 9px; align-self: center; }
+    .ios .txt { white-space: normal; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div><h1>Notifications en PWA</h1>
+      <p class="sub">Repliée, Android garde la main : un titre, une ligne, une petite image. Dépliée, on ajoute notre propre image et jusqu’à deux boutons. Match d’exemple, avec un prono 1–3.</p></div>
+    <button type="button" id="theme">Voir en clair</button>
+  </header>
+  <div id="list"></div>
+</main>
+<script>
+  const crest = id => `<img src="https://sports.bzzoiro.com/img/team/${id}/?bg=transparent" alt="">`;
+  const APP = '<img class="app" src="../public/icons/icon-192.png" alt="">';
+  const one = id => `<div class="ico">${crest(id)}</div>`;
+  const duo = `<div class="ico duo">${crest(4)}${crest(12)}</div>`;
+  const logo = '<div class="ico"><img style="border-radius:22%" src="../public/icons/icon-192.png" alt=""></div>';
+  const site = '<span>•</span><span class="site">matchday</span>';
+
+  const shut = (time, title, text, ico) => `<div class="n shut">${APP}<div class="c">
+    <div class="head"><b>${title}</b>${site}<time>${time} ⌄</time></div><div class="low"><div class="txt">${text}</div>${ico}</div></div></div>`;
+  const open = (time, title, text, ico, img, acts) => `<div class="n open">${APP}<div class="c">
+    <div class="head"><span>Matchday</span>${site}<time>${time} ⌃</time></div><div class="low"><div class="txt"><b>${title}</b>${text}</div>${ico}</div>
+    <div class="pic">${img}</div><div class="acts">${acts.map(a => `<span>${a}</span>`).join('')}</div></div></div>`;
+  const pair = (h, a, la, b, lb) => `<section><h2>${h}</h2><div class="pair"><div><p class="lab">${la}</p>${a}</div><div><p class="lab">${lb}</p>${b}</div></div></section>`;
+  const both = (h, time, title, text, ico, img, acts) => pair(h, shut(time, title, text, ico), 'Repliée', open(time, title, text, ico, img, acts), 'Dépliée');
+
+  const bd = (mid, label) => `<div class="bd"><div>${crest(4)}<span>Newcastle</span></div><div><b>${mid}</b><small>${label}</small></div><div>${crest(12)}<span>Man City</span></div></div>`;
+  const sc = (h, a) => `<div class="sc"><div>${h}</div><div>${a}</div></div>`;
+  const pr = (right, hit) => `<div class="pr"><span>Ton prono 1–3</span><span class="${hit ? 'hit' : ''}">${right}</span></div>`;
+  const rw = (h, hn, t, a, an) => `<div class="rw"><span>${hn}${crest(h)}</span><time>${t}</time><span>${crest(a)}${an}</span></div>`;
+  const img = (body, roomy) => `<div class="img${roomy ? ' roomy' : ''}">${body}</div>`;
+
+  const goal = '1–<span class="hit">2</span>';
+  const goalOpen = open('21:43', 'NEW 1–2 MCI', '⚽ Haaland 43’ · prono 1–3 jouable', one(12),
+    img(bd(goal, 'But, 43’') + sc('Gordon 12’', 'Foden 28’<br><strong>⚽ Haaland 43’</strong>') + pr('Encore jouable')), ['Voir le match']);
+  const appGoal = `<div class="n">${APP}<div class="c"><div class="head"><span>Matchday</span><time>21:43 ⌃</time></div>
+    <div class="board"><div class="team">${crest(4)}<span>Newcastle</span></div><div class="mid2"><b>${goal}</b><small>But, 43’</small></div><div class="team">${crest(12)}<span>Man City</span></div></div>
+    <div class="scorers"><div>Gordon 12’</div><div>Foden 28’<br><strong>⚽ Haaland 43’</strong></div></div><div class="prono"><span>Ton prono <strong>1–3</strong></span><span>Encore jouable</span></div></div></div>`;
+  const ios = (title, text) => `<div class="n ios"><img class="app" src="../public/icons/icon-180.png" alt=""><div class="c"><div class="head"><b>${title}</b><time>21:43</time></div><div class="txt">${text}</div></div></div>`;
+
+  document.getElementById('list').innerHTML = [
+    both('But', '21:43', 'NEW 1–2 MCI', '⚽ Haaland 43’ · prono 1–3 jouable', one(12),
+      img(bd(goal, 'But, 43’') + sc('Gordon 12’', 'Foden 28’<br><strong>⚽ Haaland 43’</strong>') + pr('Encore jouable')), ['Voir le match']),
+    both('Coup d’envoi', '21:00', 'NEW – MCI', 'C’est parti ! · Ton prono 1–3', duo,
+      img(bd('0–0', 'C’est parti') + pr('Bonne chance'), true), ['Voir le match']),
+    both('Mi-temps', '21:49', 'NEW 1–2 MCI', 'Mi-temps · prono 1–3 jouable', one(12),
+      img(bd('1–2', 'Mi-temps') + sc('Gordon 12’', 'Foden 28’<br>Haaland 43’') + pr('Encore jouable')), ['Voir le match']),
+    both('Fin du match', '22:55', 'NEW 1–3 MCI', 'Fin · +3 pts · Score exact 🎯', one(12),
+      img(bd('1–3', 'Terminé') + sc('Gordon 12’', 'Foden 28’<br>Haaland 43’, 78’') + pr('Score exact 🎯 +3 pts', true)), ['Voir le match', 'Classement']),
+    both('Rappel 1 h avant', '20:00', 'NEW – MCI', 'Dans 1 h · prono manquant', duo,
+      img(bd('21:00', 'Dans 1 h') + '<div class="pr mid">Tu n’as pas encore pronostiqué</div>', true), ['Pronostiquer']),
+    both('Rappel du matin', '08:00', '3 pronos à faire', 'Premier à 19:00 : Lens – Lille', logo,
+      img(rw(99, 'Lens', '19:00', 106, 'Lille') + rw(4, 'Newcastle', '21:00', 12, 'Man City') + rw(114, 'PSG', '21:05', 98, 'OM')), ['Pronostiquer']),
+    pair('Le même but, app et PWA', appGoal, 'App Android', goalOpen, 'PWA'),
+    pair('Sur iPhone', ios('NEW 1–2 MCI', '⚽ Haaland 43’ · prono 1–3 jouable'), 'But', ios('NEW 1–3 MCI', 'Fin · +3 pts · Score exact 🎯'), 'Fin du match'),
+  ].join('');
+  const btn = document.getElementById('theme');
+  btn.onclick = () => { btn.textContent = document.documentElement.classList.toggle('clair') ? 'Voir en sombre' : 'Voir en clair'; };
+</script>
+</body>
+</html>
