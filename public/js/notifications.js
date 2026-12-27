@@ -430,7 +430,7 @@ export async function sendTestPushFromApp() {
 
 /** Aperçu réservé à la préprod et au local : inutile aux joueurs. */
 function canPreviewGoal() {
-  return /^(preprod\.|localhost$|127\.0\.0\.1$)/.test(location.hostname);
+  return /^(preprod[.-]|localhost$|127\.0\.0\.1$)/.test(location.hostname);
 }
 
 /** Affiche la notification « But » d'exemple, dessinée par le service worker comme un vrai push. */
