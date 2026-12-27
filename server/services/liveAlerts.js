@@ -6,10 +6,17 @@
  */
 import { all, get, run } from '../db/connection.js';
 import { sendPushToUser, buildMatchDeepLink, parseLiveEventList } from './notifications.js';
+import { getLiveIncidents } from './footballInfo.js';
+import { normalizeLiveEvents } from '../lib/liveEvents.js';
+import { shouldInvertPsgRennes } from '../lib/matchOverrides.js';
+import { liveCard } from '../lib/androidCards.js';
+import { matchNotification } from '../lib/webCards.js';
 
 const PRE_MATCH_STATUSES = new Set(['scheduled', 'notstarted', 'not_started', 'postponed', null, undefined, '']);
 const FINISHED_STATUSES = new Set(['finished', 'FT', 'ended']);
 const BREAK_PERIODS = new Set(['halftime', 'half_time', 'ht', 'pause']);
+/** Au-delà, l'alerte part sans le nom du buteur plutôt que d'attendre BSD. */
+const SCORER_WAIT_MS = 4000;
 const CLOSED_STATUSES = new Set([...FINISHED_STATUSES, 'postponed', 'cancelled', 'canceled']);
 
 /** Condition SQL « le joueur `userCol` suit le match `m` » (alias f = match_follows). */
@@ -136,9 +143,12 @@ export function detectLiveEvents(prev, next) {
     return events;
   }
 
-  const prevTotal = (toInt(prev.home_score) ?? 0) + (toInt(prev.away_score) ?? 0);
-  if (h != null && a != null && h + a > prevTotal) {
-    events.push({ type: 'goal', key: `goal_${h}_${a}` });
+  const prevHome = toInt(prev.home_score) ?? 0;
+  const prevAway = toInt(prev.away_score) ?? 0;
+  if (h != null && a != null && h + a > prevHome + prevAway) {
+    // Les deux scores ont monté entre deux passages : pas de camp à désigner.
+    const side = h > prevHome && a > prevAway ? null : h > prevHome ? 'home' : 'away';
+    events.push({ type: 'goal', key: `goal_${h}_${a}`, side });
   }
   if (isBreak(next) && !isBreak(prev)) events.push({ type: 'halftime', key: 'halftime' });
   return events;
@@ -146,61 +156,20 @@ export function detectLiveEvents(prev, next) {
 
 /* ---------- Messages ---------- */
 
-function pronoVerdict(prono, h, a) {
-  if (!prono) return '';
-  const ph = Number(prono.home_score);
-  const pa = Number(prono.away_score);
-  const base = `Ton prono ${ph}–${pa}`;
-  if (ph === h && pa === a) return `${base} : pile dessus 🎯`;
-  if (ph >= h && pa >= a) return `${base} : encore jouable`;
-  return base;
-}
-
-function pointsLine(points) {
-  if (points == null) return '';
-  const n = Number(points);
-  if (n <= 0) return 'Pas de point cette fois.';
-  return `+${n} pt${n > 1 ? 's' : ''} pour toi.`;
-}
-
 export function buildLiveAlertPayload(match, event, target = {}) {
-  const h = toInt(match.home_score) ?? 0;
-  const a = toInt(match.away_score) ?? 0;
-  const home = match.home_team_name;
-  const away = match.away_team_name;
-  const score = `${home} ${h}–${a} ${away}`;
-  const minute = toInt(match.live_minute);
-  const prono = target.prono ?? null;
-  let title;
-  let body;
-
-  switch (event.type) {
-    case 'kickoff':
-      title = `🟢 C'est parti · ${home} – ${away}`;
-      body = prono ? `Ton prono : ${prono.home_score}–${prono.away_score}.` : 'Match suivi en direct.';
-      break;
-    case 'goal':
-      title = `⚽ But ! ${score}`;
-      body = [minute != null ? `${minute}'` : null, pronoVerdict(prono, h, a)].filter(Boolean).join(' · ') || 'Nouveau but.';
-      break;
-    case 'halftime':
-      title = `⏸ Mi-temps · ${score}`;
-      body = pronoVerdict(prono, h, a) || 'Retour des équipes dans 15 min.';
-      break;
-    case 'end':
-    default:
-      title = `🏁 Fin · ${score}`;
-      body = [pronoVerdict(prono, h, a), pointsLine(prono?.points)].filter(Boolean).join(' · ') || 'Match terminé.';
-      break;
-  }
+  const groupId = target.group_id ?? null;
+  const competitionId = match.competition_id ?? null;
+  const url = groupId
+    ? buildMatchDeepLink({ group_id: groupId, match_id: match.id, competition_id: competitionId })
+    : '/?screen=matches';
+  const card = liveCard(match, event, { prono: target.prono ?? null, url });
 
   return {
-    title,
-    body,
-    url: target.group_id ? buildMatchDeepLink({ group_id: target.group_id, match_id: match.id, competition_id: match.competition_id }) : '/?screen=matches',
+    ...matchNotification(card, { type: event.type, groupId, competitionId }),
+    url,
     matchId: match.id,
-    groupId: target.group_id ?? null,
-    competitionId: match.competition_id ?? null,
+    groupId,
+    competitionId,
     // Un seul tag par match : chaque alerte remplace la précédente.
     tag: `live-${match.id}`,
     renotify: true,
@@ -235,6 +204,32 @@ export async function findLiveAlertTargets(matchId) {
   }));
 }
 
+/** Dernier buteur, s'il est bien du camp qui vient de marquer. */
+export function scorerForGoal(scorers, side) {
+  const last = scorers?.at(-1);
+  return last && last.side === side ? last : null;
+}
+
+/** Buteurs du match, seulement si les incidents BSD sont à jour du score annoncé. */
+export function scorersIfComplete(scorers, match) {
+  const count = side => scorers.filter(s => s.side === side).length;
+  const upToDate = count('home') === (toInt(match.home_score) ?? 0) && count('away') === (toInt(match.away_score) ?? 0);
+  return upToDate ? scorers : null;
+}
+
+async function loadScorers(match) {
+  const eventId = Number(match.bsd_event_id);
+  if (!(eventId > 0)) return null;
+  const swapped = shouldInvertPsgRennes({
+    ...match, home_team_name: match.away_team_name, away_team_name: match.home_team_name,
+  });
+  let timer;
+  const timeout = new Promise((resolve) => { timer = setTimeout(resolve, SCORER_WAIT_MS, null); });
+  const data = await Promise.race([getLiveIncidents(eventId).catch(() => null), timeout]);
+  clearTimeout(timer);
+  return data ? scorersIfComplete(normalizeLiveEvents(data, { swapped }).scorers, match) : null;
+}
+
 async function claimAlert(userId, matchId, key) {
   const res = await run(
     'INSERT OR IGNORE INTO notification_log (user_id, match_id, type) VALUES (?, ?, ?)',
@@ -255,6 +250,14 @@ export async function sendLiveAlerts(matchId, events, { dryRun = false } = {}) {
   const targets = await findLiveAlertTargets(matchId);
   let sent = 0;
   const results = [];
+
+  const hasGoals = (toInt(match.home_score) ?? 0) + (toInt(match.away_score) ?? 0) > 0;
+  if (hasGoals && events.some(e => targets.some(t => t.events.includes(e.type)))) {
+    const scorers = await loadScorers(match);
+    events = events.map(e => ({
+      ...e, scorers, ...(e.type === 'goal' ? { scorer: scorerForGoal(scorers, e.side) } : {}),
+    }));
+  }
 
   for (const target of targets) {
     const wanted = events.filter(e => target.events.includes(e.type));

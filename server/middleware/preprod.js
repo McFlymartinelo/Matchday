@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { CARD_PATH } from '../lib/cardLink.js';
 
 const GATE_COOKIE = 'matchday_preprod_gate';
 const GATE_PATH = '/__preprod_gate';
@@ -225,7 +226,9 @@ export function preprodGate(req, res, next) {
   // « impossible d'installer l'app ».
   if (
     req.method === 'GET'
-    && (req.path === '/manifest.json' || req.path === '/sw.js' || req.path.startsWith('/icons/'))
+    && (req.path === '/manifest.json' || req.path === '/sw.js' || req.path.startsWith('/icons/')
+      // Images de notification : signées, et chargées hors de la page.
+      || req.path.startsWith(`${CARD_PATH}/`))
   ) {
     return next();
   }

@@ -300,14 +300,15 @@ describe('notifications — préférences et textes', () => {
       home_team_name: 'PSG', away_team_name: 'OM', group_name: 'Les potes',
       match_id: 1, group_id: 2, competition_id: 3,
     });
-    assert.match(payload.title, /^Plus qu’1 h · PSG – OM$/);
-    assert.match(payload.body, /^Coup d’envoi \d{2}:\d{2}, tu n’as pas encore pronostiqué\. Les potes$/);
+    assert.equal(payload.title, 'PSG – OM');
+    assert.equal(payload.body, 'Dans 1 h · prono manquant · Les potes');
+    assert.deepEqual(payload.actions.map(a => a.title), ['Pronostiquer']);
 
     const morning = buildMorningReminderPayload({
       pendingCount: 3, kickoff_at: new Date().toISOString(),
       home_team_name: 'Lens', away_team_name: 'Lille', group_name: 'Les potes', group_id: 2,
     });
-    assert.equal(morning.title, '3 matchs à pronostiquer aujourd’hui');
+    assert.equal(morning.title, '3 pronos à faire');
     assert.match(morning.body, /^Premier à \d{2}:\d{2} : Lens – Lille\. Les potes$/);
   });
 });

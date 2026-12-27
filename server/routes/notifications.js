@@ -18,6 +18,10 @@ import {
 import {
   setMatchFollow, listFollowedMatches, listFollowedTeams, setTeamFollow,
 } from '../services/liveAlerts.js';
+import { readCard } from '../lib/cardLink.js';
+import { renderCard } from '../services/cardImage.js';
+import { buildPreview } from '../services/notificationPreview.js';
+import { isPreprod } from '../middleware/preprod.js';
 import { get } from '../db/connection.js';
 
 const router = Router();
@@ -44,6 +48,23 @@ router.post('/subscribe', authRequired, async (req, res) => {
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
+});
+
+/** Image d'une notification : chargée par le navigateur sans connexion, protégée par sa signature. */
+router.get('/card/:signature/:data.png', async (req, res) => {
+  const card = readCard(req.params.signature, req.params.data);
+  if (!card) return res.status(404).json({ error: 'Image introuvable' });
+  const png = await renderCard(card);
+  res.setHeader('Cache-Control', 'private, max-age=86400');
+  res.type('png').send(png);
+});
+
+/** Contenu d'une notification d'exemple (préprod et local seulement). */
+router.get('/preview/:type', authRequired, (req, res) => {
+  const allowed = isPreprod() || process.env.NODE_ENV !== 'production';
+  const payload = allowed ? buildPreview(req.params.type) : null;
+  if (!payload) return res.status(404).json({ error: 'Aperçu introuvable' });
+  res.json(payload);
 });
 
 /** Envoie une notification test immédiate (auth requis). */

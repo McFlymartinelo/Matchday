@@ -1,5 +1,8 @@
 import webpush from 'web-push';
 import { all, get, run } from '../db/connection.js';
+import { reminderCard, morningCard } from '../lib/androidCards.js';
+import { displayTeamName } from '../../public/js/teamNames.js';
+import { matchNotification, morningNotification } from '../lib/webCards.js';
 
 const REMINDER_MINUTES = Number(process.env.NOTIFICATION_REMINDER_MINUTES ?? 60);
 const WINDOW_MINUTES = Number(process.env.NOTIFICATION_WINDOW_MINUTES ?? 5);
@@ -60,6 +63,7 @@ export async function findPendingReminderTargets(options = {}) {
 
   let sql = `
     SELECT m.id AS match_id, m.competition_id, m.home_team_name, m.away_team_name, m.kickoff_at,
+           m.home_bsd_team_id, m.away_bsd_team_id,
            gm.user_id, g.id AS group_id, g.name AS group_name, c.nom AS comp_nom
     FROM matches m
     JOIN competitions c ON c.id = m.competition_id
@@ -184,11 +188,12 @@ export function buildMatchDeepLink({ group_id, match_id, competition_id, groupId
 export function buildReminderPayload(target) {
   const kickoff = new Date(target.kickoff_at);
   const mins = Math.max(1, Math.round((kickoff - Date.now()) / 60000));
-  const lead = mins >= 50 ? 'Plus qu’1 h' : `Plus que ${mins} min`;
+  const lead = mins >= 50 ? 'Dans 1 h' : `Dans ${mins} min`;
+  const url = buildMatchDeepLink(target);
+  const card = reminderCard(target, { lead, time: formatKickoffTime(kickoff), url });
   return {
-    title: `${lead} · ${target.home_team_name} – ${target.away_team_name}`,
-    body: `Coup d’envoi ${formatKickoffTime(kickoff)}, tu n’as pas encore pronostiqué. ${target.group_name}`,
-    url: buildMatchDeepLink(target),
+    ...matchNotification(card, { suffix: ` · ${target.group_name}` }),
+    url,
     matchId: target.match_id,
     groupId: target.group_id,
     competitionId: target.competition_id,
@@ -242,6 +247,7 @@ export async function findMorningReminderTargets(options = {}) {
 
   let sql = `
     SELECT m.id AS match_id, m.competition_id, m.home_team_name, m.away_team_name, m.kickoff_at,
+           m.home_bsd_team_id, m.away_bsd_team_id,
            gm.user_id, g.id AS group_id, g.name AS group_name, c.nom AS comp_nom
     FROM matches m
     JOIN competitions c ON c.id = m.competition_id
@@ -293,6 +299,7 @@ export async function findMorningReminderTargets(options = {}) {
       home_team_name: first.home_team_name,
       away_team_name: first.away_team_name,
       match_ids: matches.map(m => m.match_id),
+      matches,
     });
   }
 
@@ -313,18 +320,18 @@ async function hasMorningReminderForMatches(userId, matches, dayParis) {
 export function buildMorningReminderPayload(target) {
   const count = target.pendingCount ?? 1;
   const time = formatKickoffTime(target.kickoff_at);
-  const match = `${target.home_team_name} – ${target.away_team_name}`;
-  const title = count === 1
-    ? '1 match à pronostiquer aujourd’hui'
-    : `${count} matchs à pronostiquer aujourd’hui`;
+  const match = `${displayTeamName(target.home_team_name)} – ${displayTeamName(target.away_team_name)}`;
+  // Titre court : au-delà d'une douzaine de caractères, Android le coupe une fois replié.
+  const title = count === 1 ? '1 prono à faire' : `${count} pronos à faire`;
   const body = count === 1
     ? `${match} à ${time}. ${target.group_name}`
     : `Premier à ${time} : ${match}. ${target.group_name}`;
 
+  const url = buildMatchDeepLink(target);
+  const card = morningCard(target, { title, body, formatTime: formatKickoffTime, url });
   return {
-    title,
-    body,
-    url: buildMatchDeepLink(target),
+    ...morningNotification(card),
+    url,
     matchId: target.match_id,
     groupId: target.group_id,
     competitionId: target.competition_id,

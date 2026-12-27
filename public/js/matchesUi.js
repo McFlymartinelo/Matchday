@@ -136,16 +136,20 @@ function scrollToMatchCard(matchId) {
   return true;
 }
 
+/**
+ * Passe sur l'onglet et le championnat où le match est affiché (« À pronostiquer » masque
+ * ceux qui ont commencé). Faux s'il n'y a rien à changer : un nouveau rendu n'aiderait pas.
+ */
 async function ensureMatchVisible(state, matchId) {
   if (!matchId || !state.group?.id) return false;
-
-  let list = await matches.list(state.group.id, state.activeComp ? { competitionId: state.activeComp } : {});
-  if (list.some(m => m.id === matchId)) return true;
 
   const all = await matches.list(state.group.id, {});
   const found = all.find(m => m.id === matchId);
   if (!found) return false;
 
+  const tab = isLiveMatch(found) ? 'direct' : 'tous';
+  if (state.matchesTab === tab && sameCompId(state.activeComp, found.competition_id)) return false;
+  state.matchesTab = tab;
   ui.setActiveComp(found.competition_id);
   return true;
 }

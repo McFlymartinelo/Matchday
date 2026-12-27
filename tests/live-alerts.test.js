@@ -30,7 +30,7 @@ describe('détection des événements en direct', () => {
       { status: 'live', home_score: 0, away_score: 0, live_period: '1st_half' },
       { status: 'live', home_score: 1, away_score: 0, live_period: '1st_half' }
     );
-    assert.deepEqual(events, [{ type: 'goal', key: 'goal_1_0' }]);
+    assert.deepEqual(events, [{ type: 'goal', key: 'goal_1_0', side: 'home' }]);
   });
 
   it('ignore un but annulé et une simple minute qui avance', () => {
@@ -71,15 +71,16 @@ describe('détection des événements en direct', () => {
 describe('message des alertes', () => {
   const match = {
     id: 7, competition_id: 1, home_team_name: 'Paris SG', away_team_name: 'Marseille',
-    home_score: 1, away_score: 0, live_minute: 34,
+    home_score: 1, away_score: 0, live_minute: 34, home_bsd_team_id: 114, away_bsd_team_id: 98,
   };
 
   it('annonce le but, la minute et l’état du prono', () => {
-    const payload = buildLiveAlertPayload(match, { type: 'goal' }, {
+    const payload = buildLiveAlertPayload(match, { type: 'goal', side: 'home', scorer: { player: 'Barcola', label: "34'", kind: 'regular' } }, {
       group_id: 3, prono: { home_score: 2, away_score: 1 },
     });
-    assert.equal(payload.title, '⚽ But ! Paris SG 1–0 Marseille');
-    assert.equal(payload.body, "34' · Ton prono 2–1 : encore jouable");
+    assert.equal(payload.title, 'PSG 1–0 OM');
+    assert.equal(payload.body, "⚽ Barcola 34' · prono 2–1 jouable");
+    assert.match(payload.icon, /team\/114\//);
     assert.equal(payload.tag, 'live-7');
     assert.equal(payload.renotify, true);
     assert.match(payload.url, /group=3/);
@@ -89,8 +90,29 @@ describe('message des alertes', () => {
     const payload = buildLiveAlertPayload({ ...match, home_score: 2, away_score: 1 }, { type: 'end' }, {
       group_id: 3, prono: { home_score: 2, away_score: 1, points: 3 },
     });
-    assert.equal(payload.title, '🏁 Fin · Paris SG 2–1 Marseille');
-    assert.equal(payload.body, 'Ton prono 2–1 : pile dessus 🎯 · +3 pts pour toi.');
+    assert.equal(payload.title, 'PSG 2–1 OM');
+    assert.equal(payload.body, 'Fin · +3 pts · Score exact 🎯');
+    assert.deepEqual(payload.actions.map(a => a.title), ['Voir le match', 'Classement']);
+    assert.match(payload.actions[1].url, /screen=standings&group=3/);
+  });
+
+  it('ne dit plus « encore jouable » une fois le match fini', () => {
+    const payload = buildLiveAlertPayload(match, { type: 'end' }, { prono: { home_score: 3, away_score: 1, points: 1 } });
+    assert.equal(payload.body, 'Fin · +1 pt');
+  });
+
+  it('nomme l’équipe qui marque sans prono ni buteur connu', () => {
+    assert.equal(buildLiveAlertPayload(match, { type: 'goal', side: 'home' }).body, "⚽ Paris SG 34'");
+  });
+
+  it('ne cite le buteur que si les incidents sont à jour du score', () => {
+    const scorer = { side: 'home', player: 'Barcola' };
+    assert.deepEqual(alerts.scorersIfComplete([scorer], match), [scorer]);
+    assert.equal(alerts.scorersIfComplete([], match), null);
+    assert.equal(alerts.scorersIfComplete([scorer], { ...match, home_score: 2 }), null);
+    assert.equal(alerts.scorerForGoal([scorer], 'home'), scorer);
+    assert.equal(alerts.scorerForGoal([scorer], 'away'), null);
+    assert.equal(alerts.scorerForGoal(null, 'home'), null);
   });
 });
 

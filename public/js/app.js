@@ -9,7 +9,7 @@ import { renderSeasonXi } from './seasonXi.js';
 import { renderNews } from './newsPage.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
 import { renderMatches, resetMatchesUi, configurePages, mountNextMatch, closeDesk } from './matchesUi.js';
-import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, navigateToMatchDeepLink } from './notifications.js';
+import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, NOTIF_SCREENS, navigateToMatchDeepLink } from './notifications.js';
 import { startBackNav } from './backNav.js';
 import { isDesktop, isTablet } from './layout.js';
 import { footballPagesDepth, goBack as closeTopFootballPage, openMatchPage, openSearchPage } from './footballPages.js';
@@ -114,14 +114,14 @@ async function applyPendingNav(nav) {
     await loadGroup(nav.groupId);
   }
   if (nav.competitionId) setActiveComp(nav.competitionId);
-  state.screen = 'matches';
+  state.screen = !nav.matchId && nav.screen === 'standings' ? 'standings' : 'matches';
   state.scrollToMatchId = nav.matchId ?? null;
   return true;
 }
 
 async function goToMatch(nav) {
   const target = parseNavFromPayload(nav) ?? consumePendingNav();
-  if (!target?.matchId && !target?.groupId && !target?.competitionId) {
+  if (!target?.matchId && !target?.groupId && !target?.competitionId && target?.screen !== 'standings') {
     state.screen = 'matches';
     state.scrollToMatchId = null;
     await renderApp();
@@ -152,13 +152,14 @@ async function handleNotificationDeepLink() {
   const params = new URLSearchParams(window.location.search);
   const matchId = params.get('match');
   const screen = params.get('screen');
-  if (!matchId && screen !== 'matches') return;
+  if (!matchId && !NOTIF_SCREENS.has(screen)) return;
 
   history.replaceState(history.state, '', window.location.pathname);
   await applyPendingNav({
     matchId: matchId ? Number(matchId) : null,
     groupId: params.get('group') ? Number(params.get('group')) : null,
     competitionId: params.get('comp') ? Number(params.get('comp')) : null,
+    screen,
   });
 }
 
