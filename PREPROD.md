@@ -3,7 +3,7 @@
 Instance isolée pour tester la refonte avec les **vraies données** (copie de la
 base Turso de prod), accessible **uniquement par toi** via :
 
-- `https://preprod.matchday.martylab.fr` (Cloudflare Tunnel → `172.17.0.1:3004`)
+- `https://preprod-matchday.martylab.fr` (Cloudflare Tunnel → `172.17.0.1:3004`)
 - une page de porte protégée par `PREPROD_GATE_PASSWORD` (cookie signé 30 jours)
 - une allowlist de comptes `PREPROD_ALLOWED_EMAILS` (tes emails/pseudos)
 - `noindex` + `robots.txt` bloqué
@@ -63,16 +63,16 @@ sudo bash scripts/preprod-refresh.sh
 Dans le dashboard Cloudflare Zero Trust (tunnel existant, mode token) :
 **Networks → Tunnels → (ton tunnel) → Public Hostname → Add a public hostname**
 
-- Subdomain : `preprod.matchday`
+- Subdomain : `preprod-matchday`
 - Domain : `martylab.fr`
 - Service : `HTTP` → `172.17.0.1:3004`
 
 (Laisser Cloudflare créer le CNAME. Si le tunnel est en config fichier locale,
-ajouter la règle ingress `preprod.matchday.martylab.fr → http://172.17.0.1:3004`
+ajouter la règle ingress `preprod-matchday.martylab.fr → http://172.17.0.1:3004`
 avant le catch-all puis redémarrer `cloudflared`.)
 
 Optionnel, encore plus verrouillé : créer une application **Cloudflare Access**
-sur `preprod.matchday.martylab.fr` avec une policy « allow » sur ton email
+sur `preprod-matchday.martylab.fr` avec une policy « allow » sur ton email
 (One-time PIN). La porte applicative reste active en dessous.
 
 ## 4. Mises à jour de la refonte
