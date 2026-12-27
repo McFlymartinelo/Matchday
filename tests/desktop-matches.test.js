@@ -202,3 +202,15 @@ test('Mon 11 se montre couché sur le Profil, postes vides compris', () => {
   assert.deepEqual(lyingSlot({ x: 50, y: 90 }), { left: 5.5, top: 49 });
   assert.ok(xi.slots.slice(1).every(s => lyingSlot(s).left >= 17 && lyingSlot(s).left <= 84));
 });
+
+const { xiCandidates } = await import('../public/js/desktopXi.js');
+
+test('Mon 11 propose d\'abord les joueurs libres du poste et bloque un club déjà pris', () => {
+  const p = (id, team, position) => ({ player_id: id, player_name: `Joueur ${id}`, team_id: team, position });
+  const draft = { gk: p(1, 10, 'GK'), st: p(2, 20, 'FWD') };
+  const list = xiCandidates([p(3, 30, 'DEF'), p(4, 10, 'FWD'), p(5, 20, 'FWD'), p(2, 20, 'FWD'), p(1, 10, 'GK')], draft, { id: 'st', role: 'FWD' });
+  // Le joueur en place (2) est remplacé : absent de la liste, son club (20) reste libre.
+  assert.deepEqual(list.map(x => [x.player.player_id, x.outOfPosition, x.taken]), [
+    [5, false, null], [3, true, null], [4, false, 'Club déjà pris'], [1, true, 'Déjà dans ton 11'],
+  ]);
+});

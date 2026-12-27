@@ -1,4 +1,6 @@
 import { seasonXi, showToast, escapeHtml, leagueDotHtml } from './api.js';
+import { xiDeskHtml, xiResultsHtml } from './desktopXi.js';
+import { isDesktop, onDesktopChange } from './layout.js';
 
 const OOP_MARK = '<span class="xi-oop-mark" aria-hidden="true">!</span>';
 
@@ -232,19 +234,42 @@ function readXi(data) {
 
 /** Mon 11 à montrer hors de sa page (Profil sur ordinateur) : chaque poste, avec son joueur ou null. */
 export function xiLineup(data) {
-  const { formation, draft } = readXi(data);
+  return lineupOf(readXi(data), data.isLocked);
+}
+
+function lineupOf({ formation, draft }, locked) {
   const slots = getFormation(formation).slots.map(s => ({ ...s, roleLabel: posLabel(s.role), player: draft[s.id] ?? null }));
-  return { formation: getFormation(formation).label, slots, count: slots.filter(s => s.player).length, locked: !!data.isLocked };
+  return { formation: getFormation(formation).label, slots, count: slots.filter(s => s.player).length, locked: !!locked };
+}
+
+/** Page affichée : à redessiner quand la fenêtre passe de tablette à ordinateur, sans perdre l'équipe. */
+let shownXi = null;
+onDesktopChange(() => { if (shownXi?.el.isConnected) shownXi.paint(); });
+
+function useDesk(el) {
+  const desk = isDesktop();
+  el.classList.toggle('desk', desk);
+  el.classList.toggle('is-xi', desk);
+  return desk;
 }
 
 export async function renderSeasonXi(el, state) {
-  el.innerHTML = '<div class="empty-state">Chargement…</div>';
+  const message = (text) => {
+    el.innerHTML = useDesk(el) ? `<div class="desk-empty" role="status"><p>${escapeHtml(text)}</p></div>` : `<div class="empty-state">${escapeHtml(text)}</div>`;
+  };
+  shownXi = { el, paint: () => message('Chargement…') };
+  message('Chargement…');
 
   let data;
   try {
     data = await seasonXi.get(state.group.id);
   } catch (err) {
-    el.innerHTML = `<div class="section-card"><div class="empty-state">${err.message}</div></div>`;
+    const failed = () => {
+      if (isDesktop()) message(err.message);
+      else { useDesk(el); el.innerHTML = `<div class="section-card"><div class="empty-state">${err.message}</div></div>`; }
+    };
+    failed();
+    if (shownXi?.el === el) shownXi.paint = failed;
     return;
   }
 
@@ -253,7 +278,104 @@ export async function renderSeasonXi(el, state) {
   const editable = !data.isLocked;
   const groupComps = state.competitions ?? [];
 
+  // Sur ordinateur : joueurs proposés (la liste par défaut est gardée), et message sur la tactique.
+  let browsed = null;
+  let notice = '';
+  let searchId = 0;
+
+  async function showDeskPlayers(slot, q = '') {
+    const id = ++searchId;
+    const list = el.querySelector('#xi-results');
+    const show = (results, error) => {
+      if (id !== searchId || !list.isConnected) return;
+      list.innerHTML = xiResultsHtml(results, draft, slot, error);
+      list.querySelectorAll('[data-pick]').forEach(btn => {
+        btn.onclick = () => placeDeskPlayer(slot, results.find(p => String(p.player_id) === btn.dataset.pick));
+      });
+    };
+    const searching = q.length >= 2;
+    if (!searching && browsed) { show(browsed); return; }
+    show(null);
+    try {
+      const results = searching ? await seasonXi.search(state.group.id, q) : await seasonXi.browse(state.group.id);
+      if (!searching && results.length) browsed = results;
+      show(results);
+    } catch (err) {
+      show(null, err.message);
+    }
+  }
+
+  /** Redessine et rend le clavier à l'élément qui a du sens après l'action. */
+  function repaintDesk(focus) {
+    paintDesk();
+    el.querySelector(focus)?.focus({ preventScroll: true });
+  }
+
+  function openDeskSlot(slotId) {
+    activeSlot = slotId;
+    notice = '';
+    repaintDesk('#xi-search');
+  }
+
+  function closeDeskSlot() {
+    const slotId = activeSlot;
+    activeSlot = null;
+    repaintDesk(`.team-field [data-slot="${slotId}"]`);
+  }
+
+  function placeDeskPlayer(slot, player) {
+    draft[slot.id] = { ...player, position: slot.role, natural_position: player.position ?? 'MID', slot_id: slot.id };
+    closeDeskSlot();
+    saveDraft();
+  }
+
+  function paintDesk() {
+    el.innerHTML = xiDeskHtml({
+      lineup: lineupOf({ formation, draft }, data.isLocked),
+      formations: Object.entries(FORMATIONS).map(([key, f]) => ({ key, label: f.label })),
+      bonus: data.bonusTotal ?? 0,
+      activeSlot,
+      notice,
+    });
+    el.querySelector('[data-back]').onclick = () => document.getElementById('back-to-profile')?.click();
+    if (!editable) return;
+
+    el.querySelectorAll('[data-slot]').forEach(btn => {
+      btn.onclick = () => (btn.dataset.slot === activeSlot ? closeDeskSlot() : openDeskSlot(btn.dataset.slot));
+    });
+    el.querySelectorAll('[data-formation]').forEach(btn => {
+      btn.onclick = () => {
+        const next = btn.dataset.formation;
+        if (next === formation) return;
+        const before = Object.values(draft);
+        draft = remapDraftToFormation(draft, next);
+        formation = next;
+        activeSlot = null;
+        const kept = new Set(Object.values(draft).map(p => p.player_id));
+        const gone = before.filter(p => !kept.has(p.player_id)).map(p => p.player_name);
+        notice = gone.length ? `Sans poste en ${getFormation(next).label}, retiré${gone.length > 1 ? 's' : ''} de ton 11 : ${gone.join(', ')}.` : '';
+        repaintDesk(`[data-formation="${next}"]`);
+        saveDraft();
+      };
+    });
+
+    const slot = getFormation(formation).slots.find(s => s.id === activeSlot);
+    if (!slot) return;
+    el.querySelector('[data-close-slot]').onclick = closeDeskSlot;
+    const remove = el.querySelector('[data-remove]');
+    if (remove) remove.onclick = () => { delete draft[slot.id]; closeDeskSlot(); saveDraft(); };
+    const search = el.querySelector('#xi-search');
+    let debounce;
+    search.oninput = () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => showDeskPlayers(slot, search.value.trim()), 300);
+    };
+    el.querySelector('.team-side').onkeydown = (e) => { if (e.key === 'Escape') closeDeskSlot(); };
+    showDeskPlayers(slot);
+  }
+
   function paint() {
+    if (useDesk(el)) { paintDesk(); return; }
     const count = Object.keys(draft).length;
     const gkCount = Object.values(draft).filter(p => p.position === 'GK').length;
     const countLabel = `${count}/11 joueurs${count === 11 && gkCount === 0 ? ' · gardien requis' : ''}`;
@@ -427,5 +549,6 @@ export async function renderSeasonXi(el, state) {
     loadBrowse();
   }
 
+  if (shownXi?.el === el) shownXi.paint = paint;
   paint();
 }

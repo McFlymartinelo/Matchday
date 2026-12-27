@@ -16,21 +16,38 @@ export function lyingSlot({ x, y }) {
   return { left: y >= 90 ? 5.5 : round(9 + (90 - y) * 0.92), top: round(49 + (x - 50) * 0.93) };
 }
 
-const plural = (n, one, many = `${one}s`) => `${n} ${Math.abs(n) > 1 ? many : one}`;
+export const plural = (n, one, many = `${one}s`) => `${n} ${Math.abs(n) > 1 ? many : one}`;
 const lastName = name => String(name ?? '').trim().split(/\s+/).pop();
 
-function slotHtml(slot, editable) {
+/** Sur la page Mon 11, `pick` rend chaque poste cliquable ; sur le Profil, seuls les postes vides y mènent. */
+function slotHtml(slot, editable, pick, activeSlot) {
   const { left, top } = lyingSlot(slot);
   const at = `left:${left}%;top:${top}%`;
   const p = slot.player;
+  const on = slot.id === activeSlot;
+  const action = pick ? `data-slot="${slot.id}" aria-pressed="${on}"` : 'data-open-xi';
   if (p) {
     const color = clubColor(p.team_id);
-    return `<div class="xi-man" style="${at};--c:${color};--c-ink:${inkOn(color)}" title="${escapeHtml(`${p.player_name} (${p.team_name})`)}">
-      <i>${deskCrestHtml(p.team_name, p.comp_code, p.team_id, hasWhiteCrest(p.team_id))}</i>${escapeHtml(lastName(p.player_name))}</div>`;
+    const oop = pick && p.natural_position && p.natural_position !== slot.role;
+    const tag = pick && editable ? 'button' : 'div';
+    return `<${tag} ${tag === 'button' ? `type="button" ${action}` : ''} class="xi-man${on ? ' is-on' : ''}" style="${at};--c:${color};--c-ink:${inkOn(color)}" title="${escapeHtml(`${p.player_name} (${p.team_name})${oop ? ', hors poste' : ''}`)}">
+      <i>${deskCrestHtml(p.team_name, p.comp_code, p.team_id, hasWhiteCrest(p.team_id))}${oop ? '<span class="xi-oop-mark" aria-hidden="true">!</span>' : ''}</i>${escapeHtml(lastName(p.player_name))}</${tag}>`;
   }
   return editable
-    ? `<button type="button" class="xi-man is-empty" style="${at}" data-open-xi aria-label="Ajouter un ${slot.roleLabel.toLowerCase()}"><i><span>+</span></i>${slot.roleLabel}</button>`
+    ? `<button type="button" class="xi-man is-empty${on ? ' is-on' : ''}" style="${at}" ${action} aria-label="Ajouter un ${slot.roleLabel.toLowerCase()}"><i><span>+</span></i>${slot.roleLabel}</button>`
     : `<div class="xi-man is-empty" style="${at}"><i></i>${slot.roleLabel}</div>`;
+}
+
+/** Terrain couché. Avec `activeSlot` (null compris), les postes se choisissent sur place. */
+export function lyingPitchHtml(lineup, activeSlot) {
+  const pick = activeSlot !== undefined;
+  return `<div class="moi-pitch">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path vector-effect="non-scaling-stroke" d="M1.5 3H98.5V97H1.5ZM50 3V97M1.5 26H14V74H1.5M98.5 26H86V74H98.5"/>
+      <ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="8" ry="16"/>
+    </svg>
+    ${lineup ? lineup.slots.map(s => slotHtml(s, !lineup.locked, pick, activeSlot)).join('') : ''}
+  </div>`;
 }
 
 function lineupHtml(lineup, xiPoints) {
@@ -40,13 +57,7 @@ function lineupHtml(lineup, xiPoints) {
   return `<section class="moi-xi" aria-labelledby="moi-xi-title">
     <header><h3 id="moi-xi-title">Mon 11 de saison</h3><span>${note}</span>
       <button type="button" class="desk-link" id="open-season-xi">${lineup && !lineup.locked ? 'Composer mon 11' : 'Voir mon 11'}</button></header>
-    <div class="moi-pitch">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <path vector-effect="non-scaling-stroke" d="M1.5 3H98.5V97H1.5ZM50 3V97M1.5 26H14V74H1.5M98.5 26H86V74H98.5"/>
-        <ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="8" ry="16"/>
-      </svg>
-      ${lineup ? lineup.slots.map(s => slotHtml(s, !lineup.locked)).join('') : ''}
-    </div>
+    ${lyingPitchHtml(lineup)}
   </section>`;
 }
 

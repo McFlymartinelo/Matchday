@@ -4631,6 +4631,65 @@ button.xi-man:hover { color: var(--on-nuit); }
 .moi-champions .champion-bet-lock { display: none; }
 .moi-champions select { width: 100%; min-width: 0; min-height: 36px; border: 1px solid var(--desk-line); background: var(--brand-nuit-2); color: var(--on-nuit); }
 
+/* Mon 11 : bandeau, terrain couché, et à droite la sélection ou les joueurs du poste choisi (js/desktopXi.js) */
+.screen-back:has(+ .desk) { display: none; }
+#screen-content.desk.is-xi { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 27vw, 640px); gap: 0; align-items: stretch; }
+#screen-content.is-xi > .desk-empty { grid-area: 1 / 1 / -1 / -1; }
+.team-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; padding-right: 32px; }
+.team-head > div:first-child { position: relative; isolation: isolate; display: flex; align-items: center; gap: 28px; padding: 14px 70px 14px 44px; background: linear-gradient(var(--accent) 0 0) left / calc(100% - 60px) 100% no-repeat; color: #0B1524; }
+.team-head > div:first-child::after { content: ''; position: absolute; inset: 0 10px 0 auto; width: 100px; z-index: -1; background: var(--accent); transform: skewX(-9deg); }
+.team-head h2, .team-side h3 { margin: 0; font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-weight: 800; line-height: .95; text-transform: uppercase; }
+.team-head h2 { flex: none; font-size: clamp(60px, 6vw, 132px); }
+.team-head p { margin: 0; max-width: 46ch; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.team-head p b { display: block; font-size: 18px; }
+.team-tactics { display: flex; gap: 4px; margin-left: auto; }
+.team-head .team-tactics > * { min-height: 48px; padding: 0 16px; border: 0; background: none; color: var(--on-nuit-soft); font: 800 24px/48px var(--font-display); font-stretch: var(--font-display-stretch); white-space: nowrap; }
+.team-head .team-tactics button { cursor: pointer; }
+.team-head .team-tactics button:hover { color: var(--on-nuit); }
+.team-head .team-tactics :is(b, [aria-pressed="true"]) { color: var(--on-nuit); background: linear-gradient(var(--accent) 0 0) bottom / 100% 4px no-repeat; }
+
+.team-field { min-width: 0; min-height: 0; display: grid; padding: 20px 28px 24px 44px; }
+.team-field button.xi-man:focus-visible { outline-offset: 4px; }
+.xi-man i { position: relative; }
+.xi-man .xi-oop-mark { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; font-size: 13px; }
+.xi-man.is-on { color: var(--on-nuit); }
+.xi-man.is-on i { margin-bottom: 11px; box-shadow: 0 0 0 3px var(--brand-nuit-2), 0 0 0 7px var(--accent); }
+.xi-man.is-empty.is-on i { border: 0; background: var(--accent); color: #0B1524; }
+
+.team-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px 14px 0 24px; background: var(--brand-nuit-2); }
+.team-side header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.team-side h3 { font-size: 32px; overflow-wrap: anywhere; }
+.team-side p { margin: 0; padding-right: 10px; line-height: 1.4; color: var(--on-nuit-soft); }
+.team-side .desk-link { flex: none; color: var(--on-nuit); }
+.team-side .desk-link:hover { background: var(--brand-nuit-3); }
+.team-side .team-notice { padding: 12px 14px; margin-right: 10px; border-radius: 8px; background: var(--brand-nuit-3); color: var(--on-nuit); font-weight: 600; }
+.team-side input { flex: none; min-height: 48px; margin-right: 10px; padding: 0 14px; border: 1px solid #5D6C87; border-radius: 8px; background: var(--brand-nuit); color: var(--on-nuit); font: 500 16px var(--font-text); }
+.team-side input::placeholder { color: var(--on-nuit-soft); }
+.team-side input:focus { outline: 3px solid var(--accent); outline-offset: -1px; }
+.team-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 20px 0; scrollbar-width: thin; scrollbar-color: #3D4C66 transparent; }
+.team-list h4 { margin: 14px 0 4px; font-size: 14px; font-weight: 600; color: var(--on-nuit-soft); }
+.team-list h4:first-child { margin-top: 0; }
+.team-list ul { margin: 0; padding: 0; list-style: none; }
+.team-list li > *, .team-current { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 5px 10px; border: 0; border-radius: 8px; background: none; color: var(--on-nuit); font-size: 15px; text-align: left; }
+.team-list button { cursor: pointer; }
+.team-list button:hover:not(:disabled) { background: var(--brand-nuit-3); }
+.team-list button:disabled { color: var(--on-nuit-soft); cursor: default; }
+.team-list button:disabled .desk-crest { opacity: .45; }
+.team-side .desk-crest { flex: none; width: 34px; height: 34px; }
+.team-side li span:has(strong), .team-current span:has(strong) { flex: 1; min-width: 0; }
+.team-side strong, .team-side small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-side strong { font-weight: 600; }
+.team-side small { font-size: 13px; color: var(--on-nuit-soft); }
+.team-list em { flex: none; font-size: 13px; font-style: normal; color: var(--on-nuit-soft); }
+.team-current { width: auto; margin-right: 10px; background: var(--brand-nuit-3); }
+@media (max-width: 1499.98px) {
+  .team-head { gap: 14px; padding-right: 16px; }
+  .team-head > div:first-child { gap: 20px; padding-left: 28px; }
+  .team-head p { font-size: 14px; }
+  .team-head .team-tactics > * { padding: 0 9px; }
+  .team-field { padding-left: 28px; }
+}
+
 /* Fenêtre basse (ordinateur portable) : la course laisse la place à l'affiche */
 @media (max-height: 799.98px) {
   .desk:not(.is-open) .desk-race { display: none; }
@@ -4681,6 +4740,17 @@ button.xi-man:hover { color: var(--on-nuit); }
   .moi-bar b { font-size: 56px; }
   .moi-bar { font-size: 18px; }
   .moi-champions .champion-bet-label, .moi-champions .champion-bet-value { font-size: 17px; }
+
+  #screen-content.desk.is-xi { grid-template-columns: minmax(0, 1fr) 640px; }
+  .team-head > div:first-child { padding-left: 64px; }
+  .team-head p { font-size: 19px; }
+  .team-head p b { font-size: 24px; }
+  .team-field { padding: 34px 48px 40px 64px; }
+  .team-side { padding: 30px 22px 0 34px; }
+  .team-side strong { font-size: 18px; }
+  .team-side small, .team-list em, .team-list h4 { font-size: 15px; }
+  .team-list li > * { min-height: 66px; }
+  .team-side .desk-crest { width: 42px; height: 42px; }
 
   .is-rank > .desk-race { display: grid; }
   .rank-season ol { --drop: 110px; }
