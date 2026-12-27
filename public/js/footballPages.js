@@ -7,7 +7,7 @@ import {
   football, matches, escapeHtml, teamCrest, playerPhotoImg, nameInitials, displayTeamName, leagueDotHtml,
   formatKickoffLabel, formatCountdown, kickoffClockParts, parseKickoffDate, showToast,
 } from './api.js';
-import { playerPageHtml, bindPlayerPage, updatePlayerSection } from './playerPage.js';
+import { playerPageHtml, bindPlayerPage, bindPlayerShelf, updatePlayerSection } from './playerPage.js';
 import { pickerHtml, pickerListHtml, duelHtml, bindRadarAxes } from './playerRadar.js';
 import { countryNameFr } from './countries.js';
 import { SEARCH_MIN_LENGTH, searchHeaderHtml, searchBodyHtml } from './searchPage.js';
@@ -316,7 +316,7 @@ function openSearchResult(page, kind, item) {
 export function openPlayerPage({ groupId, playerId, playerName }) {
   const id = Number(playerId);
   if (!Number.isFinite(id) || id <= 0) return;
-  const page = { type: 'player', groupId, playerId: id, playerName, tab: 'stats', axis: 0, season: null, data: null };
+  const page = { type: 'player', groupId, playerId: id, playerName, tab: 'stats', axis: 0, season: null, cup: null, data: null };
   page.onCompare = () => push({ type: 'compare', playerId: id, radar: page.data.radar, otherId: null, query: '', axis: page.axis });
   push(page);
 }
@@ -325,7 +325,9 @@ async function renderPlayer(root, page, seq) {
   const draw = (body) => {
     root.innerHTML = body;
     bindShell(root, page);
-    if (page.data) bindPlayerPage(root, page);
+    if (!page.data) return;
+    bindPlayerPage(root, page);
+    bindPlayerShelf(root, page);
   };
   if (page.data) {
     draw(playerPageHtml(page, backBarHtml('Fiche joueur')));
@@ -347,6 +349,7 @@ async function renderPlayer(root, page, seq) {
   };
   loadSection('career');
   loadSection('recent');
+  loadSection('honours');
   loadRadar(page, value => showSection('radar', value));
   try {
     const profile = await football.player(page.groupId, page.playerId, 'profile');

@@ -3691,6 +3691,39 @@ html[data-theme="dark"] .fp-face { background: linear-gradient(180deg, #303A4E 0
 .fp-player.is-link:focus-visible, .fp-subs li.is-link:focus-visible, .fp-row.is-link:focus-visible,
 .fpl-seasons button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* Palmarès : vitrine de l'en-tête et liste de l'onglet Carrière */
+.fpl-career { display: flex; flex-direction: column; gap: 16px; }
+.fpl-note a { color: inherit; }
+#fpl-shelf:empty { display: none; }
+.tr-cup { display: block; width: 48px; height: 60px; flex: none; }
+.tr-case { border-top: 1px solid var(--brand-nuit-3); }
+.tr-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.tr-all { min-height: 44px; padding: 0; border: 0; background: none; color: var(--on-nuit); font: 600 13px var(--font-text); cursor: pointer; }
+.tr-all span { color: var(--accent); }
+.tr-shelf { display: flex; }
+.tr-item {
+  flex: 1 1 0; min-width: 0; max-width: 84px; display: flex; flex-direction: column; align-items: center;
+  padding: 6px 0 0; border: 0; background: none; color: var(--on-nuit-soft); font: 500 11px/1.25 var(--font-text); cursor: pointer;
+}
+.tr-stand { position: relative; width: 100%; display: flex; justify-content: center; margin-bottom: 7px; border-bottom: 3px solid var(--brand-nuit-3); }
+.tr-n {
+  position: absolute; left: calc(50% + 6px); bottom: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
+  display: grid; place-items: center; transform: skewX(-9deg); background: var(--on-nuit); color: var(--brand-nuit);
+  font: 800 15px/1 var(--font-display); font-stretch: var(--font-display-stretch);
+}
+.tr-item[aria-pressed="true"] { color: var(--on-nuit); font-weight: 700; }
+.tr-item[aria-pressed="true"] .tr-stand { border-color: var(--accent); }
+.tr-item[aria-pressed="true"] .tr-n { background: var(--accent); }
+.tr-item:focus-visible, .tr-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tr-read { min-height: 38px; margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: var(--on-nuit-soft); }
+.tr-read strong { color: var(--on-nuit); }
+.tr-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.tr-row + .tr-row { border-top: 1px solid var(--border-soft); }
+.tr-row > div { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+.tr-row strong { display: block; font-size: 14px; color: var(--ink); }
+.tr-row .fpl-num { flex: none; font-size: 26px; color: var(--ink); }
+.tr-row.is-small .fpl-num { font-size: 19px; }
+
 /* Radar des joueurs : disque (un joueur) et toile (face-à-face) */
 .rd-card { padding: 14px 14px 12px; }
 .rd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchday — Maquette palmarès des joueurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/css/styles.css">
+<style>
+/* ---------- Plateau de présentation ---------- */
+.board { margin: 0; min-height: 100vh; padding: 32px 24px 48px; background: #0B1524; color: #EEF2F7; font-family: var(--font-text); }
+.board-wrap { max-width: 1320px; margin: 0 auto; }
+.board-title { margin: 0 0 10px; font: 800 clamp(34px, 4.4vw, 54px)/.95 var(--font-display); font-stretch: 75%; text-transform: uppercase; }
+.board-sub { margin: 0 0 22px; max-width: 700px; font-size: 14.5px; line-height: 1.55; color: #94A3B8; }
+.board-tools { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 30px; }
+.board-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.board-seg button { min-height: 44px; padding: 0 14px; border: 1px solid #2A3850; border-radius: 6px; background: #16233A; color: #CBD5E1; font: 600 13px var(--font-text); cursor: pointer; }
+.board-seg button[aria-pressed="true"] { background: #FF4F6E; border-color: #FF4F6E; color: #0B1524; }
+.board-seg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.board-grid { display: grid; grid-template-columns: repeat(3, 410px); gap: 28px; justify-content: center; align-items: start; }
+.board-grid > div { min-width: 0; }
+.board h2.opt { margin: 0 0 4px; font: 800 24px/1 var(--font-display); font-stretch: 75%; text-transform: uppercase; }
+.opt-sub { margin: 0 0 14px; min-height: 38px; font-size: 13px; line-height: 1.45; color: #94A3B8; }
+.phone-frame { padding: 10px; border-radius: 46px; background: #1B2940; }
+.phone-screen { height: 860px; border-radius: 36px; overflow: hidden auto; background: var(--bg); color: var(--ink); scrollbar-width: none; }
+.phone-screen::-webkit-scrollbar { display: none; }
+.phone-screen .fp-hero { padding-top: 16px; }
+.unchanged { display: grid; place-items: center; min-height: 170px; padding: 20px; border: 1px dashed var(--ink-soft); border-radius: 6px; font-size: 13px; text-align: center; color: var(--ink-soft); }
+.sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 10px; padding: 26px 14px; border-radius: 10px; background: #16233A; }
+.sheet div { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 12.5px; line-height: 1.35; color: #CBD5E1; }
+.sheet .tr-cup { width: 80px; height: 100px; }
+@media (max-width: 1340px) { .board-grid { grid-template-columns: repeat(2, 410px); } }
+@media (max-width: 900px) { .board { padding: 24px 12px; } .board-grid { grid-template-columns: minmax(0, 410px); } .phone-frame { padding: 0; border-radius: 0; background: none; } .phone-screen { height: auto; border-radius: 10px; } }
+
+/* ---------- PROPOSITION : ce qui entrerait dans styles.css ---------- */
+.tr-cup { display: block; width: 48px; height: 60px; flex: none; }
+.tr-case { border-top: 1px solid var(--brand-nuit-3); }
+.tr-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.tr-all { min-height: 44px; padding: 0; border: 0; background: none; color: var(--on-nuit); font: 600 13px var(--font-text); cursor: pointer; }
+.tr-all span { color: var(--accent); }
+.tr-shelf { display: flex; }
+.tr-item { flex: 1 1 0; min-width: 0; max-width: 84px; display: flex; flex-direction: column; align-items: center; padding: 6px 0 0; border: 0; background: none; color: var(--on-nuit-soft); font: 500 11px/1.25 var(--font-text); cursor: pointer; }
+.tr-stand { position: relative; width: 100%; display: flex; justify-content: center; border-bottom: 3px solid var(--brand-nuit-3); margin-bottom: 7px; }
+.tr-n { position: absolute; left: calc(50% + 5px); bottom: 5px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; transform: skewX(-9deg); background: var(--on-nuit); color: var(--brand-nuit); font: 800 15px/1 var(--font-display); font-stretch: var(--font-display-stretch); }
+.tr-item[aria-pressed="true"] { color: var(--on-nuit); font-weight: 700; }
+.tr-item[aria-pressed="true"] .tr-stand { border-color: var(--accent); }
+.tr-item[aria-pressed="true"] .tr-n { background: var(--accent); }
+.tr-read { min-height: 38px; margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: var(--on-nuit-soft); }
+.tr-read strong { color: var(--on-nuit); }
+.tr-item:focus-visible, .tr-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tr-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.tr-row + .tr-row { border-top: 1px solid var(--border-soft); }
+.tr-row .tr-cup { width: 40px; height: 50px; }
+.tr-row > div { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+.tr-row strong { display: block; font-size: 14px; color: var(--ink); }
+.tr-row .fpl-num { flex: none; font-size: 26px; color: var(--ink); }
+.tr-row.is-small .fpl-num { font-size: 19px; }
+</style>
+</head>
+<body class="board">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gold"><stop offset="0" stop-color="#B97A17"/><stop offset=".3" stop-color="#FFE08A"/><stop offset=".55" stop-color="#E9AE35"/><stop offset="1" stop-color="#8F5A0E"/></linearGradient>
+  <linearGradient id="silver"><stop offset="0" stop-color="#8391A5"/><stop offset=".3" stop-color="#FBFCFE"/><stop offset=".58" stop-color="#BCC6D3"/><stop offset="1" stop-color="#66748A"/></linearGradient>
+  <linearGradient id="wood"><stop offset="0" stop-color="#4A2A18"/><stop offset=".3" stop-color="#96603A"/><stop offset="1" stop-color="#3B2012"/></linearGradient>
+  <linearGradient id="green"><stop offset="0" stop-color="#0E5A3C"/><stop offset=".3" stop-color="#3BAF7C"/><stop offset="1" stop-color="#0B4630"/></linearGradient>
+  <linearGradient id="slate"><stop offset="0" stop-color="#3A475C"/><stop offset=".3" stop-color="#6F7F98"/><stop offset="1" stop-color="#2F3A4C"/></linearGradient>
+  <radialGradient id="ball" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".45" stop-color="#EDB53C"/><stop offset="1" stop-color="#8F5A0E"/></radialGradient>
+  <symbol id="t-cdm" viewBox="0 0 64 80">
+    <path d="M17 22C17 38 27 44 25 62H39C37 44 47 38 47 22Z" fill="url(#gold)"/>
+    <path d="M20 32C28 38 33 47 32 62M44 32C38 37 35 42 35 50M25 36C24 45 29 50 28 62" fill="none" stroke="#8F5A0E" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="32" cy="19" r="15.5" fill="url(#ball)"/>
+    <path d="M22 12C26 9 30 11 29 15S23 19 21 23M34 7C38 9 42 12 41 16S35 19 37 24 42 26 44 25M27 27C30 25 33 28 31 32" fill="none" stroke="#9A6412" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M24 61H40L43 78H21Z" fill="url(#gold)"/><path d="M23.4 64.5H40.6L41.3 68.5H22.7ZM22.2 71.5H41.8L42.5 75H21.5Z" fill="url(#green)"/>
+  </symbol>
+  <symbol id="t-ldc" viewBox="0 0 64 80">
+    <path d="M19 13C4 4 0 24 9 34 14 40 20 42 25 47M45 13C60 4 64 24 55 34 50 40 44 42 39 47" fill="none" stroke="url(#silver)" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M17 7H47C48 30 45 45 36 53V62H28V53C19 45 16 30 17 7Z" fill="url(#silver)"/>
+    <ellipse cx="32" cy="7" rx="15" ry="3" fill="#66748A"/>
+    <path d="M22 24H42M22.5 28H41.5" stroke="#7D8BA0" stroke-width="1.3"/>
+    <path d="M25 61H39L44 73H20Z" fill="url(#silver)"/><path d="M18 73H46V78H18Z" fill="url(#slate)"/>
+  </symbol>
+  <symbol id="t-euro" viewBox="0 0 64 80">
+    <path d="M25 11C13 9 14 21 20 25M39 11C51 9 50 21 44 25" fill="none" stroke="url(#silver)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M22 4H42L38.500 13C49 23 47 46 36 57V63H28V57C17 46 15 23 25.500 13Z" fill="url(#silver)"/>
+    <ellipse cx="32" cy="4.500" rx="10" ry="2" fill="#66748A"/>
+    <path d="M26 14H38M18.500 31C27 34 37 34 45.500 31M19 36C27 39 37 39 45 36" fill="none" stroke="#7D8BA0" stroke-width="1.4"/>
+    <path d="M27 62H37L42 72H22Z" fill="url(#silver)"/><path d="M20 72H44V78H20Z" fill="url(#silver)"/><path d="M20 74.500H44" stroke="#66748A"/>
+  </symbol>
+  <symbol id="t-copa" viewBox="0 0 64 80">
+    <path d="M20 13C9 8 8 23 24 27M44 13C55 8 56 23 40 27" fill="none" stroke="url(#silver)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M18 5H46C46 21 42 29 35 32V39H29V32C22 29 18 21 18 5Z" fill="url(#silver)"/><ellipse cx="32" cy="5" rx="14" ry="2.600" fill="#66748A"/>
+    <path d="M22 38H42V45H22Z" fill="url(#silver)"/><path d="M18 45H46V59H18Z" fill="url(#wood)"/><path d="M13 59H51V78H13Z" fill="url(#wood)"/>
+    <path d="M13 59H51M18 45H46" stroke="#D3DAE4" stroke-width="1.500"/>
+    <path d="M22 49H28V55H22ZM31 49H37V55H31ZM40 49H43.500V55H40ZM17 64H24V73H17ZM28 64H36V73H28ZM40 64H47V73H40Z" fill="#D3DAE4"/>
+  </symbol>
+  <symbol id="t-lib" viewBox="0 0 64 80">
+    <circle cx="32" cy="4" r="2.600" fill="url(#gold)"/><path d="M29.500 7H34.500L36 14H28Z" fill="url(#gold)"/>
+    <path d="M21 20C10 16 11 30 25 32M43 20C54 16 53 30 39 32" fill="none" stroke="url(#silver)" stroke-width="2.800" stroke-linecap="round"/>
+    <path d="M19 17C24 12 40 12 45 17 45 28 41 34 35 37V42H29V37C23 34 19 28 19 17Z" fill="url(#silver)"/><path d="M19.500 19H44.500" stroke="#7D8BA0" stroke-width="1.500"/>
+    <path d="M23 42H41L45 78H19Z" fill="url(#wood)"/>
+    <path d="M26 46H31V51H26ZM33.500 46H38V51H33.500ZM25 54.500H31V60H25ZM33.500 54.500H39.500V60H33.500ZM24 63.500H31V69H24ZM33.500 63.500H40.500V69H33.500Z" fill="#E9C26A"/><path d="M19.700 73H44.300" stroke="#D3DAE4" stroke-width="2"/>
+  </symbol>
+  <symbol id="t-ballon" viewBox="0 0 64 80">
+    <path d="M17 78L20 63 26 55 32 58 39 54 45 64 48 78Z" fill="url(#gold)"/><path d="M26 55L30 67 24 78M39 54L36 66 41 78" fill="none" stroke="#8F5A0E" stroke-width="1.500"/>
+    <circle cx="32" cy="31" r="25" fill="url(#ball)"/>
+    <path d="M32 21L41 27.500 37.500 38H26.500L23 27.500ZM32 21V10M41 27.500L51 24M37.500 38L44 47M26.500 38L20 47M23 27.500L13 24M32 10L22 9M32 10L42 9M51 24L56 32M51 24L48 13M44 47L53 44M44 47L36 55M20 47L28 55M20 47L11 44M13 24L8 32M13 24L16 13" fill="none" stroke="#8F5A0E" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="t-ligue" viewBox="0 0 64 80">
+    <path d="M19 22C6 18 7 38 23 42M45 22C58 18 57 38 41 42" fill="none" stroke="url(#gold)" stroke-width="3.600" stroke-linecap="round"/>
+    <circle cx="32" cy="5" r="3" fill="url(#gold)"/><path d="M19 17C22 9 42 9 45 17Z" fill="url(#gold)"/>
+    <path d="M17 17H47C47 36 43 46 35 50V58H29V50C21 46 17 36 17 17Z" fill="url(#silver)"/><path d="M17 17H47V21H17Z" fill="url(#gold)"/>
+    <path d="M32 26L34.200 31 39.500 31.500 35.500 35 36.700 40.300 32 37.500 27.300 40.300 28.500 35 24.500 31.500 29.800 31Z" fill="url(#gold)"/>
+    <path d="M25 57H39L42 64H22Z" fill="url(#gold)"/><path d="M19 64H45V78H19Z" fill="url(#slate)"/><path d="M25 68H39V74H25Z" fill="#E9C26A"/>
+  </symbol>
+  <symbol id="t-coupe" viewBox="0 0 64 80">
+    <path d="M14 14C5 16 9 32 23 35M50 14C59 16 55 32 41 35" fill="none" stroke="url(#silver)" stroke-width="3.200" stroke-linecap="round"/>
+    <path d="M10 11H54C52 31 45 40 35 43V56L42 65H22L29 56V43C19 40 12 31 10 11Z" fill="url(#silver)"/><ellipse cx="32" cy="11" rx="22" ry="3.400" fill="#66748A"/>
+    <path d="M14 23C25 27 39 27 50 23" fill="none" stroke="#7D8BA0" stroke-width="1.400"/><circle cx="32" cy="49" r="4.500" fill="url(#silver)"/>
+    <path d="M19 65H45V78H19Z" fill="url(#wood)"/><path d="M26 69H38V74H26Z" fill="#D3DAE4"/>
+  </symbol>
+</defs></svg>
+<div class="board-wrap">
+  <h1 class="board-title">Le palmarès des joueurs</h1>
+  <p class="board-sub">Une vitrine dans l’en-tête de la fiche joueur, le détail dans l’onglet Carrière. Palmarès réels, relevés sur Wikipédia le 27 décembre 2026. Touchez un trophée pour lire ses années.</p>
+  <div class="board-tools">
+    <div class="board-seg" id="who" role="group" aria-label="Joueur"></div>
+    <div class="board-seg" id="theme" role="group" aria-label="Thème"><button data-t="light">Clair</button><button data-t="dark">Sombre</button></div>
+  </div>
+  <div class="board-grid">
+    <div><h2 class="opt">1. La vitrine</h2><p class="opt-sub">Visible dès l’ouverture de la fiche. Sans grand titre, elle n’apparaît pas.</p><div class="phone-frame"><div class="phone-screen" data-view="hero"></div></div></div>
+    <div><h2 class="opt">2. Le palmarès complet</h2><p class="opt-sub">En haut de l’onglet Carrière, ouvert par le nombre de titres.</p><div class="phone-frame"><div class="phone-screen" data-view="full"></div></div></div>
+    <div><h2 class="opt">3. Les trophées</h2><p class="opt-sub">Dessinés pour Matchday. Championnats et coupes nationales partagent un modèle.</p><div class="sheet" id="sheet"></div></div>
+  </div>
+</div>
+<script>
+// clé : [libellé court, nom complet], dans l'ordre d'affichage de la vitrine
+const CUPS = {
+  cdm: ['Mondial', 'Coupe du monde'], euro: ['Euro', 'Euro'], copa: ['Copa América', 'Copa América'],
+  ldc: ['LDC', 'Ligue des champions'], lib: ['Liberta', 'Copa Libertadores'], ballon: ['Ballon d’Or', 'Ballon d’Or'],
+  ligue: ['Champion', 'Championnat'], coupe: ['Coupe', 'Coupe nationale'],
+};
+const B = 'FC Barcelone', P = 'Paris SG', M = 'Monaco', R = 'Real Madrid', C = 'Manchester City', V = 'River Plate';
+// major : [clé, compétition, équipe, années] · other : [compétition, équipe, années] · solo : [distinction, années]
+const DATA = [
+  { id: 745, name: 'Lamine Yamal', pos: 'Milieu', num: 10, club: B, teamId: 44, facts: 'Espagne · 19 ans · 1,83 m · pied gauche', value: '269 M€', since: 'juillet 2023',
+    major: [['cdm', 'Coupe du monde', 'Espagne', '2026'], ['euro', 'Euro', 'Espagne', '2024'], ['ligue', 'Liga', B, '2022/23, 2024/25, 2025/26'], ['coupe', 'Coupe du Roi', B, '2024/25']],
+    other: [['Supercoupe d’Espagne', B, '2025, 2026']],
+    solo: [['Trophée Kopa', '2024, 2025, 2026'], ['Golden Boy', '2024']],
+    lost: 'Ligue des nations 2024/25' },
+  { id: 2253, name: 'Ousmane Dembélé', pos: 'Attaquant', num: 10, club: P, teamId: 114, facts: 'France · 29 ans · 1,78 m · deux pieds', value: '87 M€', since: 'août 2023',
+    major: [['cdm', 'Coupe du monde', 'France', '2018'], ['ldc', 'Ligue des champions', P, '2024/25, 2025/26'], ['ballon', 'Ballon d’Or', '', '2025'], ['ligue', 'Ligue 1', P, '2023/24, 2024/25, 2025/26'], ['ligue', 'Liga', B, '2017/18, 2018/19, 2022/23'], ['coupe', 'Coupe de France', P, '2023/24, 2024/25'], ['coupe', 'Coupe du Roi', B, '2017/18, 2020/21'], ['coupe', 'Coupe d’Allemagne', 'Borussia Dortmund', '2016/17']],
+    other: [['Supercoupe d’Europe', P, '2025, 2026'], ['Coupe intercontinentale', P, '2025, 2026'], ['Trophée des champions', P, '2023, 2024, 2025'], ['Supercoupe d’Espagne', B, '2018, 2023']],
+    solo: [['The Best FIFA', '2025'], ['Joueur de la saison en Ligue des champions', '2024/25'], ['Meilleur joueur de Ligue 1', '2024/25, 2025/26'], ['Meilleur buteur de Ligue 1', '2024/25']],
+    lost: 'Coupe du monde 2022 · Coupe du monde des clubs 2025' },
+  { id: 594, name: 'Kylian Mbappé', pos: 'Attaquant', num: 10, club: R, teamId: 57, facts: 'France · 28 ans · 1,80 m · pied droit', value: '212 M€', since: 'juillet 2024',
+    major: [['cdm', 'Coupe du monde', 'France', '2018'], ['ligue', 'Ligue 1', P, '2017/18, 2018/19, 2019/20, 2021/22, 2022/23, 2023/24'], ['ligue', 'Ligue 1', M, '2016/17'], ['coupe', 'Coupe de France', P, '2017/18, 2019/20, 2020/21, 2023/24'], ['coupe', 'Coupe de la Ligue', P, '2017/18, 2019/20']],
+    other: [['Ligue des nations', 'France', '2020/21'], ['Supercoupe d’Europe', R, '2024'], ['Coupe intercontinentale', R, '2024'], ['Trophée des champions', P, '2019, 2020, 2023'], ['Euro U19', 'France U19', '2016']],
+    solo: [['Soulier d’or européen', '2024/25'], ['Meilleur buteur de la Coupe du monde', '2022, 2026'], ['Meilleur buteur de la Ligue des champions', '2023/24, 2025/26'], ['Trophée Kopa', '2018'], ['Golden Boy', '2017']],
+    lost: 'Coupe du monde 2022 · Ligue des champions 2019/20 · Coupe du Roi 2024/25 · Coupe de France 2018/19 · Coupe de la Ligue 2016/17 · Supercoupe d’Espagne 2025 et 2026' },
+  { id: 770, name: 'Julián Alvarez', pos: 'Attaquant', num: 19, club: 'Atlético Madrid', teamId: 54, facts: 'Argentine · 26 ans · 1,70 m · pied droit', value: '107 M€', since: 'août 2024',
+    major: [['cdm', 'Coupe du monde', 'Argentine', '2022'], ['copa', 'Copa América', 'Argentine', '2021, 2024'], ['ldc', 'Ligue des champions', C, '2022/23'], ['lib', 'Copa Libertadores', V, '2018'], ['ligue', 'Premier League', C, '2022/23, 2023/24'], ['ligue', 'Championnat d’Argentine', V, '2021'], ['coupe', 'FA Cup', C, '2022/23'], ['coupe', 'Coupe d’Argentine', V, '2018/19']],
+    other: [['Finalissima', 'Argentine', '2022'], ['Coupe du monde des clubs', C, '2023'], ['Supercoupe d’Europe', C, '2023'], ['Supercoupe d’Argentine', V, '2019'], ['Trophée des champions argentin', V, '2021'], ['Tournoi préolympique', 'Argentine U23', '2020']],
+    solo: [['Footballeur sud-américain de l’année', '2021'], ['Meilleur buteur du championnat d’Argentine', '2021']],
+    lost: 'Coupe du monde 2026 · Coupe du Roi 2025/26 · FA Cup 2023/24' },
+];
+const state = { i: 0, cup: 'cdm' };
+const count = years => years.split(', ').length;
+const sum = list => list.reduce((n, r) => n + count(r.at(-1)), 0);
+const of = (d, key) => d.major.filter(r => r[0] === key);
+// Le Ballon d'Or est une distinction : il est en vitrine, mais ne compte pas comme un titre.
+const total = d => sum(d.major.filter(r => r[0] !== 'ballon')) + sum(d.other);
+const cup = key => `<svg class="tr-cup" aria-hidden="true"><use href="#t-${key}"/></svg>`;
+
+function shelf(d) {
+  const keys = Object.keys(CUPS).filter(k => of(d, k).length);
+  const line = of(d, state.cup).map(([, name, team, years]) => `<div><strong>${name}</strong> ${years}${team ? ` · ${team}` : ''}</div>`).join('');
+  return `<div class="tr-case">
+    <div class="tr-head"><span class="fpl-cap">Palmarès</span><button type="button" class="tr-all" data-full>${total(d)} titres <span aria-hidden="true">›</span></button></div>
+    <div class="tr-shelf">${keys.map(k => { const n = sum(of(d, k)); return `<button type="button" class="tr-item" data-cup="${k}" aria-pressed="${k === state.cup}" aria-label="${CUPS[k][1]} : ${n}"><span class="tr-stand">${cup(k)}<span class="tr-n">${n}</span></span>${CUPS[k][0]}</button>`; }).join('')}</div>
+    <div class="tr-read" aria-live="polite">${line}</div>
+  </div>`;
+}
+const hero = (d, withShelf) => `<header class="fp-hero fpl-hero" data-photo><span class="fpl-shirt" aria-hidden="true">${d.num}</span><div class="fpl-id">
+  <div class="fpl-top"><div class="fpl-portrait"><img src="https://sports.bzzoiro.com/img/player/${d.id}/?bg=transparent" alt=""></div><div class="fpl-top-text"><div class="fpl-kicker"><span class="league-dot fpl-mark"></span>${d.pos} · n° ${d.num}</div><div class="fpl-club"><img class="crest-img" src="https://sports.bzzoiro.com/img/team/${d.teamId}/?bg=transparent" alt=""><span>${d.club}</span></div></div></div>
+  <h2 class="fpl-name">${d.name}</h2><div class="fpl-facts">${d.facts}</div>
+  <div class="fpl-extra"><div><span class="fpl-cap">Valeur marchande</span><span class="fpl-num">${d.value}</span></div><div><span class="fpl-cap">Au club depuis</span><span class="fpl-num">${d.since}</span></div></div>
+  ${withShelf ? shelf(d) : ''}</div></header>`;
+const tabs = on => `<div class="fp-tabs fpl-tabs" style="position:static">${['Stats', 'Matchs', 'Carrière', 'Transferts'].map(t => `<span class="fp-tab${t === on ? ' is-active' : ''}" style="display:grid;place-items:center">${t}</span>`).join('')}</div>`;
+const section = (title, aside, rows) => `<section class="fp-section"><div class="fp-label-row"><span class="fp-label">${title}</span><span class="fp-label-aside">${aside}</span></div><div class="fp-card">${rows}</div></section>`;
+const small = (name, sub, years) => `<div class="tr-row is-small"><div><strong>${name}</strong>${years}${sub ? ` · ${sub}` : ''}</div><span class="fpl-num">${count(years)}</span></div>`;
+
+function full(d) {
+  const titles = d.major.filter(r => r[0] !== 'ballon'), ballon = of(d, 'ballon');
+  const row = ([k, name, team, years]) => `<div class="tr-row">${cup(k)}<div><strong>${name}</strong>${years}${team ? `<br>${team}` : ''}</div><span class="fpl-num">${count(years)}</span></div>`;
+  return `<div class="fp-body">
+    ${section('Grands titres', `${sum(titles)} sur ${total(d)} titres`, titles.map(row).join(''))}
+    ${section('Autres titres', sum(d.other), d.other.map(([n, t, y]) => small(n, t, y)).join(''))}
+    ${section('Distinctions', 'les principales', ballon.map(row).join('') + d.solo.map(([n, y]) => small(n, '', y)).join(''))}
+    ${section('Finales perdues', '', `<div class="tr-row"><div>${d.lost}</div></div>`)}
+    <p class="fpl-note">Source : Wikipédia</p>
+    <div class="unchanged">Buts par saison et tableau de la carrière : inchangés</div>
+  </div>`;
+}
+function render() {
+  const d = DATA[state.i];
+  document.querySelector('[data-view="hero"]').innerHTML = hero(d, true) + tabs('Stats') + '<div class="fp-body"><div class="unchanged">Radar et saison en cours : inchangés</div></div>';
+  document.querySelector('[data-view="full"]').innerHTML = tabs('Carrière') + full(d);
+  document.querySelector('#who').innerHTML = DATA.map((x, i) => `<button data-i="${i}" aria-pressed="${i === state.i}">${x.name}</button>`).join('');
+  document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === document.documentElement.dataset.theme));
+}
+document.querySelector('#sheet').innerHTML = Object.entries(CUPS).map(([k, [, name]]) => `<div>${cup(k)}${name}</div>`).join('');
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cup]'), p = e.target.closest('[data-i]'), t = e.target.closest('[data-t]');
+  if (c) { state.cup = c.dataset.cup; render(); document.querySelector(`[data-cup="${state.cup}"]`).focus({ preventScroll: true }); }
+  if (e.target.closest('[data-full]')) document.querySelector('[data-view="full"]').scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  if (p) { state.i = Number(p.dataset.i); state.cup = 'cdm'; render(); }
+  if (t) { document.documentElement.dataset.theme = t.dataset.t; render(); }
+});
+document.documentElement.dataset.theme = 'light';
+render();
+</script>
+</body>
+</html>

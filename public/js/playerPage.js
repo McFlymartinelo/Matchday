@@ -5,6 +5,7 @@
 import { escapeHtml, displayTeamName, leagueDotHtml, parseKickoffDate, playerPhotoImg, teamCrest } from './api.js';
 import { countryNameFr } from './countries.js';
 import { radarHtml, bindRadarAxes } from './playerRadar.js';
+import { shelfHtml, bindShelf, honoursHtml } from './playerHonours.js';
 
 const POSITIONS = { G: 'Gardien', D: 'Défenseur', M: 'Milieu', F: 'Attaquant' };
 const AVAILABILITY = { injured: 'Blessé', suspended: 'Suspendu', doubtful: 'Incertain', unavailable: 'Absent' };
@@ -34,7 +35,8 @@ const dot = code => (code ? leagueDotHtml(code) : '<span class="league-dot fpl-o
 
 /* ---------- En-tête ---------- */
 
-function heroHtml(data, backBar) {
+function heroHtml(page, backBar) {
+  const { data } = page;
   const p = data.player;
   const since = data.transfers?.find(t => t.toId === p.club?.id);
   const facts = [
@@ -67,6 +69,7 @@ function heroHtml(data, backBar) {
       <h2 class="fpl-name${longName ? ' is-long' : ''}" id="fp-title">${escapeHtml(p.name)}</h2>
       ${facts ? `<div class="fpl-facts">${facts}</div>` : ''}
       ${extra.length ? `<div class="fpl-extra">${extra.map(([label, value]) => `<div><span class="fpl-cap">${label}</span><span class="fpl-num">${escapeHtml(value)}</span></div>`).join('')}</div>` : ''}
+      <div id="fpl-shelf">${shelfHtml(data.honours, page.cup)}</div>
     </div>
   </header>`;
 }
@@ -208,10 +211,34 @@ function statsHtml(page) {
 }
 
 function bodyHtml(page) {
-  if (page.tab === 'career') return careerHtml(page);
+  if (page.tab === 'career') return `${honoursHtml(page.data.honours)}<div class="fpl-career" id="fpl-career">${careerHtml(page)}</div>`;
   if (page.tab === 'transfers') return transfersHtml(page.data.transfers);
   if (page.tab === 'recent') return recentHtml(page.data.recent);
   return statsHtml(page);
+}
+
+/** Vitrine des trophées, redessinée seule quand elle arrive ou qu'on touche un trophée. */
+function drawShelf(root, page) {
+  const shelf = root.querySelector('#fpl-shelf');
+  if (!shelf) return;
+  shelf.innerHTML = shelfHtml(page.data.honours, page.cup);
+  bindPlayerShelf(root, page);
+}
+
+export function bindPlayerShelf(root, page) {
+  const shelf = root.querySelector('#fpl-shelf');
+  if (!shelf) return;
+  bindShelf(shelf, {
+    onSelect: (key) => {
+      page.cup = key;
+      drawShelf(root, page);
+      shelf.querySelector(`[data-tr-cup="${key}"]`)?.focus({ preventScroll: true });
+    },
+    onAll: () => {
+      root.querySelector('[data-fp-tab="career"]')?.click();
+      document.querySelector('#fp-page .fpl-tabs')?.scrollIntoView({ block: 'start' });
+    },
+  });
 }
 
 /**
@@ -220,8 +247,9 @@ function bodyHtml(page) {
  */
 export function updatePlayerSection(root, page, part) {
   const body = root.querySelector('#fp-body');
+  if (part === 'honours') drawShelf(root, page);
   // L'onglet Stats réunit le radar et la saison en cours.
-  const shown = page.tab === 'stats' ? ['radar', 'career'] : [page.tab];
+  const shown = { stats: ['radar', 'career'], career: ['career', 'honours'] }[page.tab] ?? [page.tab];
   if (!body || !shown.includes(part)) return;
   body.innerHTML = bodyHtml(page);
   bindPlayerPage(root, page);
@@ -231,7 +259,7 @@ export function playerPageHtml(page, backBar) {
   const { data } = page;
   const tabs = [['stats', 'Stats'], ['recent', 'Matchs'], ['career', 'Carrière'], ['transfers', 'Transferts']];
 
-  return `${heroHtml(data, backBar)}
+  return `${heroHtml(page, backBar)}
     ${availabilityHtml(data.player)}
     <div class="fp-tabs fpl-tabs" role="tablist" aria-label="Sections du joueur">${tabs.map(([id, text]) =>
       `<button type="button" role="tab" class="fp-tab${id === page.tab ? ' is-active' : ''}" data-fp-tab="${id}" aria-selected="${id === page.tab}">${text}</button>`).join('')}</div>
@@ -251,6 +279,7 @@ export function bindPlayerPage(root, page) {
     body.querySelector('[data-rd-compare]')?.addEventListener('click', () => page.onCompare());
   }
   if (page.tab !== 'career') return;
+  const career = body.querySelector('#fpl-career');
   const bind = () => {
     const bars = body.querySelector('.fpl-seasons');
     if (bars) bars.scrollLeft = page.barsScroll ?? bars.scrollWidth;
@@ -258,7 +287,7 @@ export function bindPlayerPage(root, page) {
       btn.addEventListener('click', () => {
         page.season = btn.dataset.fplSeason;
         page.barsScroll = bars.scrollLeft;
-        body.innerHTML = careerHtml(page);
+        career.innerHTML = careerHtml(page);
         bind();
         body.querySelector(`[data-fpl-season="${page.season}"]`)?.focus({ preventScroll: true });
       });

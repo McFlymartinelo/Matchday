@@ -11,6 +11,7 @@ import { getLiveBoard } from '../services/liveBoard.js';
 import { searchGroup, searchPlayers, MAX_QUERY_LENGTH } from '../services/search.js';
 import { getPlayerProfile, getPlayerCareer, getPlayerRecent } from '../services/playerInfo.js';
 import { getPlayerRadar } from '../services/playerRadar.js';
+import { getPlayerHonours } from '../services/playerHonours.js';
 import { getFollowedMatchIds } from '../services/liveAlerts.js';
 
 const router = Router();
@@ -355,11 +356,12 @@ const PLAYER_PARTS = {
   career: getPlayerCareer,
   recent: getPlayerRecent,
   radar: getPlayerRadar,
+  honours: getPlayerHonours,
 };
 
 // Fiche joueur en plusieurs parties, pour afficher chacune dès qu'elle est prête :
 // profile (identité, transferts), career (saisons), recent (derniers matchs),
-// radar (notes par rapport aux joueurs de son poste).
+// radar (notes par rapport aux joueurs de son poste), honours (palmarès).
 router.get('/:groupId/players/:playerId/:part', authRequired, groupMemberRequired, async (req, res) => {
   const playerId = parseId(req.params.playerId);
   const { part } = req.params;
@@ -372,6 +374,8 @@ router.get('/:groupId/players/:playerId/:part', authRequired, groupMemberRequire
   } catch (err) {
     return bsdUnavailable(res, err);
   }
+  // Un joueur sans palmarès connu n'est pas une erreur.
+  if (part === 'honours') return res.json({ honours: data });
   if (!data) return res.status(404).json({ error: 'Joueur introuvable' });
   if (part === 'profile') return res.json(data);
   if (part === 'radar') return res.json({ radar: data });

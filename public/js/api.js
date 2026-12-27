@@ -189,7 +189,7 @@ export const liveFollows = {
 /** Infos football (BSD) : fiche club et onglets du match. */
 export const football = {
   club: (groupId, teamId) => cachedApi(`/groups/${groupId}/teams/${teamId}`),
-  /** part : 'profile' | 'career' | 'recent' */
+  /** part : 'profile' | 'career' | 'recent' | 'honours' */
   player: (groupId, playerId, part) => cachedApi(`/groups/${groupId}/players/${playerId}/${part}`),
   /** Sans cache : la réponse peut être « calcul en cours ». */
   playerRadar: (groupId, playerId) => api(`/groups/${groupId}/players/${playerId}/radar`),

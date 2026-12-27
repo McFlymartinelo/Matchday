@@ -274,6 +274,13 @@ CREATE TABLE IF NOT EXISTS match_player_stats (
   stats TEXT NOT NULL
 );
 
+-- Palmarès lus sur Wikipédia (JSON), relus une fois par semaine
+CREATE TABLE IF NOT EXISTS player_honours (
+  bsd_player_id INTEGER PRIMARY KEY,
+  honours TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS email_otps (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,

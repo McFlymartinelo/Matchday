@@ -136,6 +136,7 @@ export function normalizeProfile(p, today = new Date()) {
     number: p.jersey_number ?? null,
     nationality: p.nationality ?? null,
     age: ageFromBirth(p.date_of_birth, today),
+    birthDate: p.date_of_birth ?? null,
     heightCm: p.height_cm ?? null,
     foot: { R: 'droit', L: 'gauche', B: 'deux pieds' }[p.preferred_foot] ?? null,
     club: p.current_team ? { id: p.current_team.id, name: p.current_team.name ?? '' } : null,
