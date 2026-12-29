@@ -197,7 +197,7 @@ function renderLeagueTable(comp, officialRows, logoMap, live = null) {
     ${live ? liveSwitchHtml(live) : ''}
     <div class="league-cols">${halves.map(half => `<div class="league-half">
     <div class="league-table-head">
-      <span>#</span><span>Club</span><span>${isLive ? 'Score' : 'J'}</span><span>Diff</span><span>Pts</span>
+      <span>#</span><span>Club</span>${isLive ? '<span>Score</span>' : ''}<span>J</span><span>Diff</span><span>Pts</span>
     </div>
     ${half.map(r => {
       const gd = (r.goals_for ?? 0) - (r.goals_against ?? 0);
@@ -226,7 +226,8 @@ function renderLeagueTable(comp, officialRows, logoMap, live = null) {
         </span>
         ${isLive
           ? (r.live ? `<span class="live-chip is-${r.live.result}">${r.live.home}–${r.live.away}</span>` : '<span></span>')
-          : `<span class="league-stat">${r.played ?? 0}</span>`}
+          : ''}
+        <span class="league-stat">${r.played ?? 0}</span>
         <span class="league-stat ${gd > 0 ? 'positive' : gd < 0 ? 'negative' : ''}">${gdStr}</span>
         <span class="league-pts">${r.points ?? 0}</span>
       </div>

@@ -84,19 +84,20 @@ export function createLeagueDesk({ el, groupId, data, logoMap, tools }) {
     const live = isLive();
     const gd = (r.goals_for ?? 0) - (r.goals_against ?? 0);
     const zone = tools.zone(comp, r);
-    const played = live
+    const score = live
       ? (r.live ? `<span class="live-chip is-${r.live.result}">${r.live.home}–${r.live.away}</span>` : '<span></span>')
-      : `<span class="league-line-stat">${r.played ?? 0}</span>`;
+      : '';
     const form = (r.form ?? []).map(m => RESULTS[m.result]).filter(Boolean).join(', ');
     return `<button type="button" class="league-line" data-team-key="${escapeHtml(keyOf(r))}"${idOf(r) ? ` data-team-id="${Number(idOf(r))}"` : ''}
       aria-pressed="${r === selected()}" title="${escapeHtml(r.team_name)}"
-      aria-label="${escapeHtml(`${place(r.position)}, ${r.team_name}, ${points(r.points ?? 0)}, différence ${gd}${form ? `, forme : ${form}` : ''}`)}">
+      aria-label="${escapeHtml(`${place(r.position)}, ${r.team_name}, ${points(r.points ?? 0)}, ${r.played ?? 0} match${(r.played ?? 0) > 1 ? 's' : ''} joué${(r.played ?? 0) > 1 ? 's' : ''}, différence ${gd}${form ? `, forme : ${form}` : ''}`)}">
       <i class="league-zone${zone ? ` zone-${zone}` : ''}"></i>
       <b>${r.position}</b>
       ${live ? tools.moveHtml(r) : ''}
       <span class="league-line-crest" style="${clubVars(idOf(r))}">${crest(r)}</span>
       <span class="league-line-name">${escapeHtml(displayTeamName(r.team_name))}</span>
-      ${played}
+      ${score}
+      <span class="league-line-stat is-played">${r.played ?? 0}</span>
       <span class="league-line-stat is-diff">${gd > 0 ? '+' : ''}${gd}</span>
       <b class="league-line-pts">${r.points ?? 0}</b>
       <span class="league-line-form">${(r.form ?? []).map(m => `<i class="${m.result}">${m.result}</i>`).join('')}</span>
@@ -114,7 +115,7 @@ export function createLeagueDesk({ el, groupId, data, logoMap, tools }) {
     table.classList.toggle('is-live', isLive());
     table.innerHTML = `${data.live ? `<div class="league-board-live">${tools.switchHtml(data.live)}</div>` : ''}
       <div class="league-board-cols is-${cols.length}">${cols.map(col => `<div class="league-board-col" style="--rows:${perCol}">
-        <div class="league-line is-head" aria-hidden="true"><i></i><span></span>${isLive() ? '<span></span>' : ''}<span></span><span class="league-line-name">Club</span><span class="league-line-stat">${isLive() ? 'Score' : 'J'}</span><span class="league-line-stat is-diff">Diff</span><span class="league-line-pts">Pts</span><span class="league-line-form">Forme</span></div>
+        <div class="league-line is-head" aria-hidden="true"><i></i><span></span>${isLive() ? '<span></span>' : ''}<span></span><span class="league-line-name">Club</span>${isLive() ? '<span class="league-line-stat">Score</span>' : ''}<span class="league-line-stat is-played">J</span><span class="league-line-stat is-diff">Diff</span><span class="league-line-pts">Pts</span><span class="league-line-form">Forme</span></div>
         ${col.map(rowHtml).join('')}</div>`).join('')}</div>
       ${tools.legendHtml(comp, list)}`;
     if (focusMode) table.querySelector(`[data-table-mode="${focusMode}"]`)?.focus({ preventScroll: true });

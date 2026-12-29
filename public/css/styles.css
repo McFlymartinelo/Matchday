@@ -3897,7 +3897,10 @@ html[data-theme="dark"] .live-now.is-good { color: #4FD18B; }
 .live-switch button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
 .live-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .live-switch-hint { margin-bottom: 8px; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
-.is-live .league-table-head, .is-live .league-row { grid-template-columns: 48px minmax(0, 1fr) 42px 32px 30px; }
+.is-live .league-table-head, .is-live .league-row { grid-template-columns: 48px minmax(0, 1fr) 42px 20px 32px 30px; }
+/* Un club qui ne joue pas laisse la place du score à son nom */
+.is-live .league-team:has(+ span:empty) { grid-column-end: span 2; }
+.is-live .league-team + span:empty { display: none; }
 .live-rank { display: flex; align-items: center; gap: 3px; }
 .live-move { font-size: 11px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 .live-move.is-up { color: #1F7A45; }
@@ -4002,8 +4005,11 @@ html[data-theme="dark"] .live-move.is-down { color: #FF8A9D; }
     display: flex; gap: 5px; position: absolute; right: 184px; top: 50%; transform: translateY(-50%);
     margin: 0; padding: 0; background: none;
   }
-  .is-live .league-table-head, .is-live .league-row { grid-template-columns: 54px minmax(0, 1fr) 48px 48px 48px; }
-  .is-live .league-form, .is-live .league-form[hidden] { right: 192px; }
+  .is-live .league-table-head, .is-live .league-row { grid-template-columns: 54px minmax(0, 1fr) 48px 40px 48px 48px; }
+  /* La forme occupe la fin de la colonne du club : le nom ne déborde pas sur le score */
+  .is-live .league-team:has(+ span:empty) { grid-column-end: auto; }
+  .is-live .league-team + span:empty { display: block; }
+  .is-live .league-form, .is-live .league-form[hidden] { right: 240px; }
   .league-form-cell, .league-form-cell[data-open-match] { padding: 10px 0; border: 0; background: none; }
   .league-row.is-open { outline: 0; }
   .league-form-score, .league-form-opp { display: none; }
@@ -4091,8 +4097,8 @@ html[data-theme="dark"] .live-move.is-down { color: #FF8A9D; }
   .league-table-head span:nth-child(2), .league-team { padding-right: 104px; }
   .league-table-head span:nth-child(2)::after { right: 28px; }
   .league-form, .league-form[hidden] { gap: 3px; right: 120px; }
-  .is-live .league-table-head, .is-live .league-row { grid-template-columns: 46px minmax(0, 1fr) 40px 34px 32px; }
-  .is-live .league-form, .is-live .league-form[hidden] { right: 136px; }
+  .is-live .league-table-head, .is-live .league-row { grid-template-columns: 46px minmax(0, 1fr) 40px 24px 34px 32px; }
+  .is-live .league-form, .is-live .league-form[hidden] { right: 166px; }
   .league-form-dot { width: 17px; height: 17px; font-size: 9px; }
 
   .tab { padding: 10px 6px; font-size: 13px; }
@@ -4120,11 +4126,11 @@ html[data-theme="dark"] .live-move.is-down { color: #FF8A9D; }
 
   .league-cols { columns: 2; column-gap: 28px; }
   /* Deux colonnes : le tableau live a une colonne de plus à loger, on resserre la forme. */
-  .is-live .league-table-head, .is-live .league-row { grid-template-columns: 46px minmax(0, 1fr) 40px 38px 32px; gap: 6px; }
+  .is-live .league-table-head, .is-live .league-row { grid-template-columns: 46px minmax(0, 1fr) 40px 24px 38px 32px; gap: 6px; }
   .is-live .league-table-head span:nth-child(2), .is-live .league-team { padding-right: 104px; }
   .is-live .league-table-head span:nth-child(2)::after { right: 30px; }
   .is-live .league-team { gap: 8px; }
-  .is-live .league-form, .is-live .league-form[hidden] { gap: 3px; right: 140px; }
+  .is-live .league-form, .is-live .league-form[hidden] { gap: 3px; right: 170px; }
   .is-live .league-form-dot { width: 17px; height: 17px; font-size: 9px; }
   .league-cols .league-half { break-inside: avoid; }
   .league-half + .league-half > .league-table-head { display: grid; }
@@ -4438,7 +4444,7 @@ html[data-theme="dark"] .desk-line .desk-crest.is-white .crest-img { filter: bri
   width: 100%; min-height: 0; padding: 0 6px 0 0; border: 0; border-bottom: 1px solid var(--brand-nuit-2);
   background: none; color: var(--on-nuit); font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer;
 }
-.is-live .league-line { grid-template-columns: 5px 28px 24px 48px minmax(0, 1fr) 44px 36px 38px auto; }
+.is-live .league-line { grid-template-columns: 5px 28px 24px 48px minmax(0, 1fr) 44px 22px 36px 38px auto; }
 .league-line:not(.is-head):hover, .league-line.is-form-target { background: var(--brand-nuit-2); }
 .league-line.is-form-target { box-shadow: inset 0 0 0 2px var(--on-nuit-soft); }
 .league-line[aria-pressed="true"] { background: var(--brand-nuit-3); }
@@ -4476,11 +4482,19 @@ html[data-theme="dark"] .desk-line .desk-crest.is-white .crest-img { filter: bri
 /* La forme, puis les matchs joués et la différence, partent quand les colonnes se resserrent */
 @container (max-width: 1080px) { .league-line-form { display: none; } }
 @container (max-width: 1500px) { .is-3 .league-line-form { display: none; } }
+@container (max-width: 1200px) { .is-live .league-line-form { display: none; } }
+/* Live sur une petite fenêtre : colonnes resserrées pour garder le nom des clubs qui jouent */
+@container (max-width: 880px) {
+  .is-live .is-2 .league-line { grid-template-columns: 5px 24px 20px 36px minmax(0, 1fr) 38px 18px 32px 30px; gap: 4px; font-size: 13.5px; }
+  .is-live .is-2 .league-line b { font-size: 20px; }
+  .is-live .is-2 .league-line b.league-line-pts { font-size: 21px; }
+  .is-live .is-2 .league-line-crest .desk-crest { width: 24px; height: 24px; }
+}
 @container (max-width: 1080px) {
   .is-3 .league-line { grid-template-columns: 5px 26px 40px minmax(0, 1fr) 34px; gap: 6px; }
   .is-3 .league-line-stat, .is-3 .live-move { display: none; }
   .is-live .is-3 .league-line { grid-template-columns: 5px 26px 40px minmax(0, 1fr) 42px 34px; }
-  .is-live .is-3 .is-head .league-line-stat:not(.is-diff) { display: block; }
+  .is-live .is-3 .is-head .league-line-stat:not(.is-played, .is-diff) { display: block; }
   .is-live .is-3 .is-head > span:nth-child(3) { display: none; }
 }
 
@@ -4867,11 +4881,12 @@ button.xi-man:hover { color: var(--on-nuit); }
   .league-hero p { font-size: 19px; }
   .league-board { padding: 20px 40px 18px 12px; }
   .league-line { grid-template-columns: 6px 36px 60px minmax(0, 1fr) 40px 48px 46px auto; gap: 12px; font-size: 18px; }
-  .is-live .league-line { grid-template-columns: 6px 36px 28px 60px minmax(0, 1fr) 50px 48px 46px auto; }
+  .is-live .league-line { grid-template-columns: 6px 36px 28px 60px minmax(0, 1fr) 50px 28px 48px 46px auto; }
   .league-hero { padding-right: 130px; }
   .league-line b { font-size: 28px; }
   .league-line b.league-line-pts { font-size: 32px; }
   .league-line-crest .desk-crest { width: 42px; height: 42px; }
+  @container (max-width: 1400px) { .is-live .league-line-form { display: none; } }
   .league-round { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 22px 24px; background: var(--brand-nuit-2); }
   .league-round h3 { font-size: 32px; }
   .league-round p { color: var(--on-nuit-soft); }
