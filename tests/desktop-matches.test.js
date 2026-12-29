@@ -239,3 +239,12 @@ test('la pastille du chat part du premier passage, sans compter l\'historique', 
   assert.deepEqual(readUnread(90, { count: 0, lastId: 44 }), { count: 0, seen: 44 });
   assert.deepEqual([badgeText(9), badgeText(10)], ['9', '9+']);
 });
+
+const { pitchRows } = await import('../public/js/lineupData.js');
+
+test('compos : latéral droit à droite pour l’équipe du bas, à gauche pour celle du haut', () => {
+  const rows = [['G'], ['DD', 'DCD', 'DCG', 'DG'], ['AD', 'BU', 'AG']];
+  assert.deepEqual(pitchRows(rows, 'home'), [['AG', 'BU', 'AD'], ['DG', 'DCG', 'DCD', 'DD'], ['G']]);
+  assert.deepEqual(pitchRows(rows, 'away'), rows);
+  assert.deepEqual(rows[1], ['DD', 'DCD', 'DCG', 'DG']);
+});

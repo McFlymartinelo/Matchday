@@ -11,6 +11,7 @@ import { playerPageHtml, bindPlayerPage, bindPlayerShelf, updatePlayerSection } 
 import { pickerHtml, pickerListHtml, duelHtml, bindRadarAxes } from './playerRadar.js';
 import { countryNameFr } from './countries.js';
 import { SEARCH_MIN_LENGTH, searchHeaderHtml, searchBodyHtml } from './searchPage.js';
+import { pitchRows } from './lineupData.js';
 
 const PARIS_TZ = 'Europe/Paris';
 const POSITION_LABELS = { G: 'Gardiens', D: 'Défenseurs', M: 'Milieux', F: 'Attaquants' };
@@ -840,7 +841,7 @@ function lineupsTabHtml(data, m) {
   const half = (side, cls) => {
     const s = data[side];
     if (!s) return `<div class="fp-half ${cls}"></div>`;
-    const rows = side === 'home' ? [...s.rows].reverse() : s.rows;
+    const rows = pitchRows(s.rows, side);
     return `<div class="fp-half ${cls}">${rows.map(row => `<div class="fp-line">${row.map(p => {
       const isMvp = mvpId != null && Number(p.id) === mvpId;
       return `
