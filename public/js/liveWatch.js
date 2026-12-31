@@ -85,7 +85,8 @@ function liveCard(matchId) {
 
 function isInSight(card) {
   if (!card || footballPagesDepth() || document.querySelector('.modal-overlay:not(.hidden)')) return false;
-  const box = card.getBoundingClientRect();
+  // Une carte dépliée sur les pronos est haute : c'est le score qui doit être sous les yeux.
+  const box = (card.querySelector('.match-top') ?? card).getBoundingClientRect();
   const middle = box.top + box.height / 2;
   return box.height > 0 && middle > 60 && middle < window.innerHeight - 60;
 }

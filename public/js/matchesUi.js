@@ -4,7 +4,8 @@ import {
   standings, kickoffClockParts, leagueDotHtml, parseKickoffDate, liveFollows, sameCompId,
 } from './api.js';
 
-import { checkLive, decorateLiveCards } from './liveWatch.js';
+import { checkLive, decorateLiveCards, onLiveUpdate } from './liveWatch.js';
+import { drawLivePronos, livePronosHtml, resetLivePronos } from './livePronos.js';
 
 const RESULT_LABELS = { exact: 'Score exact', diff: 'Bon écart', winner: 'Bon vainqueur', miss: 'Raté' };
 
@@ -86,6 +87,7 @@ export function resetMatchesUi() {
   stopLiveRefresh();
   closeDesk();
   resetDesk();
+  resetLivePronos();
 }
 
 export function closeDesk() {
@@ -771,6 +773,7 @@ function bindMatchesView(el, state, hooks, options, { scrollToFirstOpen }) {
     el.querySelectorAll('.match-card-locked').forEach(card => bindPronosToggle(card, state));
     bindTeamSheetClicks(el, state);
     fitTeamNames(el);
+    drawLivePronos(el, state);
   }
   configurePages(state);
 
@@ -905,6 +908,7 @@ function liveMatchCardHtml(m, logoMap, dataAttrs) {
       <span class="live-now" data-live-now hidden></span>
       <span class="live-ht" data-live-ht${htText ? '' : ' hidden'}>${escapeHtml(htText)}</span>
     </div>
+    ${livePronosHtml(m.id)}
   </div>`;
 }
 
@@ -1207,6 +1211,7 @@ async function refreshLiveScores() {
         if (m && isLiveMatch(m)) patchLiveCard(card, m);
       }
       decorateLiveCards(ctx.el);
+      drawLivePronos(ctx.el, ctx.state);
     };
 
     if (!needsRerender) {
@@ -1231,6 +1236,10 @@ if (typeof document !== 'undefined') {
     if (ctx?.el.isConnected && !ctx.solo && canRerenderMatches(ctx.el)) {
       renderMatches(ctx.el, ctx.state, ctx.hooks, { background: true });
     }
+  });
+  // La veille peut afficher un but avant le relevé des cartes : les points suivent aussitôt.
+  onLiveUpdate(() => {
+    if (!desk && liveRefreshCtx?.el.isConnected) drawLivePronos(liveRefreshCtx.el, liveRefreshCtx.state);
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshLiveScores().catch(() => {});

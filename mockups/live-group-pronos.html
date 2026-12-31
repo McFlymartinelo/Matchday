@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchday — Maquette pronos du groupe en direct</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/css/styles.css">
+<style>
+  /* ---------- Présentation (hors app) ---------- */
+  body.board { display: block; margin: 0; padding: 28px 20px 48px; min-height: 100vh; overflow: auto; background: #DDE1E7; color: #0B1524; font-family: var(--font-text); }
+  .board-in { max-width: 860px; margin: 0 auto; }
+  .board h1 { margin: 0 0 16px; font: 800 34px/1 var(--font-display); font-stretch: 75%; }
+  .board-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; padding: 10px 0; background: #DDE1E7; }
+  .board-bar button { min-height: 44px; padding: 0 16px; border: 1px solid #0B1524; border-radius: 8px; background: transparent; color: #0B1524; font: 600 14px var(--font-text); cursor: pointer; }
+  .board-bar .is-main { background: #0B1524; color: #EEF2F7; }
+  .board-bar button:focus-visible { outline: 3px solid #C8243F; outline-offset: 2px; }
+  .board-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 390px)); gap: 32px; justify-content: space-between; align-items: start; }
+  .board h2 { margin: 0 0 4px; font: 800 24px/1.1 var(--font-display); font-stretch: 75%; }
+  .board-note { min-height: 44px; margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: #434B59; }
+  .board iframe { display: block; width: 100%; height: 700px; border: 0; border-radius: 20px; }
+  /* Chaque téléphone est un cadre à part : les styles mobiles de l'app s'appliquent à sa vraie largeur. */
+  body.phone { display: block; margin: 0; padding: 0; min-height: 0; height: auto; overflow: hidden; background: var(--bg); color: var(--ink); }
+  body.phone main { padding: 16px 12px; }
+  body.phone .section-card { margin: 0; }
+  @media (max-width: 760px) {
+    body.board { padding: 20px 8px 40px; }
+    .board h1, .board h2, .board-note { margin-left: 8px; margin-right: 8px; }
+    .board-grid { grid-template-columns: minmax(0, 390px); justify-content: center; }
+    .board-note { min-height: 0; }
+  }
+
+  .crest-tile { background: var(--c); color: var(--t); border-color: transparent; font-size: 9px; }
+
+  /* ---------- Proposition 1 : liste à déplier ---------- */
+  .gp-toggle { display: flex; align-items: center; gap: 8px; width: calc(100% + 28px); min-height: 44px; margin: 10px -14px -12px; padding: 0 14px; border: 0; border-top: 1px solid var(--border-soft); border-radius: 0 0 11px 11px; background: none; color: var(--ink); font: 700 13px var(--font-text); text-align: left; white-space: nowrap; cursor: pointer; }
+  .gp-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .gp-toggle span { margin-left: auto; font-weight: 600; color: var(--ink-soft); }
+  .gp-toggle svg { flex: none; transition: transform .2s; }
+  .gp-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .gp-toggle[aria-expanded="true"] { margin-bottom: 0; }
+  .gp-list { list-style: none; margin: 0 -14px -12px; padding: 0 0 6px; }
+  .gp-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 52px 52px; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; background: var(--card-soft); }
+  .gp-list li.is-me { background: var(--accent-soft); }
+  .gp-list .prono-avatar { width: 28px; height: 28px; font-size: 10px; font-weight: 700; color: var(--ink-soft); }
+  .gp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+  .gp-score { font: 800 21px/1 var(--font-display); font-stretch: 75%; font-variant-numeric: tabular-nums; text-align: center; }
+  .gp-pts { font-size: 13px; font-weight: 700; text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .gp-pts.is-scored { color: #1F7A45; }
+  html[data-theme="dark"] .gp-pts.is-scored { color: #4FD18B; }
+
+  /* ---------- Proposition 2 : bandeau toujours visible ---------- */
+  .gp-strip { display: flex; list-style: none; margin: 12px -14px -12px; padding: 0; overflow-x: auto; border-top: 1px solid var(--border-soft); border-radius: 0 0 11px 11px; scrollbar-width: none; }
+  .gp-strip::-webkit-scrollbar { display: none; }
+  .gp-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .gp-strip li { flex: 0 0 76px; padding: 10px 6px; text-align: center; background: var(--card-soft); }
+  .gp-strip li + li { border-left: 1px solid var(--border-soft); }
+  .gp-strip li.is-me { background: var(--accent-soft); }
+  .gp-strip .gp-name { display: block; font-size: 12px; }
+  .gp-strip .gp-score { display: block; margin: 5px 0; font-size: 24px; }
+  .gp-strip .gp-pts { display: block; font-size: 12px; text-align: center; }
+</style>
+</head>
+<body class="board">
+<div class="board-in">
+  <h1>Pronos du groupe en direct</h1>
+  <div class="board-bar">
+    <button type="button" class="is-main" data-goal="0">But de Paris</button>
+    <button type="button" class="is-main" data-goal="1">But de Marseille</button>
+    <button type="button" data-reset>Revenir à 1:1</button>
+    <button type="button" data-theme-switch aria-pressed="false">Thème sombre</button>
+  </div>
+  <div class="board-grid">
+    <section>
+      <h2>1. Liste à déplier</h2>
+      <p class="board-note">Un toucher ouvre les pronos. La liste se reclasse à chaque but.</p>
+      <iframe src="live-group-pronos.html?vue=list" title="Proposition 1, liste à déplier"></iframe>
+    </section>
+    <section>
+      <h2>2. Bandeau toujours visible</h2>
+      <p class="board-note">Rien à ouvrir, comme sur PC. On glisse vers la gauche pour voir tout le monde.</p>
+      <iframe src="live-group-pronos.html?vue=strip" title="Proposition 2, bandeau toujours visible"></iframe>
+    </section>
+  </div>
+</div>
+
+<script>
+const vue = new URLSearchParams(location.search).get('vue');
+// Joueurs, matchs et scores fictifs. Barème par défaut de l'app : 3 / 2 / 1.
+const ME = 'Toi';
+const START = () => [
+  { id: 1, min: 67, clubs: [['PSG', 'Paris SG', '#1D2B5C', '#fff'], ['OM', 'Marseille', '#2BA7DF', '#062235']], score: [1, 1],
+    scorers: [["Buteur A 23'"], ["Buteur B 41'"]],
+    pronos: { [ME]: [2, 1], 'Léa': [1, 1], 'Hugo': [3, 1], 'Inès': [2, 2], 'Karim': [1, 0], 'Marion': [0, 2], 'Tom': [1, 2] } },
+  { id: 2, min: 31, clubs: [['OL', 'Lyon', '#D7263D', '#fff'], ['LIL', 'Lille', '#8E1027', '#fff']], score: [0, 0],
+    scorers: [[], []],
+    pronos: { [ME]: [1, 0], 'Léa': [2, 1], 'Hugo': [0, 0], 'Inès': [2, 0], 'Karim': [1, 1], 'Marion': [1, 0], 'Tom': [0, 1] } },
+];
+let games = START();
+const open = new Set([1]);
+
+function points([h, a], [rh, ra]) {
+  if (h === rh && a === ra) return 3;
+  if (Math.sign(h - a) !== Math.sign(rh - ra)) return 0;
+  return h - a === rh - ra ? 2 : 1;
+}
+const verdict = { 3: 'Score exact', 2: 'Bon écart', 1: 'Bon vainqueur' };
+const colon = '<span class="score-colon" style="font-size:inherit;margin:0 1px" aria-hidden="true">:</span>';
+const ptsText = p => p ? `+${p} pt${p > 1 ? 's' : ''}` : '0 pt';
+
+function players(g, meFirst) {
+  return Object.entries(g.pronos)
+    .map(([name, prono]) => ({ name, prono, pts: points(prono, g.score) }))
+    .sort((a, b) => (meFirst ? (b.name === ME) - (a.name === ME) : 0) || b.pts - a.pts || a.name.localeCompare(b.name, 'fr'));
+}
+
+function team([code, name, c, t], right) {
+  const crest = `<span class="crest-sm crest-tile" style="--c:${c};--t:${t}">${code}</span>`;
+  const label = `<span class="team-name">${name}</span>`;
+  return `<div class="team${right ? ' right' : ''}">${right ? label + crest : crest + label}</div>`;
+}
+
+function cells(p) {
+  return `<span class="gp-name">${p.name}</span><b class="gp-score">${p.prono[0]}${colon}${p.prono[1]}</b><span class="gp-pts${p.pts ? ' is-scored' : ''}">${ptsText(p.pts)}</span>`;
+}
+
+function listHtml(g) {
+  const rows = players(g, false);
+  const winning = rows.filter(p => p.pts).length;
+  const isOpen = open.has(g.id);
+  return `<button type="button" class="gp-toggle" data-toggle="${g.id}" aria-expanded="${isOpen}">Pronos du groupe
+      <span>${winning ? `${winning} avec des points` : 'Aucun point'}</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    ${isOpen ? `<ul class="gp-list">${rows.map(p => `<li data-flip="${g.id}-${p.name}" class="${p.name === ME ? 'is-me' : ''}"><span class="prono-avatar" aria-hidden="true">${p.name[0]}</span>${cells(p)}</li>`).join('')}</ul>` : ''}`;
+}
+
+function stripHtml(g) {
+  return `<ul class="gp-strip" tabindex="0" aria-label="Pronos du groupe">${players(g, true).map(p => `<li data-flip="${g.id}-${p.name}" class="${p.name === ME ? 'is-me' : ''}">${cells(p)}</li>`).join('')}</ul>`;
+}
+
+function card(g, kind) {
+  const mine = g.pronos[ME];
+  const pts = points(mine, g.score);
+  return `<div class="match-card match-card-live">
+    <div class="match-card-meta"><div class="live-status"><span class="live-pill"><span class="live-dot"></span>En direct</span><span class="live-clock">${g.min}'</span></div>
+      <span class="match-card-meta-end"><span class="match-info-btn"><span class="match-info-chip">Infos</span></span></span></div>
+    <div class="match-top">${team(g.clubs[0])}<div class="score-mid"><div class="finished-result live-result">${g.score[0]}<span class="score-colon">:</span>${g.score[1]}</div></div>${team(g.clubs[1], true)}</div>
+    ${g.scorers.flat().length ? `<div class="live-scorers">${g.scorers.map(s => `<div>${s.map(x => `<span>${x}</span>`).join('')}</div>`).join('')}</div>` : ''}
+    <div class="live-progress"><span style="width:${Math.round(g.min / .9)}%"></span></div>
+    ${kind === 'list' ? `<div class="match-card-foot"><div class="finished-prono">Mon prono <strong>${mine[0]}:${mine[1]}</strong></div>
+      <span class="live-now${pts ? ' is-good' : ''}">${pts ? `${verdict[pts]} pour l'instant : +${pts}` : "Pas de point pour l'instant"}</span></div>${listHtml(g)}` : stripHtml(g)}
+  </div>`;
+}
+
+function draw() {
+  const main = document.querySelector('main');
+  const before = new Map([...main.querySelectorAll('[data-flip]')].map(n => [n.dataset.flip, n.getBoundingClientRect()]));
+  const scrolls = [...main.querySelectorAll('.gp-strip')].map(n => n.scrollLeft);
+  main.innerHTML = `<div class="section-card matchday-section matchday-open">
+    <div class="section-head"><div class="jn-wrap"><p class="jn-kicker"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1 · 2026-2027</p><div class="jn">Journée 17</div></div>
+    <div class="countdown-bubble live-count"><span class="live-dot"></span>2 en direct</div></div>
+    ${games.map(g => card(g, vue)).join('')}</div>`;
+  main.querySelectorAll('.gp-strip').forEach((n, i) => { n.scrollLeft = scrolls[i] ?? 0; });
+  parent.postMessage({ vue, height: main.offsetHeight }, '*');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Chaque joueur glisse vers sa nouvelle place.
+  for (const n of main.querySelectorAll('[data-flip]')) {
+    const old = before.get(n.dataset.flip);
+    if (!old) continue;
+    const now = n.getBoundingClientRect();
+    const [x, y] = n.closest('.gp-list') ? [0, old.top - now.top] : [old.left - now.left, 0];
+    if (x || y) n.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+}
+
+function startPhone() {
+  document.body.className = 'phone';
+  document.body.innerHTML = '<main></main>';
+  addEventListener('message', (e) => {
+    const { goal, reset, theme } = e.data ?? {};
+    if (theme) { document.documentElement.dataset.theme = theme; return; }
+    if (reset) games = START();
+    if (goal != null) {
+      const g = games[0];
+      if (g.score[goal] >= 5) return;
+      g.score[goal]++;
+      g.min = Math.min(90, g.min + 3);
+      g.scorers[goal].push(`Buteur ${goal ? 'D' : 'C'} ${g.min}'`);
+    }
+    if (reset || goal != null) draw();
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-toggle]');
+    if (!b) return;
+    const id = Number(b.dataset.toggle);
+    if (!open.delete(id)) open.add(id);
+    draw();
+    document.querySelector(`[data-toggle="${id}"]`).focus();
+  });
+  draw();
+  addEventListener('resize', () => parent.postMessage({ vue, height: document.querySelector('main').offsetHeight }, '*'));
+  document.fonts.ready.then(() => parent.postMessage({ vue, height: document.querySelector('main').offsetHeight }, '*'));
+}
+
+function startBoard() {
+  const frames = [...document.querySelectorAll('iframe')];
+  const send = (data) => frames.forEach(f => f.contentWindow.postMessage(data, '*'));
+  addEventListener('message', (e) => {
+    const f = frames.find(x => x.contentWindow === e.source);
+    if (f && e.data?.height) f.style.height = `${e.data.height}px`;
+  });
+  document.querySelector('.board-bar').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.goal != null) send({ goal: Number(b.dataset.goal) });
+    else if (b.hasAttribute('data-reset')) send({ reset: true });
+    else {
+      const dark = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', dark);
+      send({ theme: dark ? 'dark' : 'light' });
+    }
+  });
+}
+
+if (vue) startPhone(); else startBoard();
+</script>
+</body>
+</html>
