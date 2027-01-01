@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchday — Maquette nouvelle version</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/css/styles.css">
+<style>
+  /* ---------- Présentation (hors app) ---------- */
+  body.board { margin: 0; padding: 28px 20px 48px; background: #DDE1E7; color: #0B1524; }
+  .board-in { max-width: 1240px; margin: 0 auto; }
+  .board h1 { margin: 0 0 16px; font: 800 34px/1 var(--font-display); font-stretch: 75%; }
+  .board-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; padding: 10px 0; background: #DDE1E7; }
+  .board-bar button { min-height: 44px; padding: 0 16px; border: 1px solid #0B1524; border-radius: 8px; background: transparent; color: #0B1524; font: 600 14px var(--font-text); cursor: pointer; }
+  .board-bar .is-main { background: #0B1524; color: #EEF2F7; }
+  .board-bar button:focus-visible { outline: 3px solid #C8243F; outline-offset: 2px; }
+  .board-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 390px)); gap: 32px 24px; justify-content: space-between; }
+  .board h2 { margin: 0 0 4px; font: 800 24px/1.1 var(--font-display); font-stretch: 75%; }
+  .board-note { min-height: 64px; margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: #434B59; }
+  .board iframe { display: block; border: 0; }
+  .board-grid iframe { width: 100%; height: 720px; border-radius: 20px; }
+  .board-pc { margin-top: 44px; }
+  .board-pc .board-note { min-height: 0; }
+  .pc-frame { overflow: hidden; border-radius: 12px; }
+  .pc-frame iframe { width: 1440px; height: 810px; transform-origin: 0 0; }
+  @media (max-width: 1100px) {
+    .board-grid { grid-template-columns: minmax(0, 390px); justify-content: center; }
+    .board-note { min-height: 0; }
+  }
+
+  /* ---------- Écran fictif ---------- */
+  html:has(body:not(.board)) { scrollbar-width: none; }
+  .crest-tile { background: var(--c); color: var(--t); border-color: transparent; font-size: 9px; }
+  .splash { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: var(--brand-nuit); }
+  .splash img { width: 180px; height: auto; }
+
+  /* ---------- Proposition 1 : barre au-dessus de la navigation ---------- */
+  .upd-bar {
+    position: fixed; z-index: 99; bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    left: 50%; width: min(calc(100% - 24px), 406px); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; padding: 8px 4px 8px 16px;
+    background: var(--brand-nuit); color: var(--on-nuit); border: 1px solid var(--brand-nuit-3); border-radius: 14px;
+    box-shadow: 0 12px 30px -8px rgba(11, 21, 36, .45);
+    animation: updUp .3s cubic-bezier(.2, .8, .2, 1);
+  }
+  .upd-text { flex: 1; min-width: 0; }
+  .upd-text strong { display: block; font-size: 14px; font-weight: 700; }
+  .upd-text span { display: block; margin-top: 1px; font-size: 12px; color: var(--on-nuit-soft); }
+  .upd-go { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: 700 14px var(--font-text); white-space: nowrap; cursor: pointer; }
+  .upd-x { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: none; color: var(--on-nuit-soft); cursor: pointer; }
+  .upd-x:hover { color: var(--on-nuit); }
+  .upd-go:disabled { opacity: .6; cursor: default; }
+  .upd-go:focus-visible, .upd-x:focus-visible { outline: 2px solid var(--on-nuit); outline-offset: -4px; }
+  @keyframes updUp { from { opacity: 0; transform: translate(-50%, 16px); } }
+
+  /* ---------- Proposition 2 : bande sous l'en-tête ---------- */
+  .upd-strip { display: flex; align-items: center; margin: 12px -12px -12px; padding-left: 12px; background: var(--accent); color: var(--on-accent); }
+  .upd-strip button { border: 0; background: none; color: inherit; font-family: var(--font-text); cursor: pointer; }
+  .upd-strip .upd-line { flex: 1; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0; font-size: 14px; font-weight: 600; text-align: left; }
+  .upd-line b { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+  .upd-strip .upd-x { color: inherit; }
+  .upd-strip button:focus-visible { outline-color: var(--on-accent); outline-offset: -4px; }
+
+  /* ---------- Proposition 3 : feuille avec les nouveautés ---------- */
+  .upd-title { margin: 0 0 14px; font: 800 28px/1.05 var(--font-display); font-stretch: 75%; }
+  .upd-news { list-style: none; margin: 0 0 18px; padding: 0; }
+  .upd-news li { padding: 11px 0; border-top: 1px solid var(--border-soft); font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+  .upd-news strong { display: block; font-size: 15px; color: var(--ink); }
+
+  /* Ordinateur : la barre se range en bas à droite */
+  @media (min-width: 1200px) {
+    .upd-bar { left: auto; right: 24px; bottom: 24px; width: 380px; transform: none; }
+    @keyframes updUp { from { opacity: 0; translate: 0 16px; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .upd-bar, .modal-sheet { animation: none; } }
+</style>
+</head>
+<body class="board">
+<div class="board-in">
+  <h1>Nouvelle version disponible</h1>
+  <div class="board-bar">
+    <button type="button" class="is-main" data-reset>Réafficher l'annonce</button>
+    <button type="button" data-theme-switch aria-pressed="false">Thème sombre</button>
+  </div>
+  <div class="board-grid">
+    <section>
+      <h2>1. Barre au-dessus du menu</h2>
+      <p class="board-note">Visible sans gêner les pronos. Elle reste là tant qu'on n'a pas choisi.</p>
+      <iframe src="app-update.html?vue=bar" title="Proposition 1, barre au-dessus du menu"></iframe>
+    </section>
+    <section>
+      <h2>2. Bande sous l'en-tête</h2>
+      <p class="board-note">Plus voyante, toute la ligne se touche. Elle pousse le contenu vers le bas.</p>
+      <iframe src="app-update.html?vue=strip" title="Proposition 2, bande sous l'en-tête"></iframe>
+    </section>
+    <section>
+      <h2>3. Feuille avec les nouveautés</h2>
+      <p class="board-note">Dit ce qui change, mais interrompt. À garder pour les grosses versions.</p>
+      <iframe src="app-update.html?vue=sheet" title="Proposition 3, feuille avec les nouveautés"></iframe>
+    </section>
+  </div>
+  <section class="board-pc">
+    <h2>La barre sur ordinateur</h2>
+    <p class="board-note">Proposition 1, rangée en bas à droite. Le fond est simplifié.</p>
+    <div class="pc-frame"><iframe src="app-update.html?vue=bar" title="Proposition 1 sur ordinateur"></iframe></div>
+  </section>
+</div>
+
+<script>
+const vue = new URLSearchParams(location.search).get('vue');
+const CROSS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const later = `<button type="button" class="upd-x" data-later aria-label="Plus tard">${CROSS}</button>`;
+
+const notices = {
+  bar: `<div class="upd-bar" data-notice role="status"><div class="upd-text"><strong>Nouvelle version</strong><span>Prête à charger</span></div>
+    <button type="button" class="upd-go" data-go>Recharger</button>${later}</div>`,
+  strip: `<div class="upd-strip" data-notice role="status"><button type="button" class="upd-line" data-go><span>Nouvelle version prête</span><b>Recharger</b></button>${later}</div>`,
+  sheet: `<div class="modal-overlay" data-notice><div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="upd-title">
+    <h2 class="upd-title" id="upd-title">Matchday a du nouveau</h2>
+    <ul class="upd-news">
+      <li><strong>Pronos du groupe en direct</strong>Déplie la tuile d'un match pour voir qui marque des points.</li>
+      <li><strong>Matchs joués</strong>Ils s'affichent dans le classement en direct des ligues.</li>
+      <li><strong>Compos</strong>L'équipe à domicile n'est plus affichée à l'envers.</li>
+    </ul>
+    <div class="modal-actions"><button type="button" class="btn btn-primary" data-go>Recharger</button>
+    <button type="button" class="btn btn-secondary" data-later>Plus tard</button></div></div></div>`,
+};
+
+// Matchs et pronos fictifs.
+const games = [
+  ['Ven. 20:45', ['PSG', 'Paris SG', '#1D2B5C', '#fff'], ['OM', 'Marseille', '#2BA7DF', '#062235'], 2, 1],
+  ['Sam. 17:00', ['OL', 'Lyon', '#D7263D', '#fff'], ['LIL', 'Lille', '#8E1027', '#fff'], 1, 1],
+  ['Sam. 21:05', ['ASM', 'Monaco', '#C8102E', '#fff'], ['REN', 'Rennes', '#1B1B1B', '#fff'], '', ''],
+  ['Dim. 15:00', ['NIC', 'Nice', '#1A1A1A', '#fff'], ['LEN', 'Lens', '#E2B100', '#231A00'], '', ''],
+];
+const crest = ([code, , c, t]) => `<span class="crest-sm crest-tile" style="--c:${c};--t:${t}">${code}</span>`;
+const pill = v => `<div class="score-pill${v === '' ? '' : ' filled'}">${v === '' ? '–' : v}</div>`;
+const card = ([when, h, a, x, y]) => `<div class="match-card"><div class="match-kickoff">${when}</div><div class="match-top">
+  <div class="team">${crest(h)}<span class="team-name">${h[1]}</span></div>
+  <div class="score-mid">${pill(x)}<span class="score-colon" aria-hidden="true">:</span>${pill(y)}</div>
+  <div class="team right"><span class="team-name">${a[1]}</span>${crest(a)}</div></div>
+  <div class="match-bottom open">${x === '' ? 'à toi de jouer' : 'enregistré ✓'}</div></div>`;
+const ic = (d, s = 22, w = 1.8) => `<svg class="nav-icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const nav = [
+  ['Matchs', '<circle cx="12" cy="12" r="9"/><path d="M12 8l3.8 2.8-1.45 4.4h-4.7L8.2 10.8zM12 8V3M15.8 10.8l4.8-1.5M14.35 15.2l2.95 4.1M9.65 15.2L6.7 19.3M8.2 10.8L3.4 9.3"/>'],
+  ['Ligues', '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3.2 3M17 6h3v1a3 3 0 0 1-3.2 3M12 14v3M8 20h8M9.5 17h5v3h-5z"/>'],
+  ['Classement', '<path d="M9 20V9h6v11M3 20v-7h6M15 15h6v5M2 20h20"/><path d="M12 3v3"/>'],
+  ['Chat', '<path d="M4 5h16v11H9l-5 4z"/>'],
+  ['Actus', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>'],
+  ['Profil', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'],
+];
+
+function screenHtml(withNotice) {
+  const notice = withNotice ? notices[vue] : '';
+  return `<div class="app-shell"><div class="app-top"><div class="header">
+      <div class="header-left"><div class="header-brand"><h1 class="title"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday" class="header-wordmark" width="98" height="19"></h1><span class="group-tag">Les copains</span></div></div>
+      <div class="header-right"><span class="header-round-btn">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 20, 2)}</span><span class="header-round-btn">${ic('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', 20, 2)}</span></div>
+    </div>${vue === 'strip' ? notice : ''}</div>
+    <main id="screen-content"><div class="section-card matchday-section"><div class="section-head"><div class="jn-wrap"><p class="jn-kicker"><span class="league-dot" style="--league:#2D8B57"></span>Ligue 1</p><div class="jn">Journée 17</div></div></div>${games.map(card).join('')}</div></main></div>
+    <nav class="bottom-nav" aria-label="Navigation principale">${nav.map(([l, d], i) => `<div class="nav-item${i ? '' : ' active'}"><div>${ic(d)}</div><span class="nav-label">${l}</span></div>`).join('')}</nav>
+    ${vue === 'strip' ? '' : notice}`;
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let run = 0;
+function show(withNotice) { run++; document.body.innerHTML = screenHtml(withNotice); }
+
+async function reload(btn) {
+  const mine = ++run;
+  const label = btn.querySelector('b') ?? btn;
+  btn.disabled = true;
+  label.textContent = 'Chargement…';
+  await wait(600);
+  if (mine !== run) return;
+  document.body.innerHTML = '<div class="splash"><img src="../public/icons/matchday-logo-dark.svg" alt="Matchday"></div>';
+  await wait(900);
+  if (mine !== run) return;
+  show(false);
+  document.body.insertAdjacentHTML('beforeend', '<div class="toast toast-success show" role="status">Matchday est à jour</div>');
+  const toast = document.querySelector('.toast');
+  await wait(2800);
+  toast.classList.remove('show');
+}
+
+function startApp() {
+  document.body.className = '';
+  show(true);
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) reload(go);
+    else if (e.target.closest('[data-later]')) { run++; document.querySelector('[data-notice]').remove(); }
+  });
+  addEventListener('message', ({ data }) => {
+    if (data?.theme) document.documentElement.dataset.theme = data.theme;
+    if (data?.reset) show(true);
+  });
+}
+
+function startBoard() {
+  const frames = [...document.querySelectorAll('iframe')];
+  const send = data => frames.forEach(f => f.contentWindow.postMessage(data, '*'));
+  const box = document.querySelector('.pc-frame');
+  new ResizeObserver(() => {
+    const k = box.clientWidth / 1440;
+    box.firstElementChild.style.transform = `scale(${k})`;
+    box.style.height = `${810 * k}px`;
+  }).observe(box);
+  document.querySelector('[data-reset]').onclick = () => send({ reset: true });
+  document.querySelector('[data-theme-switch]').onclick = ({ currentTarget: b }) => {
+    const dark = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', dark);
+    send({ theme: dark ? 'dark' : 'light' });
+  };
+}
+
+if (vue) startApp(); else startBoard();
+</script>
+</body>
+</html>

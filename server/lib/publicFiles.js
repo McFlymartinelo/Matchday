@@ -31,11 +31,25 @@ export function versionedHtml(html, version) {
   return html.replace(/(src|href)="\/(js|css)\//g, `$1="/v/${version}/$2/`);
 }
 
+/** Nouveautés à annoncer, la plus récente en premier ([] si le fichier manque). */
+function readReleases(publicDir) {
+  try {
+    return JSON.parse(readFileSync(join(publicDir, 'whats-new.json'), 'utf8'));
+  } catch (err) {
+    if (err.code !== 'ENOENT') console.error('whats-new.json illisible :', err.message);
+    return [];
+  }
+}
+
 export function publicFiles(publicDir, { production = process.env.NODE_ENV === 'production' } = {}) {
   const router = express.Router();
   const readPage = () => {
     const version = assetVersion(publicDir);
-    return { version, html: versionedHtml(readFileSync(join(publicDir, 'index.html'), 'utf8'), version) };
+    return {
+      version,
+      html: versionedHtml(readFileSync(join(publicDir, 'index.html'), 'utf8'), version),
+      releases: readReleases(publicDir),
+    };
   };
   // En production les fichiers ne bougent pas ; en développement on relit à chaque page.
   const fixed = production ? readPage() : null;
@@ -59,6 +73,13 @@ export function publicFiles(publicDir, { production = process.env.NODE_ENV === '
       res.setHeader('Cache-Control', 'no-store');
       res.status(404).end();
     });
+  });
+
+  // Une page ouverte compare cette version à la sienne pour proposer de recharger.
+  router.get('/version.json', (_req, res) => {
+    const { version, releases } = fixed ?? readPage();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ version, releases });
   });
 
   router.get('/manifest.json', (_req, res) => {

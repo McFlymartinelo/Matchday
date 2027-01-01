@@ -60,6 +60,18 @@ describe('adresses versionnées du JS et du CSS', () => {
     } finally { delete process.env.PREPROD; }
   });
 
+  it('donne la version en ligne et ses nouveautés, sans cache', async () => {
+    const empty = await get('/version.json');
+    assert.equal(empty.cache, 'no-store');
+    assert.deepEqual(JSON.parse(empty.body), { version, releases: [] });
+    const releases = [{ id: 'a', items: [{ title: 'T', text: 'D' }] }];
+    writeFileSync(join(dir, 'whats-new.json'), JSON.stringify(releases));
+    const dev = await start({ production: false });
+    const body = await (await fetch(`http://127.0.0.1:${dev.address().port}/version.json`)).json();
+    dev.close();
+    assert.deepEqual(body, { version, releases });
+  });
+
   it('modifier un fichier change l\'adresse', async () => {
     writeFileSync(join(dir, 'css/a.css'), 'a{color:red}');
     assert.notEqual(assetVersion(dir), version);

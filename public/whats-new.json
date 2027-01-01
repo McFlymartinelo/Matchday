@@ -1,0 +1,11 @@
+[
+  {
+    "id": "2027-01-01",
+    "items": [
+      { "title": "Pronos du groupe en direct", "text": "Déplie la tuile d'un match en cours pour voir qui marque des points." },
+      { "title": "Matchs joués", "text": "Le classement en direct des ligues affiche le nombre de matchs joués." },
+      { "title": "Compos", "text": "L'équipe à domicile n'est plus affichée à l'envers." },
+      { "title": "Nouvelles versions", "text": "L'app te prévient et attend ton accord avant de se recharger." }
+    ]
+  }
+]

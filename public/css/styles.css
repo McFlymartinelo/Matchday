@@ -4942,3 +4942,42 @@ button.xi-man:hover { color: var(--on-nuit); }
 @media (prefers-reduced-motion: reduce) {
   .desk-half .desk-crest, .desk-thumb .desk-crest, .desk-rail i { transition: none; }
 }
+
+/* ==================== Nouvelle version ==================== */
+.upd-bar {
+  position: fixed; z-index: 99; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0;
+  width: min(calc(100% - 24px), 406px); margin: 0 auto;
+  display: flex; align-items: center; gap: 4px; padding: 8px 4px 8px 16px;
+  background: var(--brand-nuit); color: var(--on-nuit); border: 1px solid var(--brand-nuit-3); border-radius: 14px;
+  box-shadow: 0 12px 30px -8px rgba(11, 21, 36, .45);
+  animation: updUp .3s cubic-bezier(.2, .8, .2, 1);
+}
+.upd-text {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: inherit;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: var(--font-text); text-align: left;
+}
+button.upd-text { cursor: pointer; }
+.upd-text strong { font-size: 14px; font-weight: 700; }
+.upd-text span { font-size: 12.5px; color: var(--on-nuit-soft); }
+button.upd-text span { color: var(--on-nuit); text-decoration: underline; text-underline-offset: 3px; }
+button.upd-text:hover span { color: var(--accent); }
+.upd-go { width: auto; min-height: 44px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+.upd-x { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--on-nuit-soft); cursor: pointer; }
+.upd-x:hover { color: var(--on-nuit); }
+.upd-bar button:focus-visible { outline: 2px solid var(--on-nuit); outline-offset: -2px; }
+/* La barre ne doit pas cacher le bas de la page (saisie du chat, dernier match). */
+body:has(> .upd-bar) .app-shell { padding-bottom: 172px; }
+.upd-sheet { display: flex; flex-direction: column; max-height: min(640px, calc(100vh - 24px)); max-height: min(640px, calc(100dvh - 24px)); }
+.upd-sheet .modal-head { margin-bottom: 10px; }
+.upd-sheet h2 { font-family: var(--font-display); font-stretch: var(--font-display-stretch); font-size: 28px; font-weight: 800; line-height: 1.05; }
+.upd-sheet .modal-close { width: 44px; height: 44px; }
+.upd-news { list-style: none; margin: 0 0 16px; overflow-y: auto; }
+.upd-news li { padding: 11px 0; border-top: 1px solid var(--border-soft); font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
+.upd-news strong { display: block; font-size: 15px; color: var(--ink); }
+.upd-sheet .btn { flex: none; }
+@keyframes updUp { from { opacity: 0; transform: translateY(16px); } }
+@media (min-width: 600px) and (min-device-width: 580px) and (min-device-height: 580px) {
+  .upd-bar { left: auto; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: 380px; }
+  body:has(> .upd-bar) .app-shell { padding-bottom: 110px; }
+}
+@media (prefers-reduced-motion: reduce) { .upd-bar, .upd-sheet { animation: none; } }

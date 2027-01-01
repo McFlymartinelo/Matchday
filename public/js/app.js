@@ -9,9 +9,10 @@ import { startLiveWatch } from './liveWatch.js';
 import { renderSeasonXi } from './seasonXi.js';
 import { renderNews } from './newsPage.js';
 import { renderStandingsScreen, compPillsHtml } from './standingsUi.js';
-import { renderMatches, resetMatchesUi, configurePages, mountNextMatch, closeDesk } from './matchesUi.js';
+import { renderMatches, resetMatchesUi, configurePages, mountNextMatch, closeDesk, hasUnsavedPredictions } from './matchesUi.js';
 import { syncPushIfEnabled, notificationsEnabled, openNotificationPanel, parseNavFromPayload, stashNotificationDeepLinkFromUrl, consumePendingNav, registerPushHandlers, NOTIF_SCREENS, navigateToMatchDeepLink } from './notifications.js';
 import { startBackNav } from './backNav.js';
+import { startAppUpdate } from './appUpdate.js';
 import { isDesktop, isTablet } from './layout.js';
 import { footballPagesDepth, goBack as closeTopFootballPage, openMatchPage, openSearchPage } from './footballPages.js';
 import { startMatchReminders, stopMatchReminders, handlePushPayload } from './reminders.js';
@@ -819,6 +820,8 @@ startBackNav({
   confirmExit: !isIos && window.matchMedia('(display-mode: standalone)').matches,
   onExitAttempt: () => showToast('Encore un retour pour quitter'),
 });
+
+startAppUpdate({ isLoggedIn: auth.isLoggedIn(), hasUnsaved: hasUnsavedPredictions });
 
 registerPushHandlers({
   onNav: openMatchFromNotif,

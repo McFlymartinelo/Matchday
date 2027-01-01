@@ -78,6 +78,11 @@ const LIVE_STATUSES = new Set(['live', 'inprogress', 'halftime', 'extra_time', '
 const FINISHED_STATUSES = new Set(['finished', 'FT', 'ended']);
 const LOCKED_STATUSES = new Set([...LIVE_STATUSES, ...FINISHED_STATUSES]);
 
+/** Un prono saisi n'est pas encore arrivé au serveur. */
+export function hasUnsavedPredictions() {
+  return pendingPredictions.size > 0 || autoSaveTimers.size > 0;
+}
+
 export function resetMatchesUi() {
   pendingPredictions.clear();
   standingsCache.clear();
@@ -1124,7 +1129,7 @@ function needsLivePolling(el) {
 }
 
 function canRerenderMatches(el) {
-  if (pendingPredictions.size > 0 || autoSaveTimers.size > 0) return false;
+  if (hasUnsavedPredictions()) return false;
   if (el.querySelector('.pronos-panel, .team-clickable.is-open')) return false;
   const active = document.activeElement;
   if (active && el.contains(active) && active.matches?.('input, textarea, select')) return false;

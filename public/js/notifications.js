@@ -109,17 +109,7 @@ function handleServiceWorkerMessage(event) {
 }
 
 if ('serviceWorker' in navigator) {
-  const hadSwController = !!navigator.serviceWorker.controller;
-  let swReloading = false;
-
-  // Quand une nouvelle version du SW prend le contrôle (déploiement), on
-  // recharge une fois pour charger le nouvel index.html + les nouveaux assets (servis en no-cache).
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadSwController || swReloading) return;
-    swReloading = true;
-    window.location.reload();
-  });
-
+  // Un nouveau service worker ne recharge pas la page : c'est le joueur qui choisit (appUpdate.js).
   navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
   navigator.serviceWorker.register(SW_URL, SW_REGISTER_OPTS)
     .then(reg => reg.update().catch(() => {}))
