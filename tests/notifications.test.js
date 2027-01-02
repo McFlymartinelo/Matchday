@@ -1,6 +1,6 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrate, run, get, closeDb } from '../server/db/connection.js';
+import { migrate, run, get, all, closeDb } from '../server/db/connection.js';
 import {
   seedTestReminderMatch,
   findPendingReminderTargets,
@@ -10,6 +10,7 @@ import {
   sendPredictionReminders,
   getNotificationPreferences,
   setNotificationPreferences,
+  setGroupReminders,
   findUpcomingReminders,
   buildReminderPayload,
   buildMorningReminderPayload,
@@ -310,5 +311,84 @@ describe('notifications — préférences et textes', () => {
     });
     assert.equal(morning.title, '3 pronos à faire');
     assert.match(morning.body, /^Premier à \d{2}:\d{2} : Lens – Lille\. Les potes$/);
+  });
+});
+
+describe('notifications — groupes à notifier', () => {
+  const EVENT_ID = -888005;
+  let userId;
+  let groupId;
+  let otherGroupId;
+
+  before(async () => {
+    await migrate();
+    await cleanupTestReminderMatch(EVENT_ID);
+    ({ user_id: userId, group_id: groupId } = await get('SELECT user_id, group_id FROM group_members LIMIT 1'));
+    const other = await run(
+      "INSERT INTO groups (name, invite_code, admin_id) VALUES ('Autre groupe', 'TEST02', ?)",
+      [userId]
+    );
+    otherGroupId = Number(other.lastInsertRowid);
+    await run('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)', [otherGroupId, userId]);
+    await run('INSERT INTO group_competitions (group_id, competition_id) SELECT ?, id FROM competitions', [otherGroupId]);
+    await setNotificationPreferences(userId, { morning: true, before: true });
+  });
+
+  after(async () => {
+    await cleanupTestReminderMatch(EVENT_ID);
+    await run('DELETE FROM group_competitions WHERE group_id = ?', [otherGroupId]);
+    await run('DELETE FROM group_members WHERE group_id = ?', [otherGroupId]);
+    await run('DELETE FROM groups WHERE id = ?', [otherGroupId]);
+  });
+
+  it('active tous les groupes par défaut', async () => {
+    const { groups } = await getNotificationPreferences(userId);
+    assert.deepEqual(groups, [
+      { id: otherGroupId, name: 'Autre groupe', enabled: true },
+      { id: groupId, name: 'Groupe test', enabled: true },
+    ]);
+  });
+
+  it('ne rappelle plus rien pour un groupe coupé, mais continue pour les autres', async () => {
+    const seeded = await seedTestReminderMatch({ userId, groupId, minutes: 60, bsdEventId: EVENT_ID });
+    const hour = async () => (await findPendingReminderTargets({
+      userId, matchId: seeded.matchId, minutes: 60, windowMinutes: 10,
+    })).map(t => t.group_id).sort((a, b) => a - b);
+    const morning = async () => (await findMorningReminderTargets({
+      userId, skipDedup: true, day: getParisCalendarDay(new Date(seeded.kickoff)),
+    })).filter(t => t.match_ids.includes(seeded.matchId)).map(t => t.group_id).sort((a, b) => a - b);
+
+    assert.deepEqual(await hour(), [groupId, otherGroupId]);
+    assert.deepEqual(await morning(), [groupId, otherGroupId]);
+
+    await setGroupReminders(userId, groupId, false);
+    assert.deepEqual(await hour(), [otherGroupId]);
+    assert.deepEqual(await morning(), [otherGroupId]);
+
+    await setGroupReminders(userId, groupId, true);
+    assert.deepEqual(await hour(), [groupId, otherGroupId]);
+  });
+
+  it('n\'annonce aucun prochain rappel pour un groupe coupé', async () => {
+    await seedTestReminderMatch({ userId, groupId, minutes: 180, bsdEventId: EVENT_ID });
+    await setGroupReminders(userId, groupId, false);
+    assert.deepEqual(await findUpcomingReminders(userId, groupId), []);
+    assert.ok((await findUpcomingReminders(userId, otherGroupId)).length > 0);
+    await setGroupReminders(userId, groupId, true);
+  });
+
+  it('ne touche ni aux autres joueurs, ni aux groupes dont on n\'est pas membre', async () => {
+    const other = await run("INSERT INTO users (username, password_hash, display_name) VALUES ('autre-joueur', 'x', 'Autre')");
+    const otherUserId = Number(other.lastInsertRowid);
+    await run('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)', [groupId, otherUserId]);
+
+    assert.equal(await setGroupReminders(userId, groupId, false), true);
+    assert.equal((await getNotificationPreferences(otherUserId)).groups[0].enabled, true);
+    assert.equal(await setGroupReminders(otherUserId, otherGroupId, false), false);
+    assert.equal((await all('SELECT 1 FROM group_members WHERE group_id = ?', [otherGroupId])).length, 1);
+
+    await setGroupReminders(userId, groupId, true);
+    await run('DELETE FROM group_members WHERE user_id = ?', [otherUserId]);
+    await run('DELETE FROM users WHERE id = ?', [otherUserId]);
   });
 });

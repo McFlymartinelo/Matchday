@@ -70,7 +70,7 @@ export async function findPendingReminderTargets(options = {}) {
     JOIN competitions c ON c.id = m.competition_id
     JOIN group_competitions gc ON gc.competition_id = m.competition_id
     JOIN groups g ON g.id = gc.group_id
-    JOIN group_members gm ON gm.group_id = g.id
+    JOIN group_members gm ON gm.group_id = g.id AND COALESCE(gm.notify_reminders, 1) = 1
     LEFT JOIN predictions p ON p.match_id = m.id AND p.user_id = gm.user_id AND p.group_id = g.id
     JOIN users u ON u.id = gm.user_id AND COALESCE(u.notify_before, 1) = 1
     LEFT JOIN notification_log nl ON nl.user_id = gm.user_id AND nl.match_id = m.id AND nl.type = 'prono_reminder'
@@ -307,7 +307,7 @@ export async function findMorningReminderTargets(options = {}) {
     JOIN competitions c ON c.id = m.competition_id
     JOIN group_competitions gc ON gc.competition_id = m.competition_id
     JOIN groups g ON g.id = gc.group_id
-    JOIN group_members gm ON gm.group_id = g.id
+    JOIN group_members gm ON gm.group_id = g.id AND COALESCE(gm.notify_reminders, 1) = 1
     JOIN users u ON u.id = gm.user_id AND COALESCE(u.notify_morning, 1) = 1
     LEFT JOIN predictions p ON p.match_id = m.id AND p.user_id = gm.user_id AND p.group_id = g.id
     WHERE m.status IN ('scheduled', 'notstarted')
@@ -528,11 +528,29 @@ export async function getNotificationPreferences(userId) {
     'SELECT notify_morning, notify_before, notify_live_events FROM users WHERE id = ?',
     [userId]
   );
+  const groups = await all(
+    `SELECT g.id, g.name, gm.notify_reminders
+     FROM group_members gm
+     JOIN groups g ON g.id = gm.group_id
+     WHERE gm.user_id = ?
+     ORDER BY g.name`,
+    [userId]
+  );
   return {
     morning: Number(row?.notify_morning ?? 1) !== 0,
     before: Number(row?.notify_before ?? 1) !== 0,
     liveEvents: parseLiveEventList(row?.notify_live_events),
+    groups: groups.map(g => ({ id: Number(g.id), name: g.name, enabled: Number(g.notify_reminders ?? 1) !== 0 })),
   };
+}
+
+/** Active ou coupe les rappels de pronos d'un groupe. Renvoie false si le joueur n'en est pas membre. */
+export async function setGroupReminders(userId, groupId, enabled) {
+  const res = await run(
+    'UPDATE group_members SET notify_reminders = ? WHERE user_id = ? AND group_id = ?',
+    [enabled ? 1 : 0, userId, groupId]
+  );
+  return Number(res.rowsAffected ?? res.changes ?? 0) > 0;
 }
 
 /** Liste d'événements live valide (sous-ensemble de LIVE_EVENT_TYPES), sinon null. */
@@ -548,6 +566,7 @@ export async function setNotificationPreferences(userId, prefs = {}) {
     morning: typeof prefs.morning === 'boolean' ? prefs.morning : current.morning,
     before: typeof prefs.before === 'boolean' ? prefs.before : current.before,
     liveEvents: liveEvents ?? current.liveEvents,
+    groups: current.groups,
   };
   await run(
     `UPDATE users SET notify_morning = ?, notify_before = ?, notify_live_events = ?
@@ -574,6 +593,7 @@ export async function findUpcomingReminders(userId, groupId, options = {}) {
   const morningHour = Number(process.env.NOTIFICATION_MORNING_HOUR ?? 8);
   const morningOn = process.env.NOTIFICATION_MORNING_ENABLED !== 'false';
   const prefs = await getNotificationPreferences(userId);
+  if (prefs.groups.some(g => g.id === Number(groupId) && !g.enabled)) return [];
   const now = options.now ?? new Date();
 
   const rows = await all(

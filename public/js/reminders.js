@@ -67,10 +67,11 @@ export function alertForMatch(match, onGo) {
 export async function checkMatchReminders(state, onGo) {
   if (!state.group?.id || !notificationsEnabled()) return [];
 
-  // Respecte le choix « 1 h avant le match » de la feuille Rappels.
+  // Respecte les choix « 1 h avant le match » et « Groupes à notifier ».
   try {
     const prefs = await api('/notifications/preferences');
     if (prefs.before === false) return [];
+    if (prefs.groups?.some(g => g.id === Number(state.group.id) && !g.enabled)) return [];
   } catch { /* par défaut : actif */ }
 
   const list = await matches.list(state.group.id);

@@ -13,6 +13,7 @@ import {
   removeAndroidDevice,
   getNotificationPreferences,
   setNotificationPreferences,
+  setGroupReminders,
   findUpcomingReminders,
   resolveUserGroupId,
   normalizeLiveEvents,
@@ -130,6 +131,19 @@ router.put('/preferences', authRequired, async (req, res) => {
     return res.status(400).json({ error: 'Préférences invalides' });
   }
   res.json(await setNotificationPreferences(req.user.id, { morning, before, liveEvents }));
+});
+
+/** Active ou coupe les rappels de pronos d'un groupe du joueur. */
+router.put('/groups/:groupId', authRequired, async (req, res) => {
+  const groupId = Number(req.params.groupId);
+  const enabled = req.body?.enabled;
+  if (!Number.isSafeInteger(groupId) || groupId <= 0 || typeof enabled !== 'boolean') {
+    return res.status(400).json({ error: 'Requête invalide' });
+  }
+  if (!await setGroupReminders(req.user.id, groupId, enabled)) {
+    return res.status(403).json({ error: 'Groupe inaccessible' });
+  }
+  res.json(await getNotificationPreferences(req.user.id));
 });
 
 /** Matchs suivis en direct (à venir sur 7 jours ou en cours). */

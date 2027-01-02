@@ -2956,6 +2956,9 @@ html[data-theme="dark"] .rem-pill.is-on { background: #173326; color: #7FD6A6; }
 .rem-toggle-text { flex: 1; min-width: 0; }
 .rem-toggle-label { font-size: 15px; font-weight: 700; }
 .rem-toggle-hint { font-size: 13px; color: var(--ink-soft); }
+.rem-group-row { min-height: 56px; }
+.rem-group-row .rem-toggle-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rem-group-row.is-off .rem-toggle-label { color: var(--ink-soft); }
 .rem-switch {
   width: 52px; height: 32px; border-radius: 16px; border: 0; padding: 3px; flex-shrink: 0;
   background: #C9CED6; cursor: pointer; display: flex; justify-content: flex-start;

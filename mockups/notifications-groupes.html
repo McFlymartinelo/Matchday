@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matchday — Maquette groupes à notifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,600..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../public/css/styles.css">
+  <style>
+    /* ---------- Plateau de présentation ---------- */
+    body.board { display: block; max-width: none; height: auto; min-height: 100vh; margin: 0; padding: 28px 20px 48px; overflow: auto; background: #0B1524; color: #EEF2F7; font-family: var(--font-text); }
+    .board-head { max-width: 860px; margin: 0 auto 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .board-head h1 { margin: 0; font-family: var(--font-display); font-size: 24px; }
+    .board-theme { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2A3850; background: #16233A; color: #EEF2F7; font: 700 13px var(--font-text); cursor: pointer; }
+    .board-versions { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 32px; align-items: start; }
+    .board-version h2 { margin: 0 0 4px; font-size: 16px; }
+    .board-version > p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: #A9B6C9; min-height: 41px; }
+    .board .rem-sheet { position: static; width: 100%; max-width: none; max-height: none; margin: 0; color: var(--ink); animation: none; }
+
+    /* ---------- Nouveau : groupes à notifier ---------- */
+    .rem-group-row { min-height: 56px; }
+    .rem-group-row .rem-toggle-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rem-group-row.is-off .rem-toggle-label { color: var(--ink-soft); }
+    .rem-group-split { padding: 12px 0; }
+    .rem-group-split + .rem-group-split { border-top: 1px solid var(--border-soft); }
+    .rem-group-split .rem-toggle-label { margin-bottom: 8px; }
+    .rem-group-split .rem-chips { margin: 0; }
+  </style>
+</head>
+<body class="board">
+  <header class="board-head">
+    <h1>Groupes à notifier</h1>
+    <button type="button" class="board-theme" id="theme">Voir en sombre</button>
+  </header>
+  <main class="board-versions">
+    <section class="board-version">
+      <h2>1. Un bouton par groupe (conseillée)</h2>
+      <p>Coupe Les Potes pour voir la liste des prochains rappels changer.</p>
+      <div class="modal-sheet rem-sheet" data-version="1"></div>
+    </section>
+    <section class="board-version">
+      <h2>2. Matin et 1 h avant séparés</h2>
+      <p>Chaque groupe a ses deux réglages. Plus précis, mais plus long.</p>
+      <div class="modal-sheet rem-sheet" data-version="2"></div>
+    </section>
+  </main>
+
+  <script>
+    // Données d'exemple : « Les Potes » est le groupe ouvert dans l'app.
+    const GROUPS = ['Les Potes', 'Bureau', 'La Famille'];
+    const KINDS = [['morning', 'Le matin'], ['before', '1 h avant']];
+    const REMINDERS = [
+      { kind: 'morning', time: '08:00', day: 'demain', title: '3 matchs à pronostiquer', detail: 'Premier à 17:00' },
+      { kind: 'before', time: '20:00', day: 'demain', title: 'Paris SG – Marseille', detail: 'Coup d’envoi 21:00 · Ligue 1' },
+    ];
+
+    const toggle = (attrs, label, hint, on, cls = '') => `<div class="rem-toggle-row ${cls}">
+      <div class="rem-toggle-text"><div class="rem-toggle-label">${label}</div>${hint ? `<div class="rem-toggle-hint">${hint}</div>` : ''}</div>
+      <button type="button" class="rem-switch" role="switch" aria-checked="${on}" aria-label="${label}" ${attrs}><span></span></button>
+    </div>`;
+
+    function mount(sheet) {
+      const split = sheet.dataset.version === '2';
+      const all = { morning: true, before: true };
+      const groups = GROUPS.map((name, i) => ({ name, morning: i !== 1, before: split || i !== 1 }));
+
+      function groupsHtml() {
+        if (!split) {
+          return groups.map((g, i) => toggle(`data-group="${i}"`, g.name, '', g.morning, `rem-group-row${g.morning ? '' : ' is-off'}`)).join('');
+        }
+        return groups.map((g, i) => `<div class="rem-group-split">
+          <div class="rem-toggle-label">${g.name}</div>
+          <div class="rem-chips" role="group" aria-label="Rappels pour ${g.name}">
+            ${KINDS.map(([key, label]) => `<button type="button" class="rem-chip${g[key] ? ' is-on' : ''}" aria-pressed="${g[key]}" data-group="${i}" data-kind="${key}">${label}</button>`).join('')}
+          </div>
+        </div>`).join('');
+      }
+
+      function upcomingHtml() {
+        const open = groups[0];
+        if (!open.morning && !open.before) return `<div class="rem-empty">Les rappels de ${open.name} sont coupés.</div>`;
+        const list = REMINDERS.filter(r => all[r.kind] && open[r.kind]);
+        if (!list.length) return '<div class="rem-empty">Aucun rappel prévu.</div>';
+        return list.map(r => `<div class="rem-upcoming-row">
+          <span class="rem-when"><b>${r.time}</b><small>${r.day}</small></span>
+          <span class="rem-what"><b>${r.title}</b><small>${r.detail}</small></span>
+        </div>`).join('');
+      }
+
+      function paint() {
+        sheet.innerHTML = `<div class="modal-head">
+            <div class="jn">Notifications <span class="rem-pill is-on">Activées</span></div>
+            <button type="button" class="modal-close" aria-label="Fermer">✕</button>
+          </div>
+          <div class="rem-section-label">Rappels pour pronostiquer</div>
+          <div class="rem-toggles">
+            ${toggle('data-all="morning"', 'Le matin', 'Les matchs du jour à pronostiquer', all.morning)}
+            ${toggle('data-all="before"', '1 h avant le match', 'Seulement si tu n’as pas encore pronostiqué', all.before)}
+          </div>
+          <div class="rem-section-label">Groupes à notifier</div>
+          <p class="rem-hint">Les alertes pendant les matchs dépendent de tes équipes, pas de ce choix.</p>
+          <div class="rem-toggles">${groupsHtml()}</div>
+          <div class="rem-section-label">Prochains rappels · ${GROUPS[0]}</div>
+          <div class="rem-upcoming">${upcomingHtml()}</div>`;
+      }
+
+      sheet.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-all], [data-group]');
+        if (!btn) return;
+        const { all: kind, group, kind: groupKind } = btn.dataset;
+        if (kind) all[kind] = !all[kind];
+        else if (groupKind) groups[group][groupKind] = !groups[group][groupKind];
+        else groups[group].morning = groups[group].before = !groups[group].morning;
+        const selector = kind ? `[data-all="${kind}"]` : `[data-group="${group}"]${groupKind ? `[data-kind="${groupKind}"]` : ''}`;
+        paint();
+        sheet.querySelector(selector).focus();
+      });
+      paint();
+    }
+
+    document.querySelectorAll('[data-version]').forEach(mount);
+    document.getElementById('theme').onclick = (e) => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      e.target.textContent = dark ? 'Voir en clair' : 'Voir en sombre';
+    };
+  </script>
+</body>
+</html>

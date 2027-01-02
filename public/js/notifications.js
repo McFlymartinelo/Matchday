@@ -562,6 +562,7 @@ export function setupPushMessageListener(onPush, onNav) {
 const notifPrefsApi = {
   get: () => api('/notifications/preferences'),
   save: (body) => api('/notifications/preferences', { method: 'PUT', body: JSON.stringify(body) }),
+  setGroup: (groupId, enabled) => api(`/notifications/groups/${groupId}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
   upcoming: (groupId) => api(`/notifications/upcoming?groupId=${encodeURIComponent(groupId)}`),
   follows: () => api('/notifications/follows'),
   unfollow: (matchId) => api(`/notifications/follows/${matchId}`, { method: 'PUT', body: JSON.stringify({ followed: false }) }),
@@ -727,6 +728,26 @@ function toggleHtml(id, label, hint, on) {
   </div>`;
 }
 
+/** « Groupes à notifier » : inutile avec un seul groupe, sauf pour le réactiver. */
+function groupsSectionHtml(groups) {
+  if (groups.length < 2 && groups.every(g => g.enabled)) return '';
+  return `<div class="rem-section-label">Groupes à notifier</div>
+    <p class="rem-hint">Les alertes pendant les matchs dépendent de tes équipes, pas de ce choix.</p>
+    <div class="rem-toggles">
+      ${groups.map(g => `<div class="rem-toggle-row rem-group-row${g.enabled ? '' : ' is-off'}">
+        <div class="rem-toggle-text"><div class="rem-toggle-label" id="rem-group-${g.id}-label">${escapeText(g.name)}</div></div>
+        <button type="button" class="rem-switch" role="switch" id="rem-group-${g.id}" data-group-reminders="${g.id}" aria-checked="${g.enabled}" aria-labelledby="rem-group-${g.id}-label"><span></span></button>
+      </div>`).join('')}
+    </div>`;
+}
+
+/** Pourquoi la liste des prochains rappels est vide. */
+function noUpcomingText(active, mutedGroup) {
+  if (!active) return 'Aucun rappel : les deux sont en pause.';
+  if (mutedGroup) return `Les rappels de ${escapeText(mutedGroup.name)} sont coupés.`;
+  return 'Aucun rappel prévu : tout est pronostiqué pour les prochains jours.';
+}
+
 export function closeNotificationPanel() {
   document.getElementById('notif-panel')?.remove();
 }
@@ -854,6 +875,8 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFoll
     if (!document.body.contains(overlay)) return;
 
     const active = !kind && (prefs.morning || prefs.before);
+    const groups = prefs.groups ?? [];
+    const openGroup = groups.find(g => g.id === Number(groupId));
     const pill = kind
       ? '<span class="rem-pill is-off">Désactivées</span>'
       : `<span class="rem-pill is-on">Activées</span>`;
@@ -866,7 +889,8 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFoll
           ${toggleHtml('rem-morning', 'Le matin', 'Les matchs du jour à pronostiquer', prefs.morning)}
           ${toggleHtml('rem-before', '1 h avant le match', 'Seulement si tu n’as pas encore pronostiqué', prefs.before)}
         </div>
-        <div class="rem-section-label">Prochains rappels</div>
+        ${groupsSectionHtml(groups)}
+        <div class="rem-section-label">Prochains rappels${groups.length > 1 && openGroup ? ` · ${escapeText(openGroup.name)}` : ''}</div>
         <div class="rem-upcoming">
           ${upcoming.length
             ? upcoming.map(u => {
@@ -876,7 +900,7 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFoll
                 <span class="rem-what"><b>${escapeText(u.title)}</b><small>${escapeText(u.detail)}</small></span>
               </div>`;
             }).join('')
-            : `<div class="rem-empty">${active ? 'Aucun rappel prévu : tout est pronostiqué pour les prochains jours.' : 'Aucun rappel : les deux sont en pause.'}</div>`}
+            : `<div class="rem-empty">${noUpcomingText(active, openGroup?.enabled === false ? openGroup : null)}</div>`}
         </div>
         ${liveSectionHtml(prefs, follows, teams)}
         <div class="rem-actions">
@@ -947,6 +971,23 @@ export function openNotificationPanel(_anchorEl, { onEnabled, onDisabled, onFoll
     });
 
     bindTeamPicker(teams);
+
+    body.querySelectorAll('[data-group-reminders]').forEach((sw) => {
+      sw.onclick = async () => {
+        const next = sw.getAttribute('aria-checked') !== 'true';
+        sw.disabled = true;
+        sw.setAttribute('aria-checked', String(next));
+        try {
+          await notifPrefsApi.setGroup(Number(sw.dataset.groupReminders), next);
+          await paint();
+          body.querySelector(`#${sw.id}`)?.focus();
+        } catch (err) {
+          sw.disabled = false;
+          sw.setAttribute('aria-checked', String(!next));
+          showToast(err.message || 'Réglage non enregistré');
+        }
+      };
+    });
 
     for (const key of ['morning', 'before']) {
       const sw = body.querySelector(`#rem-${key}`);

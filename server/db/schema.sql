@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS group_members (
   group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users(id),
   joined_at TEXT DEFAULT (datetime('now')),
+  notify_reminders INTEGER DEFAULT 1,
   PRIMARY KEY (group_id, user_id)
 );
 

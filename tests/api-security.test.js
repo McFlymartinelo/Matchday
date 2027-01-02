@@ -280,6 +280,23 @@ describe('API — membership, pronos verrouillés, reset public', () => {
     assert.equal((await jsonFetch(base, path, { method: 'PUT', token, body: { off: 'tout' } })).status, 400);
   });
 
+  it('règle les rappels d’un groupe, réservé à ses membres', async () => {
+    const path = `/api/notifications/groups/${groupId}`;
+    const token = await login('alice_api');
+    const put = (body, as = token) => jsonFetch(base, path, { method: 'PUT', token: as, body });
+
+    assert.equal((await put({ enabled: 'non' })).status, 400);
+    assert.equal((await put({ enabled: false }, await login('bob_api'))).status, 403);
+
+    const saved = await put({ enabled: false });
+    assert.equal(saved.status, 200);
+    assert.equal(saved.data.groups.find(g => g.id === groupId).enabled, false);
+
+    const prefs = await jsonFetch(base, '/api/notifications/preferences', { token });
+    assert.equal(prefs.data.groups.find(g => g.id === groupId).enabled, false);
+    await put({ enabled: true });
+  });
+
   it('réserve le recalcul des points à l’admin du groupe', async () => {
     const hash = await bcrypt.hash('secret1', 10);
     const c = await run(
